@@ -115,16 +115,24 @@ pub fn decode_commands(cmds: &[u32]) -> Result<Vec<Vec<Coord<f64>>>> {
                     x = x.wrapping_add(zigzag(cmds[i]));
                     y = y.wrapping_add(zigzag(cmds[i + 1]));
                     i += 2;
-                    let p = Coord { x: x as f64, y: y as f64 };
+                    let p = Coord {
+                        x: x as f64,
+                        y: y as f64,
+                    };
                     if id == 1 {
                         parts.push(vec![p]);
                     } else {
-                        parts.last_mut().ok_or_else(|| Error("LineTo before MoveTo".into()))?.push(p);
+                        parts
+                            .last_mut()
+                            .ok_or_else(|| Error("LineTo before MoveTo".into()))?
+                            .push(p);
                     }
                 }
             }
             7 => {
-                let r = parts.last_mut().ok_or_else(|| Error("ClosePath before MoveTo".into()))?;
+                let r = parts
+                    .last_mut()
+                    .ok_or_else(|| Error("ClosePath before MoveTo".into()))?;
                 let first = r[0];
                 r.push(first);
             }
@@ -136,7 +144,10 @@ pub fn decode_commands(cmds: &[u32]) -> Result<Vec<Vec<Coord<f64>>>> {
 
 /// Shoelace sum; positive means exterior ring in MVT's y-down space.
 fn ring_area(r: &[Coord<f64>]) -> f64 {
-    r.windows(2).map(|w| w[0].x * w[1].y - w[1].x * w[0].y).sum::<f64>() / 2.0
+    r.windows(2)
+        .map(|w| w[0].x * w[1].y - w[1].x * w[0].y)
+        .sum::<f64>()
+        / 2.0
 }
 
 fn build(ty: i32, parts: Vec<Vec<Coord<f64>>>) -> Option<Geometry<f64>> {
@@ -146,11 +157,19 @@ fn build(ty: i32, parts: Vec<Vec<Coord<f64>>>) -> Option<Geometry<f64>> {
     Some(match ty {
         POINT => {
             let pts: Vec<Point<f64>> = parts.into_iter().flatten().map(Point).collect();
-            if pts.len() == 1 { Geometry::Point(pts[0]) } else { Geometry::MultiPoint(MultiPoint(pts)) }
+            if pts.len() == 1 {
+                Geometry::Point(pts[0])
+            } else {
+                Geometry::MultiPoint(MultiPoint(pts))
+            }
         }
         LINESTRING => {
             let mut ls: Vec<LineString<f64>> = parts.into_iter().map(LineString).collect();
-            if ls.len() == 1 { Geometry::LineString(ls.remove(0)) } else { Geometry::MultiLineString(MultiLineString(ls)) }
+            if ls.len() == 1 {
+                Geometry::LineString(ls.remove(0))
+            } else {
+                Geometry::MultiLineString(MultiLineString(ls))
+            }
         }
         POLYGON => {
             let mut polys: Vec<(LineString<f64>, Vec<LineString<f64>>)> = Vec::new();
@@ -162,8 +181,13 @@ fn build(ty: i32, parts: Vec<Vec<Coord<f64>>>) -> Option<Geometry<f64>> {
                     polys.last_mut().unwrap().1.push(LineString(r));
                 }
             }
-            let mut ps: Vec<Polygon<f64>> = polys.into_iter().map(|(e, h)| Polygon::new(e, h)).collect();
-            if ps.len() == 1 { Geometry::Polygon(ps.remove(0)) } else { Geometry::MultiPolygon(MultiPolygon(ps)) }
+            let mut ps: Vec<Polygon<f64>> =
+                polys.into_iter().map(|(e, h)| Polygon::new(e, h)).collect();
+            if ps.len() == 1 {
+                Geometry::Polygon(ps.remove(0))
+            } else {
+                Geometry::MultiPolygon(MultiPolygon(ps))
+            }
         }
         _ => return None,
     })
@@ -179,8 +203,14 @@ pub fn decode_layer(l: &Layer) -> Result<LayerData> {
             if kv.len() < 2 {
                 return Err(Error("odd tag count".into()));
             }
-            let k = l.keys.get(kv[0] as usize).ok_or_else(|| Error("bad key index".into()))?;
-            let v = l.values.get(kv[1] as usize).ok_or_else(|| Error("bad value index".into()))?;
+            let k = l
+                .keys
+                .get(kv[0] as usize)
+                .ok_or_else(|| Error("bad key index".into()))?;
+            let v = l
+                .values
+                .get(kv[1] as usize)
+                .ok_or_else(|| Error("bad value index".into()))?;
             props.insert(k.clone(), v.to_json());
         }
         features.push(Feature {
@@ -189,7 +219,11 @@ pub fn decode_layer(l: &Layer) -> Result<LayerData> {
             properties: props,
         });
     }
-    Ok(LayerData { name: l.name.clone(), extent: l.extent.unwrap_or(4096), features })
+    Ok(LayerData {
+        name: l.name.clone(),
+        extent: l.extent.unwrap_or(4096),
+        features,
+    })
 }
 
 /// Decode a whole tile.
@@ -204,9 +238,9 @@ mod tests {
 
     /// Hand-assembled tile: layer "poi", one POINT feature id 1 at (25,17), k=v.
     const FIXTURE: [u8; 35] = [
-        0x1a, 0x21, 0x78, 0x02, 0x0a, 0x03, b'p', b'o', b'i', 0x12, 0x0d, 0x08, 0x01, 0x12, 0x02, 0x00, 0x00,
-        0x18, 0x01, 0x22, 0x03, 0x09, 0x32, 0x22, 0x1a, 0x01, b'k', 0x22, 0x03, 0x0a, 0x01, b'v', 0x28, 0x80,
-        0x20,
+        0x1a, 0x21, 0x78, 0x02, 0x0a, 0x03, b'p', b'o', b'i', 0x12, 0x0d, 0x08, 0x01, 0x12, 0x02,
+        0x00, 0x00, 0x18, 0x01, 0x22, 0x03, 0x09, 0x32, 0x22, 0x1a, 0x01, b'k', 0x22, 0x03, 0x0a,
+        0x01, b'v', 0x28, 0x80, 0x20,
     ];
 
     #[test]
@@ -218,7 +252,10 @@ mod tests {
         let f = &l.features[0];
         assert_eq!(f.id, Some(Id::Number(1.0)));
         assert_eq!(f.get("k"), Some(&json!("v")));
-        assert_eq!(f.geometry.as_ref().unwrap().geom, Geometry::Point(Point::new(25.0, 17.0)));
+        assert_eq!(
+            f.geometry.as_ref().unwrap().geom,
+            Geometry::Point(Point::new(25.0, 17.0))
+        );
     }
 
     fn z(v: i32) -> u32 {
@@ -228,9 +265,39 @@ mod tests {
     #[test]
     fn polygon_rings_and_holes() {
         let cmds = vec![
-            9, z(0), z(0), 26, z(10), z(0), z(0), z(10), z(-10), z(0), 15,
-            9, z(2), z(-8), 26, z(0), z(2), z(2), z(0), z(0), z(-2), 15,
-            9, z(16), z(-2), 26, z(5), z(0), z(0), z(5), z(-5), z(0), 15,
+            9,
+            z(0),
+            z(0),
+            26,
+            z(10),
+            z(0),
+            z(0),
+            z(10),
+            z(-10),
+            z(0),
+            15,
+            9,
+            z(2),
+            z(-8),
+            26,
+            z(0),
+            z(2),
+            z(2),
+            z(0),
+            z(0),
+            z(-2),
+            15,
+            9,
+            z(16),
+            z(-2),
+            26,
+            z(5),
+            z(0),
+            z(0),
+            z(5),
+            z(-5),
+            z(0),
+            15,
         ];
         let parts = decode_commands(&cmds).unwrap();
         assert_eq!(parts.len(), 3);
@@ -248,15 +315,35 @@ mod tests {
     #[test]
     fn line_and_multipoint() {
         let l = decode_commands(&[9, z(2), z(2), 18, z(3), z(2), z(0), z(4)]).unwrap();
-        assert_eq!(l[0], vec![Coord { x: 2.0, y: 2.0 }, Coord { x: 5.0, y: 4.0 }, Coord { x: 5.0, y: 8.0 }]);
-        let m = build(POINT, decode_commands(&[17, z(1), z(1), z(1), z(1)]).unwrap()).unwrap();
-        assert!(matches!(m, Geometry::MultiPoint(ref p) if p.0.len() == 2 && p.0[1] == Point::new(2.0, 2.0)));
+        assert_eq!(
+            l[0],
+            vec![
+                Coord { x: 2.0, y: 2.0 },
+                Coord { x: 5.0, y: 4.0 },
+                Coord { x: 5.0, y: 8.0 }
+            ]
+        );
+        let m = build(
+            POINT,
+            decode_commands(&[17, z(1), z(1), z(1), z(1)]).unwrap(),
+        )
+        .unwrap();
+        assert!(
+            matches!(m, Geometry::MultiPoint(ref p) if p.0.len() == 2 && p.0[1] == Point::new(2.0, 2.0))
+        );
     }
 
     #[test]
     fn empty_tile_and_errors() {
         let t = Tile {
-            layers: vec![Layer { version: 2, name: "a".into(), features: vec![], keys: vec![], values: vec![], extent: None }],
+            layers: vec![Layer {
+                version: 2,
+                name: "a".into(),
+                features: vec![],
+                keys: vec![],
+                values: vec![],
+                extent: None,
+            }],
         };
         let l = read_tile(&t.encode_to_vec()).unwrap();
         assert_eq!(l[0].extent, 4096);

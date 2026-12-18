@@ -3,9 +3,9 @@
 use crate::raster;
 use crate::tri;
 
+use crate::shapes::Shapes;
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use ol_core::view::View;
-use ol_geom::Shapes;
 use std::collections::HashMap;
 use wgpu::util::DeviceExt;
 

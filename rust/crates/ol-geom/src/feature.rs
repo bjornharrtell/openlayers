@@ -20,7 +20,10 @@ impl Feature {
         Self::default()
     }
     pub fn with_geometry(geometry: Geometry) -> Self {
-        Self { geometry: Some(geometry), ..Default::default() }
+        Self {
+            geometry: Some(geometry),
+            ..Default::default()
+        }
     }
     pub fn get(&self, key: &str) -> Option<&Value> {
         self.properties.get(key)

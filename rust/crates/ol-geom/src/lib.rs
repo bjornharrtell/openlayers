@@ -38,7 +38,10 @@ pub struct Geometry {
 
 impl Geometry {
     pub fn new(geom: G<f64>) -> Self {
-        Self { geom, layout: Layout::XY }
+        Self {
+            geom,
+            layout: Layout::XY,
+        }
     }
     pub fn with_layout(geom: G<f64>, layout: Layout) -> Self {
         Self { geom, layout }
@@ -53,10 +56,16 @@ impl Geometry {
         extent::closest_point(&self.geom, p)
     }
     pub fn transform<F: FnMut(Coord<f64>) -> Coord<f64>>(&self, f: F) -> Geometry {
-        Geometry { geom: transform(&self.geom, f), layout: self.layout }
+        Geometry {
+            geom: transform(&self.geom, f),
+            layout: self.layout,
+        }
     }
     pub fn simplify(&self, tolerance: f64) -> Geometry {
-        Geometry { geom: simplify::simplify_geometry(&self.geom, tolerance), layout: self.layout }
+        Geometry {
+            geom: simplify::simplify_geometry(&self.geom, tolerance),
+            layout: self.layout,
+        }
     }
 }
 
@@ -71,7 +80,10 @@ fn map_ls<F: FnMut(Coord<f64>) -> Coord<f64>>(l: &LineString<f64>, f: &mut F) ->
 }
 
 fn map_poly<F: FnMut(Coord<f64>) -> Coord<f64>>(p: &Polygon<f64>, f: &mut F) -> Polygon<f64> {
-    Polygon::new(map_ls(p.exterior(), f), p.interiors().iter().map(|r| map_ls(r, f)).collect())
+    Polygon::new(
+        map_ls(p.exterior(), f),
+        p.interiors().iter().map(|r| map_ls(r, f)).collect(),
+    )
 }
 
 /// Apply a coordinate function to every vertex.
@@ -87,11 +99,15 @@ fn transform_dyn<F: FnMut(Coord<f64>) -> Coord<f64>>(g: &G<f64>, f: &mut F) -> G
         G::LineString(l) => G::LineString(map_ls(l, f)),
         G::Polygon(p) => G::Polygon(map_poly(p, f)),
         G::MultiPoint(m) => G::MultiPoint(MultiPoint(m.0.iter().map(|p| Point(f(p.0))).collect())),
-        G::MultiLineString(m) => G::MultiLineString(MultiLineString(m.0.iter().map(|l| map_ls(l, f)).collect())),
-        G::MultiPolygon(m) => G::MultiPolygon(MultiPolygon(m.0.iter().map(|p| map_poly(p, f)).collect())),
-        G::GeometryCollection(c) => {
-            G::GeometryCollection(GeometryCollection(c.0.iter().map(|g| transform_dyn(g, f)).collect()))
+        G::MultiLineString(m) => {
+            G::MultiLineString(MultiLineString(m.0.iter().map(|l| map_ls(l, f)).collect()))
         }
+        G::MultiPolygon(m) => {
+            G::MultiPolygon(MultiPolygon(m.0.iter().map(|p| map_poly(p, f)).collect()))
+        }
+        G::GeometryCollection(c) => G::GeometryCollection(GeometryCollection(
+            c.0.iter().map(|g| transform_dyn(g, f)).collect(),
+        )),
         G::Rect(r) => {
             let a = f(r.min());
             let b = f(r.max());
@@ -108,7 +124,10 @@ mod tests {
     #[test]
     fn transform_and_layout() {
         let g = Geometry::with_layout(G::Point(Point::new(1.0, 2.0)), Layout::XYZ);
-        let t = g.transform(|c| Coord { x: c.x * 2.0, y: c.y + 1.0 });
+        let t = g.transform(|c| Coord {
+            x: c.x * 2.0,
+            y: c.y + 1.0,
+        });
         assert_eq!(t.geom, G::Point(Point::new(2.0, 3.0)));
         assert_eq!(t.layout.stride(), 3);
         assert_eq!(t.extent(), [2.0, 3.0, 2.0, 3.0]);

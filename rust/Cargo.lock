@@ -845,8 +845,11 @@ name = "ol-render"
 version = "0.0.0"
 dependencies = [
  "bytemuck",
+ "geo-types",
  "ol-core",
+ "ol-format",
  "ol-geom",
+ "ol-proj",
  "rearcut",
  "tiny-skia",
  "web-sys",

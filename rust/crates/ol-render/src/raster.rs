@@ -1,8 +1,8 @@
 //! CPU rasterization of vector shapes with tiny-skia into a viewport-sized
 //! pixmap. Pure (no GPU); native-testable. The renderer uploads the result
 //! as a texture and re-runs this only when the view or the data changes.
+use crate::shapes::Shapes;
 use ol_core::view::View;
-use ol_geom::Shapes;
 use tiny_skia::{
     FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, StrokeDash, Transform,
 };

@@ -110,7 +110,7 @@ async fn load_geojson(st: Shared, url: String) -> Result<(), JsValue> {
         .await?
         .as_string()
         .unwrap_or_default();
-    let shapes = ol_geom::parse_geojson(&text).map_err(|e| JsValue::from_str(&e))?;
+    let shapes = ol_render::shapes::parse_geojson(&text).map_err(|e| JsValue::from_str(&e))?;
     let mut s = st.borrow_mut();
     s.renderer.set_vector(shapes);
     s.dirty = true;

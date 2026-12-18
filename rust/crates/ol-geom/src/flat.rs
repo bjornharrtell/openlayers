@@ -16,7 +16,9 @@ pub fn flatten_with_stride(coords: &[Coord<f64>], stride: usize) -> Vec<f64> {
 }
 
 pub fn deflatten(flat: &[f64], stride: usize) -> Vec<Coord<f64>> {
-    flat.chunks_exact(stride).map(|c| Coord { x: c[0], y: c[1] }).collect()
+    flat.chunks_exact(stride)
+        .map(|c| Coord { x: c[0], y: c[1] })
+        .collect()
 }
 
 pub fn line_string_from_flat(flat: &[f64], stride: usize) -> LineString<f64> {

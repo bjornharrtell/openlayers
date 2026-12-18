@@ -1,10 +1,11 @@
 //! WKT read/write (XY geometries; Z/M values are dropped on read).
 use crate::{Error, Result};
-use ol_geom::Geometry;
 use ::wkt::{ToWkt, TryFromWkt};
+use ol_geom::Geometry;
 
 pub fn read_geometry(s: &str) -> Result<Geometry> {
-    let g = geo_types::Geometry::<f64>::try_from_wkt_str(s.trim()).map_err(|e| Error(e.to_string()))?;
+    let g =
+        geo_types::Geometry::<f64>::try_from_wkt_str(s.trim()).map_err(|e| Error(e.to_string()))?;
     Ok(Geometry::new(g))
 }
 

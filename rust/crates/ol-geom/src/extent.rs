@@ -2,7 +2,12 @@
 //! Extents are `[minx, miny, maxx, maxy]`.
 use geo_types::{Coord, Geometry as G};
 
-pub const EMPTY: [f64; 4] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+pub const EMPTY: [f64; 4] = [
+    f64::INFINITY,
+    f64::INFINITY,
+    f64::NEG_INFINITY,
+    f64::NEG_INFINITY,
+];
 
 fn extend(e: &mut [f64; 4], c: Coord<f64>) {
     e[0] = e[0].min(c.x);
@@ -51,7 +56,12 @@ fn seg_intersects_extent(a: Coord<f64>, b: Coord<f64>, e: &[f64; 4]) -> bool {
     // Liang-Barsky clipping.
     let (mut t0, mut t1) = (0.0f64, 1.0f64);
     let (dx, dy) = (b.x - a.x, b.y - a.y);
-    for (p, q) in [(-dx, a.x - e[0]), (dx, e[2] - a.x), (-dy, a.y - e[1]), (dy, e[3] - a.y)] {
+    for (p, q) in [
+        (-dx, a.x - e[0]),
+        (dx, e[2] - a.x),
+        (-dy, a.y - e[1]),
+        (dy, e[3] - a.y),
+    ] {
         if p == 0.0 {
             if q < 0.0 {
                 return false;
@@ -97,13 +107,19 @@ fn ring_contains(ring: &[Coord<f64>], x: f64, y: f64) -> bool {
 
 fn poly_intersects(p: &geo_types::Polygon<f64>, e: &[f64; 4]) -> bool {
     let ring = &p.exterior().0;
-    if ring.windows(2).any(|w| seg_intersects_extent(w[0], w[1], e)) {
+    if ring
+        .windows(2)
+        .any(|w| seg_intersects_extent(w[0], w[1], e))
+    {
         return true;
     }
     let corner = Coord { x: e[0], y: e[1] };
     // Extent inside polygon (and not inside a hole)?
     if ring_contains(ring, corner.x, corner.y)
-        && !p.interiors().iter().any(|h| ring_contains(&h.0, corner.x, corner.y))
+        && !p
+            .interiors()
+            .iter()
+            .any(|h| ring_contains(&h.0, corner.x, corner.y))
     {
         return true;
     }
@@ -115,10 +131,16 @@ pub fn intersects_extent(g: &G<f64>, e: &[f64; 4]) -> bool {
     match g {
         G::Point(p) => in_ext(p.0, e),
         G::Line(l) => seg_intersects_extent(l.start, l.end, e),
-        G::LineString(l) => l.0.len() == 1 && in_ext(l.0[0], e) || l.0.windows(2).any(|w| seg_intersects_extent(w[0], w[1], e)),
+        G::LineString(l) => {
+            l.0.len() == 1 && in_ext(l.0[0], e)
+                || l.0.windows(2).any(|w| seg_intersects_extent(w[0], w[1], e))
+        }
         G::Polygon(p) => poly_intersects(p, e),
         G::MultiPoint(m) => m.0.iter().any(|p| in_ext(p.0, e)),
-        G::MultiLineString(m) => m.0.iter().any(|l| intersects_extent(&G::LineString(l.clone()), e)),
+        G::MultiLineString(m) => {
+            m.0.iter()
+                .any(|l| intersects_extent(&G::LineString(l.clone()), e))
+        }
         G::MultiPolygon(m) => m.0.iter().any(|p| poly_intersects(p, e)),
         G::GeometryCollection(c) => c.0.iter().any(|g| intersects_extent(g, e)),
         G::Rect(r) => extents_intersect(&[r.min().x, r.min().y, r.max().x, r.max().y], e),
@@ -129,7 +151,11 @@ pub fn intersects_extent(g: &G<f64>, e: &[f64; 4]) -> bool {
 fn closest_on_seg(a: Coord<f64>, b: Coord<f64>, p: [f64; 2]) -> [f64; 2] {
     let (dx, dy) = (b.x - a.x, b.y - a.y);
     let d2 = dx * dx + dy * dy;
-    let t = if d2 == 0.0 { 0.0 } else { (((p[0] - a.x) * dx + (p[1] - a.y) * dy) / d2).clamp(0.0, 1.0) };
+    let t = if d2 == 0.0 {
+        0.0
+    } else {
+        (((p[0] - a.x) * dx + (p[1] - a.y) * dy) / d2).clamp(0.0, 1.0)
+    };
     [a.x + t * dx, a.y + t * dy]
 }
 
@@ -147,7 +173,11 @@ pub fn closest_point(g: &G<f64>, p: [f64; 2]) -> Option<[f64; 2]> {
         }
     };
     match g {
-        G::Polygon(_) | G::MultiPolygon(_) | G::Triangle(_) | G::Rect(_) | G::GeometryCollection(_) => {
+        G::Polygon(_)
+        | G::MultiPolygon(_)
+        | G::Triangle(_)
+        | G::Rect(_)
+        | G::GeometryCollection(_) => {
             if let G::GeometryCollection(c) = g {
                 for g in &c.0 {
                     if let Some(c) = closest_point(g, p) {
@@ -165,12 +195,16 @@ pub fn closest_point(g: &G<f64>, p: [f64; 2]) -> Option<[f64; 2]> {
             };
             for poly in &polys {
                 if ring_contains(&poly.exterior().0, p[0], p[1])
-                    && !poly.interiors().iter().any(|h| ring_contains(&h.0, p[0], p[1]))
+                    && !poly
+                        .interiors()
+                        .iter()
+                        .any(|h| ring_contains(&h.0, p[0], p[1]))
                 {
                     return Some(p);
                 }
                 for r in std::iter::once(poly.exterior()).chain(poly.interiors()) {
-                    r.0.windows(2).for_each(|w| consider(closest_on_seg(w[0], w[1], p)));
+                    r.0.windows(2)
+                        .for_each(|w| consider(closest_on_seg(w[0], w[1], p)));
                 }
             }
         }
@@ -196,7 +230,13 @@ mod tests {
     use geo_types::*;
     fn sq() -> G<f64> {
         G::Polygon(Polygon::new(
-            LineString::from(vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0)]),
+            LineString::from(vec![
+                (0.0, 0.0),
+                (10.0, 0.0),
+                (10.0, 10.0),
+                (0.0, 10.0),
+                (0.0, 0.0),
+            ]),
             vec![],
         ))
     }
@@ -204,7 +244,9 @@ mod tests {
     fn extent_of_line() {
         let g = G::LineString(LineString::from(vec![(1.0, 5.0), (-2.0, 3.0), (4.0, 0.0)]));
         assert_eq!(geometry_extent(&g), [-2.0, 0.0, 4.0, 5.0]);
-        assert!(is_empty(&geometry_extent(&G::MultiPoint(MultiPoint(vec![])))));
+        assert!(is_empty(&geometry_extent(&G::MultiPoint(MultiPoint(
+            vec![]
+        )))));
     }
     #[test]
     fn intersects() {
@@ -214,7 +256,10 @@ mod tests {
         let l = G::LineString(LineString::from(vec![(0.0, 0.0), (10.0, 10.0)]));
         assert!(intersects_extent(&l, &[4.0, 4.0, 6.0, 6.0]));
         assert!(!intersects_extent(&l, &[6.0, 0.0, 8.0, 2.0]));
-        assert!(intersects_extent(&G::Point(Point::new(1.0, 1.0)), &[0.0, 0.0, 1.0, 1.0]));
+        assert!(intersects_extent(
+            &G::Point(Point::new(1.0, 1.0)),
+            &[0.0, 0.0, 1.0, 1.0]
+        ));
     }
     #[test]
     fn closest() {

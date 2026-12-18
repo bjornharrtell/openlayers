@@ -39,7 +39,11 @@ pub fn douglas_peucker(pts: &[Coord<f64>], squared_tolerance: f64) -> Vec<Coord<
             stack.push((idx, e));
         }
     }
-    pts.iter().zip(keep).filter(|(_, k)| *k).map(|(p, _)| *p).collect()
+    pts.iter()
+        .zip(keep)
+        .filter(|(_, k)| *k)
+        .map(|(p, _)| *p)
+        .collect()
 }
 
 pub fn simplify_line(l: &LineString<f64>, tolerance: f64) -> LineString<f64> {
@@ -57,17 +61,26 @@ pub fn simplify_ring(l: &LineString<f64>, tolerance: f64) -> LineString<f64> {
 }
 
 fn poly(p: &Polygon<f64>, t: f64) -> Polygon<f64> {
-    Polygon::new(simplify_ring(p.exterior(), t), p.interiors().iter().map(|r| simplify_ring(r, t)).collect())
+    Polygon::new(
+        simplify_ring(p.exterior(), t),
+        p.interiors().iter().map(|r| simplify_ring(r, t)).collect(),
+    )
 }
 
 pub fn simplify_geometry(g: &G<f64>, t: f64) -> G<f64> {
     use geo_types::*;
     match g {
         G::LineString(l) => G::LineString(simplify_line(l, t)),
-        G::MultiLineString(m) => G::MultiLineString(MultiLineString(m.0.iter().map(|l| simplify_line(l, t)).collect())),
+        G::MultiLineString(m) => G::MultiLineString(MultiLineString(
+            m.0.iter().map(|l| simplify_line(l, t)).collect(),
+        )),
         G::Polygon(p) => G::Polygon(poly(p, t)),
-        G::MultiPolygon(m) => G::MultiPolygon(MultiPolygon(m.0.iter().map(|p| poly(p, t)).collect())),
-        G::GeometryCollection(c) => G::GeometryCollection(GeometryCollection(c.0.iter().map(|g| simplify_geometry(g, t)).collect())),
+        G::MultiPolygon(m) => {
+            G::MultiPolygon(MultiPolygon(m.0.iter().map(|p| poly(p, t)).collect()))
+        }
+        G::GeometryCollection(c) => G::GeometryCollection(GeometryCollection(
+            c.0.iter().map(|g| simplify_geometry(g, t)).collect(),
+        )),
         other => other.clone(),
     }
 }
@@ -79,7 +92,10 @@ mod tests {
     fn removes_collinear_and_small() {
         let l = LineString::from(vec![(0.0, 0.0), (5.0, 0.1), (10.0, 0.0), (10.0, 10.0)]);
         let s = simplify_line(&l, 1.0);
-        assert_eq!(s, LineString::from(vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)]));
+        assert_eq!(
+            s,
+            LineString::from(vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)])
+        );
         assert_eq!(simplify_line(&l, 0.01).0.len(), 4);
     }
 }

@@ -8,6 +8,9 @@ publish.workspace = true
 [dependencies]
 ol-core = { path = "../ol-core" }
 ol-geom = { path = "../ol-geom" }
+ol-format = { path = "../ol-format" }
+ol-proj = { path = "../ol-proj" }
+geo-types.workspace = true
 # WebGPU only: no "webgl" feature, per the resolved decisions.
 wgpu = { workspace = true, features = ["wgsl", "webgpu"] }
 bytemuck.workspace = true

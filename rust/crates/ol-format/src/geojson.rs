@@ -6,7 +6,11 @@ use ol_geom::{feature::Id, Feature, Geometry};
 fn geom_in(g: &::geojson::Geometry) -> Result<Geometry> {
     let has_z = matches!(&g.value, ::geojson::Value::Point(p) if p.len() > 2);
     let gt = geo_types::Geometry::<f64>::try_from(&g.value).map_err(|e| Error(e.to_string()))?;
-    let layout = if has_z { ol_geom::Layout::XYZ } else { ol_geom::Layout::XY };
+    let layout = if has_z {
+        ol_geom::Layout::XYZ
+    } else {
+        ol_geom::Layout::XY
+    };
     Ok(Geometry::with_layout(gt, layout))
 }
 
@@ -47,7 +51,9 @@ pub fn feature_to_geojson(f: &Feature) -> ::geojson::Feature {
         geometry: f.geometry.as_ref().map(geom_out),
         id: f.id.as_ref().map(|i| match i {
             Id::String(s) => GId::String(s.clone()),
-            Id::Number(n) => GId::Number(serde_json::Number::from_f64(*n).unwrap_or_else(|| 0.into())),
+            Id::Number(n) => {
+                GId::Number(serde_json::Number::from_f64(*n).unwrap_or_else(|| 0.into()))
+            }
         }),
         properties: Some(f.properties.clone()),
         foreign_members: None,
@@ -84,7 +90,10 @@ mod tests {
         assert_eq!(fs[0].id, Some(Id::String("a".into())));
         assert_eq!(fs[0].get("name"), Some(&serde_json::json!("x")));
         assert_eq!(fs[1].id, Some(Id::Number(7.0)));
-        assert!(matches!(fs[1].geometry.as_ref().unwrap().geom, G::LineString(_)));
+        assert!(matches!(
+            fs[1].geometry.as_ref().unwrap().geom,
+            G::LineString(_)
+        ));
         assert!(fs[2].geometry.is_none());
     }
 
@@ -108,7 +117,10 @@ mod tests {
     #[test]
     fn bare_feature_and_errors() {
         let fs = read_features(r#"{"type":"Feature","geometry":{"type":"Point","coordinates":[1,2,3]},"properties":{}}"#).unwrap();
-        assert_eq!(fs[0].geometry.as_ref().unwrap().layout, ol_geom::Layout::XYZ);
+        assert_eq!(
+            fs[0].geometry.as_ref().unwrap().layout,
+            ol_geom::Layout::XYZ
+        );
         assert!(read_features("{nope").is_err());
     }
 }
