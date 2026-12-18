@@ -1,0 +1,10 @@
+[package]
+name = "ol-proj"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Declared per the spec; Phase 0 only uses the built-in 3857/4326 fast path.
+proj4rs.workspace = true
