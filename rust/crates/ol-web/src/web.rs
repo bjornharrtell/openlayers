@@ -463,7 +463,13 @@ pub async fn create_map(
                 [c[0], c[1], v.resolution(), v.rotation()]
             });
             let busy = s.drag.is_some() || s.view.read(|v| v.is_animating());
-            (s.tracker.update(snap, busy), dirty || s.dirty)
+            // A pending overlay re-raster (view settled) needs a render even
+            // when nothing else changed, or the overlay never re-sharpens.
+            let overlay_pending = s.renderer.overlay_pending();
+            (
+                s.tracker.update(snap, busy),
+                dirty || s.dirty || overlay_pending,
+            )
         };
         if change == MoveChange::Start {
             sk(MapEvent {
