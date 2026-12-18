@@ -13,4 +13,4 @@ if command -v wasm-opt >/dev/null; then
   echo "wasm-opt: $(wc -c < "$P") bytes"
 fi
 gzip -9 -c "$P" | wc -c | sed 's/$/ bytes gzip/'
-echo "serve with: python3 -m http.server -d examples/facade"
+echo "serve with: python3 -m http.server -d examples/facade  (open http://localhost:8000/, not 0.0.0.0)"

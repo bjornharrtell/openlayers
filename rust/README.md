@@ -14,7 +14,7 @@ See `../docs/RUST_PORT.md`. Nothing here touches the JS code.
 
 ## Commands
 - Native tests: `cargo test -p ol-core -p ol-proj -p ol-geom` (and `-p ol-render` for raster/tri tests if wgpu builds natively).
-- Wasm build and example: `examples/facade/build.sh`, then serve `examples/facade` over HTTP and open in a WebGPU browser.
+- Wasm build and example: `examples/facade/build.sh`, then serve `examples/facade` (`python3 -m http.server -d examples/facade`) and open `http://localhost:8000/` in a WebGPU browser. Use `localhost` or `127.0.0.1`: other hosts over plain HTTP are not a secure context, so `navigator.gpu` is hidden. The `wasm-bindgen` CLI version must equal the crate version in `Cargo.lock`.
 
 ## Facade limitations (Phase 0)
 - `new Map(opts)` returns before the WebGPU device is ready; getters return `undefined` until then.

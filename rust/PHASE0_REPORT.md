@@ -33,7 +33,13 @@ Toolchain: rustc 1.100, wasm32-unknown-unknown. No browser, no C compiler, no wa
 - This is before wasm-bindgen and wasm-opt, so it is an upper-ish estimate of the final figure. `cargo install wasm-bindgen-cli 0.2.130` fails here: the `ring` dependency needs a C compiler (`cc` missing). wasm-opt is not available. Run `examples/facade/build.sh` on a machine with these tools for final numbers.
 
 ### Frame time
-Unmeasured: no browser or WebGPU device. Nothing was run in a browser; rendering, tile loading and the facade remain unverified at runtime.
+Unmeasured numerically. Reported by the project owner: the example runs in Chrome 159 on Linux (wgpu 31) and "works nicely" (tiles, GeoJSON overlay and pan/zoom render). No frame-time figures were taken.
+
+### Runtime findings (first browser run)
+- Page must be served from a secure context: `http://localhost:8000/` works; `http://0.0.0.0:8000/` is not secure, so Chrome hides `navigator.gpu`.
+- wgpu 22 sent the removed `maxInterStageShaderComponents` limit and Chrome rejected `requestDevice`. Fixed by moving to wgpu 31 (24 also works). Pin a current wgpu and re-test on each major browser release.
+- The JS `Map` wrapper must be kept referenced (`window.map`), or the Rust side is freed.
+- `wasm-bindgen` CLI must match the crate version exactly (0.2.130).
 
 ## What exists
 Workspace with six crates; View with constraints, zoom-about-point, pan, clip matrix; XYZ tile grid; Web Mercator fast path; GeoJSON loading; tiny-skia raster overlay for GeoJSON; rearcut triangulation for a vector-tile-style mesh; wgpu pipelines for textured tiles and colored geometry; pointer/wheel handling; facade example page; CI draft.
