@@ -149,7 +149,13 @@ pub fn is_string_color(s: &str) -> bool {
 pub fn to_string(color: &Color) -> String {
     let c = |v: f64| if v == v.trunc() { v } else { (v + 0.5).trunc() };
     let a = (color[3] * 1000.0 + 0.5).floor() / 1000.0;
-    format!("rgba({},{},{},{})", c(color[0]), c(color[1]), c(color[2]), a)
+    format!(
+        "rgba({},{},{},{})",
+        c(color[0]),
+        c(color[1]),
+        c(color[2]),
+        a
+    )
 }
 
 /// Same color with alpha set to 1.
@@ -197,7 +203,12 @@ pub fn rgba_to_lcha(color: &Color) -> Color {
     let l = 500.0 * (a2(r * 0.452247074 + g * 0.399439023 + b * 0.148375274) - y);
     let q = 200.0 * (y - a2(r * 0.016863605 + g * 0.117638439 + b * 0.865350722));
     let h = q.atan2(l).to_degrees();
-    [116.0 * y - 16.0, (l * l + q * q).sqrt(), if h < 0.0 { h + 360.0 } else { h }, color[3]]
+    [
+        116.0 * y - 16.0,
+        (l * l + q * q).sqrt(),
+        if h < 0.0 { h + 360.0 } else { h },
+        color[3],
+    ]
 }
 
 pub fn lcha_to_rgba(color: &Color) -> Color {
@@ -210,7 +221,12 @@ pub fn lcha_to_rgba(color: &Color) -> Color {
     let r = b1(x * 3.021973625 - y * 1.617392459 - z * 0.404875592);
     let g = b1(x * -0.943766287 + y * 1.916279586 + z * 0.027607165);
     let b = b1(x * 0.069407491 - y * 0.22898585 + z * 1.159737864);
-    [round_component(r), round_component(g), round_component(b), color[3]]
+    [
+        round_component(r),
+        round_component(g),
+        round_component(b),
+        color[3],
+    ]
 }
 
 /// Round alpha to 3 decimals as the canvas fallback does.
@@ -227,7 +243,10 @@ mod tests {
         assert_eq!(from_string("#00ff00"), Ok([0.0, 255.0, 0.0, 1.0]));
         assert_eq!(from_string("#0F0"), Ok([0.0, 255.0, 0.0, 1.0]));
         assert_eq!(from_string("#0f08"), Ok([0.0, 255.0, 0.0, 136.0 / 255.0]));
-        assert_eq!(from_string("#ff000080"), Ok([255.0, 0.0, 0.0, 128.0 / 255.0]));
+        assert_eq!(
+            from_string("#ff000080"),
+            Ok([255.0, 0.0, 0.0, 128.0 / 255.0])
+        );
         assert!(from_string("#12").is_err());
         assert!(from_string("#ggg").is_err());
         assert!(from_string("#12345").is_err());
@@ -235,17 +254,29 @@ mod tests {
 
     #[test]
     fn rgb_legacy() {
-        assert_eq!(from_string("rgb(255, 0, 128)"), Ok([255.0, 0.0, 128.0, 1.0]));
-        assert_eq!(from_string("rgba(255, 0, 128, 0.5)"), Ok([255.0, 0.0, 128.0, 0.5]));
+        assert_eq!(
+            from_string("rgb(255, 0, 128)"),
+            Ok([255.0, 0.0, 128.0, 1.0])
+        );
+        assert_eq!(
+            from_string("rgba(255, 0, 128, 0.5)"),
+            Ok([255.0, 0.0, 128.0, 0.5])
+        );
         assert_eq!(from_string("RGBA(1,2,3,2)"), Ok([1.0, 2.0, 3.0, 1.0]));
-        assert_eq!(from_string("rgb(100%, 0%, 50%)"), Ok([255.0, 0.0, 128.0, 1.0]));
+        assert_eq!(
+            from_string("rgb(100%, 0%, 50%)"),
+            Ok([255.0, 0.0, 128.0, 1.0])
+        );
         assert_eq!(from_string("rgba(0,0,0,50%)"), Ok([0.0, 0.0, 0.0, 0.5]));
     }
 
     #[test]
     fn rgb_modern() {
         assert_eq!(from_string("rgb(255 0 128)"), Ok([255.0, 0.0, 128.0, 1.0]));
-        assert_eq!(from_string("rgb(255 0 128 / 0.25)"), Ok([255.0, 0.0, 128.0, 0.25]));
+        assert_eq!(
+            from_string("rgb(255 0 128 / 0.25)"),
+            Ok([255.0, 0.0, 128.0, 0.25])
+        );
         assert_eq!(from_string("rgb(300 -5 12.4)"), Ok([255.0, 0.0, 12.0, 1.0]));
     }
 
@@ -274,7 +305,12 @@ mod tests {
 
     #[test]
     fn lcha_roundtrip() {
-        for c in [[255.0, 0.0, 0.0, 1.0], [10.0, 200.0, 90.0, 0.5], [0.0, 0.0, 0.0, 1.0], [255.0, 255.0, 255.0, 1.0]] {
+        for c in [
+            [255.0, 0.0, 0.0, 1.0],
+            [10.0, 200.0, 90.0, 0.5],
+            [0.0, 0.0, 0.0, 1.0],
+            [255.0, 255.0, 255.0, 1.0],
+        ] {
             let back = lcha_to_rgba(&rgba_to_lcha(&c));
             for i in 0..4 {
                 assert!((back[i] - c[i]).abs() <= 1.0, "{c:?} -> {back:?}");

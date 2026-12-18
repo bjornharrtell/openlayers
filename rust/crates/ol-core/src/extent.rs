@@ -25,7 +25,12 @@ pub enum Corner {
 }
 
 pub fn create_empty() -> Extent {
-    [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY]
+    [
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    ]
 }
 
 pub fn bounding_extent(coordinates: &[Coordinate]) -> Extent {
@@ -237,7 +242,12 @@ pub fn get_enlarged_area(a: &Extent, b: &Extent) -> f64 {
 }
 
 /// Rotated viewport ring (5 points, flat `x0,y0,...,x4,y4`).
-pub fn get_rotated_viewport(center: Coordinate, resolution: f64, rotation: f64, size: [f64; 2]) -> [f64; 10] {
+pub fn get_rotated_viewport(
+    center: Coordinate,
+    resolution: f64,
+    rotation: f64,
+    size: [f64; 2],
+) -> [f64; 10] {
     let dx = resolution * size[0] / 2.0;
     let dy = resolution * size[1] / 2.0;
     let (sin_r, cos_r) = rotation.sin_cos();
@@ -260,7 +270,12 @@ pub fn get_rotated_viewport(center: Coordinate, resolution: f64, rotation: f64, 
     ]
 }
 
-pub fn get_for_view_and_size(center: Coordinate, resolution: f64, rotation: f64, size: [f64; 2]) -> Extent {
+pub fn get_for_view_and_size(
+    center: Coordinate,
+    resolution: f64,
+    rotation: f64,
+    size: [f64; 2],
+) -> Extent {
     let v = get_rotated_viewport(center, resolution, rotation, size);
     [
         v[0].min(v[2]).min(v[4]).min(v[6]),
@@ -280,7 +295,12 @@ pub fn get_intersection_area(a: &Extent, b: &Extent) -> f64 {
 
 pub fn get_intersection(a: &Extent, b: &Extent) -> Extent {
     if intersects(a, b) {
-        [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])]
+        [
+            a[0].max(b[0]),
+            a[1].max(b[1]),
+            a[2].min(b[2]),
+            a[3].min(b[3]),
+        ]
     } else {
         create_empty()
     }
@@ -441,7 +461,12 @@ pub fn wrap_x<'a>(e: &'a mut Extent, proj_extent: &Extent, can_wrap_x: bool) -> 
 }
 
 /// Fit an extent to the real world, slicing at the antimeridian.
-pub fn wrap_and_slice_x(e: &mut Extent, proj_extent: &Extent, can_wrap_x: bool, multi_world: bool) -> Vec<Extent> {
+pub fn wrap_and_slice_x(
+    e: &mut Extent,
+    proj_extent: &Extent,
+    can_wrap_x: bool,
+    multi_world: bool,
+) -> Vec<Extent> {
     if can_wrap_x {
         if !e[0].is_finite() || !e[2].is_finite() {
             return vec![[proj_extent[0], e[1], proj_extent[2], e[3]]];
@@ -473,7 +498,10 @@ pub fn subtract_extents(base: &Extent, subtract: &[Extent]) -> Vec<Extent> {
         if remainder.is_empty() {
             break;
         }
-        remainder = remainder.iter().flat_map(|r| get_difference(r, s)).collect();
+        remainder = remainder
+            .iter()
+            .flat_map(|r| get_difference(r, s))
+            .collect();
     }
     remainder
 }
@@ -508,7 +536,10 @@ mod tests {
 
     #[test]
     fn bounding_and_empty() {
-        assert_eq!(bounding_extent(&[[0.0, 1.0], [2.0, -1.0], [-3.0, 0.0]]), [-3.0, -1.0, 2.0, 1.0]);
+        assert_eq!(
+            bounding_extent(&[[0.0, 1.0], [2.0, -1.0], [-3.0, 0.0]]),
+            [-3.0, -1.0, 2.0, 1.0]
+        );
         assert!(is_empty(&create_empty()));
         assert_eq!(get_area(&create_empty()), 0.0);
         assert_eq!(get_area(&[0.0, 0.0, 2.0, 3.0]), 6.0);
@@ -563,7 +594,10 @@ mod tests {
     #[test]
     fn intersection() {
         let a = [0.0, 0.0, 10.0, 10.0];
-        assert_eq!(get_intersection(&a, &[5.0, 5.0, 15.0, 15.0]), [5.0, 5.0, 10.0, 10.0]);
+        assert_eq!(
+            get_intersection(&a, &[5.0, 5.0, 15.0, 15.0]),
+            [5.0, 5.0, 10.0, 10.0]
+        );
         assert!(is_empty(&get_intersection(&a, &[11.0, 11.0, 12.0, 12.0])));
         assert_eq!(get_intersection_area(&a, &[5.0, 5.0, 15.0, 15.0]), 25.0);
         assert_eq!(get_enlarged_area(&a, &[5.0, 5.0, 20.0, 20.0]), 400.0);
@@ -578,7 +612,10 @@ mod tests {
         assert_eq!(d.len(), 4);
         let area: f64 = d.iter().map(get_area).sum();
         assert_eq!(area, 100.0 - 16.0);
-        assert_eq!(get_difference(&a, &[5.0, -5.0, 15.0, 15.0]), vec![[0.0, 0.0, 5.0, 10.0]]);
+        assert_eq!(
+            get_difference(&a, &[5.0, -5.0, 15.0, 15.0]),
+            vec![[0.0, 0.0, 5.0, 10.0]]
+        );
     }
 
     #[test]
@@ -621,9 +658,18 @@ mod tests {
     #[test]
     fn flat_and_rings() {
         let flat = [0.0, 0.0, 5.0, -1.0, 2.0, 7.0];
-        assert_eq!(create_or_update_from_flat_coordinates(&flat, 0, 6, 2), [0.0, -1.0, 5.0, 7.0]);
-        assert_eq!(create_or_update_from_rings(&[vec![[0.0, 0.0], [1.0, 1.0]], vec![[-2.0, 5.0]]]), [-2.0, 0.0, 1.0, 5.0]);
-        assert_eq!(create_or_update_from_coordinate([1.0, 2.0]), [1.0, 2.0, 1.0, 2.0]);
+        assert_eq!(
+            create_or_update_from_flat_coordinates(&flat, 0, 6, 2),
+            [0.0, -1.0, 5.0, 7.0]
+        );
+        assert_eq!(
+            create_or_update_from_rings(&[vec![[0.0, 0.0], [1.0, 1.0]], vec![[-2.0, 5.0]]]),
+            [-2.0, 0.0, 1.0, 5.0]
+        );
+        assert_eq!(
+            create_or_update_from_coordinate([1.0, 2.0]),
+            [1.0, 2.0, 1.0, 2.0]
+        );
     }
 
     #[test]
@@ -631,20 +677,35 @@ mod tests {
         let world = [-180.0, -90.0, 180.0, 90.0];
         let mut e = [170.0, 0.0, 190.0, 10.0];
         let r = wrap_and_slice_x(&mut e, &world, true, false);
-        assert_eq!(r, vec![[170.0, 0.0, 180.0, 10.0], [-180.0, 0.0, -170.0, 10.0]]);
+        assert_eq!(
+            r,
+            vec![[170.0, 0.0, 180.0, 10.0], [-180.0, 0.0, -170.0, 10.0]]
+        );
         let mut e = [190.0, 0.0, 200.0, 10.0];
         wrap_x(&mut e, &world, true);
         assert_eq!(e, [-170.0, 0.0, -160.0, 10.0]);
         let mut e = [-400.0, 0.0, 400.0, 10.0];
-        assert_eq!(wrap_and_slice_x(&mut e, &world, true, false), vec![[-180.0, 0.0, 180.0, 10.0]]);
+        assert_eq!(
+            wrap_and_slice_x(&mut e, &world, true, false),
+            vec![[-180.0, 0.0, 180.0, 10.0]]
+        );
         let mut e = [1.0, 0.0, 2.0, 1.0];
-        assert_eq!(wrap_and_slice_x(&mut e, &world, false, false), vec![[1.0, 0.0, 2.0, 1.0]]);
+        assert_eq!(
+            wrap_and_slice_x(&mut e, &world, false, false),
+            vec![[1.0, 0.0, 2.0, 1.0]]
+        );
     }
 
     #[test]
     fn world_offsets() {
         let e = [-180.0, -90.0, 180.0, 90.0];
-        assert_eq!(get_world_offsets(&e, &[0.0, 0.0, 10.0, 10.0], None), vec![0.0]);
-        assert_eq!(get_world_offsets(&e, &[170.0, 0.0, 400.0, 10.0], Some(360.0)), vec![0.0, 360.0]);
+        assert_eq!(
+            get_world_offsets(&e, &[0.0, 0.0, 10.0, 10.0], None),
+            vec![0.0]
+        );
+        assert_eq!(
+            get_world_offsets(&e, &[170.0, 0.0, 400.0, 10.0], Some(360.0)),
+            vec![0.0, 360.0]
+        );
     }
 }

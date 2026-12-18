@@ -15,7 +15,10 @@ pub struct PriorityQueue<T> {
 }
 
 impl<T> PriorityQueue<T> {
-    pub fn new(priority_fn: impl FnMut(&T) -> f64 + 'static, key_fn: impl Fn(&T) -> String + 'static) -> Self {
+    pub fn new(
+        priority_fn: impl FnMut(&T) -> f64 + 'static,
+        key_fn: impl Fn(&T) -> String + 'static,
+    ) -> Self {
         Self {
             priority_fn: Box::new(priority_fn),
             key_fn: Box::new(key_fn),
@@ -94,7 +97,11 @@ impl<T> PriorityQueue<T> {
         while index < count >> 1 {
             let l = index * 2 + 1;
             let r = index * 2 + 2;
-            let child = if r < count && self.priorities[r] < self.priorities[l] { r } else { l };
+            let child = if r < count && self.priorities[r] < self.priorities[l] {
+                r
+            } else {
+                l
+            };
             self.elements.swap(index, child);
             self.priorities[index] = self.priorities[child];
             index = child;
@@ -198,16 +205,26 @@ impl TileQueue {
     /// Report a tile state change (cf. `handleTileChange`).
     pub fn handle_tile_change(&mut self, key: &str, state: TileState) {
         self.states.insert(key.to_string(), state);
-        if matches!(state, TileState::Loaded | TileState::Error | TileState::Empty) {
+        if matches!(
+            state,
+            TileState::Loaded | TileState::Error | TileState::Empty
+        ) {
             self.loading.remove(key);
         }
     }
 
     /// Dequeue up to `max_new_loads` idle tiles while fewer than
     /// `max_total_loading` are loading; returns the keys to load.
-    pub fn load_more_tiles(&mut self, max_total_loading: usize, max_new_loads: usize) -> Vec<String> {
+    pub fn load_more_tiles(
+        &mut self,
+        max_total_loading: usize,
+        max_new_loads: usize,
+    ) -> Vec<String> {
         let mut started = Vec::new();
-        while self.loading.len() < max_total_loading && started.len() < max_new_loads && self.queue.count() > 0 {
+        while self.loading.len() < max_total_loading
+            && started.len() < max_new_loads
+            && self.queue.count() > 0
+        {
             let key = self.queue.dequeue().unwrap();
             let idle = self.states.get(&key).copied() == Some(TileState::Idle);
             if idle && !self.loading.contains(&key) {
@@ -262,7 +279,10 @@ mod tests {
     fn reprioritize_reorders_and_drops() {
         let prios = Rc::new(RefCell::new(HashMap::<String, f64>::new()));
         let p = prios.clone();
-        let mut q = PriorityQueue::new(move |k: &String| *p.borrow().get(k).unwrap(), |k: &String| k.clone());
+        let mut q = PriorityQueue::new(
+            move |k: &String| *p.borrow().get(k).unwrap(),
+            |k: &String| k.clone(),
+        );
         for (k, v) in [("a", 1.0), ("b", 2.0), ("c", 3.0), ("d", 4.0)] {
             prios.borrow_mut().insert(k.to_string(), v);
             q.enqueue(k.to_string());

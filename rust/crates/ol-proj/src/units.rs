@@ -69,7 +69,13 @@ mod tests {
 
     #[test]
     fn names_round_trip() {
-        for u in [Units::Radians, Units::Degrees, Units::Feet, Units::Meters, Units::UsFeet] {
+        for u in [
+            Units::Radians,
+            Units::Degrees,
+            Units::Feet,
+            Units::Meters,
+            Units::UsFeet,
+        ] {
             assert_eq!(Units::from_name(u.name()), Some(u));
         }
     }

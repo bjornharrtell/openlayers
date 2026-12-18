@@ -110,7 +110,13 @@ impl<T: Clone + PartialEq> Collection<T> {
         }
         self.array.insert(index, elem.clone());
         self.update_length();
-        self.events.dispatch(ADD, CollectionEventData { element: elem, index });
+        self.events.dispatch(
+            ADD,
+            CollectionEventData {
+                element: elem,
+                index,
+            },
+        );
         Ok(())
     }
 
@@ -167,8 +173,20 @@ impl<T: Clone + PartialEq> Collection<T> {
             self.assert_unique(&elem, Some(index))?;
         }
         let prev = std::mem::replace(&mut self.array[index], elem.clone());
-        self.events.dispatch(REMOVE, CollectionEventData { element: prev, index });
-        self.events.dispatch(ADD, CollectionEventData { element: elem, index });
+        self.events.dispatch(
+            REMOVE,
+            CollectionEventData {
+                element: prev,
+                index,
+            },
+        );
+        self.events.dispatch(
+            ADD,
+            CollectionEventData {
+                element: elem,
+                index,
+            },
+        );
         Ok(())
     }
 
@@ -190,7 +208,10 @@ mod tests {
         let log = Rc::new(RefCell::new(Vec::new()));
         for t in [ADD, REMOVE] {
             let l = log.clone();
-            c.on(t, move |e| l.borrow_mut().push((e.type_.clone(), e.data.element, e.data.index)));
+            c.on(t, move |e| {
+                l.borrow_mut()
+                    .push((e.type_.clone(), e.data.element, e.data.index))
+            });
         }
         (c, log)
     }
@@ -254,7 +275,9 @@ mod tests {
         let mut c = Collection::<i32>::default();
         let seen = Rc::new(RefCell::new(Vec::new()));
         let s = seen.clone();
-        c.object.on("change:length", move |e| s.borrow_mut().push(e.data.old_value.clone()));
+        c.object.on("change:length", move |e| {
+            s.borrow_mut().push(e.data.old_value.clone())
+        });
         c.push(1).unwrap();
         assert_eq!(*seen.borrow(), vec![Some(Value::Number(0.0))]);
     }

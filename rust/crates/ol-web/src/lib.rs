@@ -1,6 +1,6 @@
 //! Web glue: map target, pointer/wheel events, tile fetching, frame loop.
-//! NOTE: not compiled in the authoring environment (no toolchain); see
-//! PHASE0_REPORT.md.
+//! wasm32 only; an empty crate on native targets.
+#![cfg(target_arch = "wasm32")]
 use ol_core::tilegrid::{expand_url, TileCoord, TileGrid};
 use ol_core::view::View;
 use ol_render::Renderer;
@@ -89,7 +89,9 @@ fn request_tiles(state: &Shared) {
 }
 
 async fn load_tile(st: &Shared, t: TileCoord, url: &str) -> Result<(), JsValue> {
-    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(url)).await?.dyn_into()?;
+    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(url))
+        .await?
+        .dyn_into()?;
     let blob: web_sys::Blob = JsFuture::from(resp.blob()?).await?.dyn_into()?;
     let bmp: web_sys::ImageBitmap = JsFuture::from(win().create_image_bitmap_with_blob(&blob)?)
         .await?
@@ -101,8 +103,13 @@ async fn load_tile(st: &Shared, t: TileCoord, url: &str) -> Result<(), JsValue> 
 }
 
 async fn load_geojson(st: Shared, url: String) -> Result<(), JsValue> {
-    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(&url)).await?.dyn_into()?;
-    let text = JsFuture::from(resp.text()?).await?.as_string().unwrap_or_default();
+    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(&url))
+        .await?
+        .dyn_into()?;
+    let text = JsFuture::from(resp.text()?)
+        .await?
+        .as_string()
+        .unwrap_or_default();
     let shapes = ol_geom::parse_geojson(&text).map_err(|e| JsValue::from_str(&e))?;
     let mut s = st.borrow_mut();
     s.renderer.set_vector(shapes);
@@ -175,45 +182,58 @@ pub async fn create_map(
     };
     let st = state.clone();
     let cv = canvas.clone();
-    listen("pointerdown", Box::new(move |e| {
-        let p: web_sys::PointerEvent = e.unchecked_into();
-        let _ = cv.set_pointer_capture(p.pointer_id());
-        st.borrow_mut().drag = Some((p.offset_x() as f64, p.offset_y() as f64));
-    }));
+    listen(
+        "pointerdown",
+        Box::new(move |e| {
+            let p: web_sys::PointerEvent = e.unchecked_into();
+            let _ = cv.set_pointer_capture(p.pointer_id());
+            st.borrow_mut().drag = Some((p.offset_x() as f64, p.offset_y() as f64));
+        }),
+    );
     let st = state.clone();
-    listen("pointermove", Box::new(move |e| {
-        let p: web_sys::PointerEvent = e.unchecked_into();
-        let mut s = st.borrow_mut();
-        if let Some((lx, ly)) = s.drag {
-            let (x, y) = (p.offset_x() as f64, p.offset_y() as f64);
-            s.view.pan_pixels(x - lx, y - ly);
-            s.drag = Some((x, y));
-            s.dirty = true;
-        }
-    }));
+    listen(
+        "pointermove",
+        Box::new(move |e| {
+            let p: web_sys::PointerEvent = e.unchecked_into();
+            let mut s = st.borrow_mut();
+            if let Some((lx, ly)) = s.drag {
+                let (x, y) = (p.offset_x() as f64, p.offset_y() as f64);
+                s.view.pan_pixels(x - lx, y - ly);
+                s.drag = Some((x, y));
+                s.dirty = true;
+            }
+        }),
+    );
     let st = state.clone();
     listen("pointerup", Box::new(move |_| st.borrow_mut().drag = None));
     let st = state.clone();
-    listen("wheel", Box::new(move |e| {
-        e.prevent_default();
-        let w: web_sys::WheelEvent = e.unchecked_into();
-        let factor = (-w.delta_y() * 0.0015).exp();
-        let mut s = st.borrow_mut();
-        let (cw, ch) = (s.css_w, s.css_h);
-        s.view
-            .zoom_at(factor, w.offset_x() as f64, w.offset_y() as f64, cw, ch);
-        s.dirty = true;
-    }));
+    listen(
+        "wheel",
+        Box::new(move |e| {
+            e.prevent_default();
+            let w: web_sys::WheelEvent = e.unchecked_into();
+            let factor = (-w.delta_y() * 0.0015).exp();
+            let mut s = st.borrow_mut();
+            let (cw, ch) = (s.css_w, s.css_h);
+            s.view
+                .zoom_at(factor, w.offset_x() as f64, w.offset_y() as f64, cw, ch);
+            s.dirty = true;
+        }),
+    );
 
     // Frame loop; also tracks element size.
     let st = state.clone();
     let target2 = target.clone();
-    let raf: Rc<RefCell<Option<Closure<dyn FnMut()>>>> = Rc::new(RefCell::new(None));
+    type RafSlot = Rc<RefCell<Option<Closure<dyn FnMut()>>>>;
+    let raf: RafSlot = Rc::new(RefCell::new(None));
     let raf2 = raf.clone();
     *raf.borrow_mut() = Some(Closure::wrap(Box::new(move || {
         {
             let mut s = st.borrow_mut();
-            let (w, h) = (target2.client_width().max(1) as f64, target2.client_height().max(1) as f64);
+            let (w, h) = (
+                target2.client_width().max(1) as f64,
+                target2.client_height().max(1) as f64,
+            );
             if (w - s.css_w).abs() > 0.5 || (h - s.css_h).abs() > 0.5 {
                 s.css_w = w;
                 s.css_h = h;
@@ -232,9 +252,8 @@ pub async fn create_map(
                 s.renderer.render(&view, &grid, &ids);
             }
         }
-        let _ = win().request_animation_frame(
-            raf2.borrow().as_ref().unwrap().as_ref().unchecked_ref(),
-        );
+        let _ =
+            win().request_animation_frame(raf2.borrow().as_ref().unwrap().as_ref().unchecked_ref());
     }) as Box<dyn FnMut()>));
     let _ = win().request_animation_frame(raf.borrow().as_ref().unwrap().as_ref().unchecked_ref());
     // The frame loop owns itself through the Rc cycle for the page lifetime

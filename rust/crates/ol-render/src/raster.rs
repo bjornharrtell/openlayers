@@ -39,7 +39,10 @@ pub fn to_pixel(view: &View, p: [f64; 2], w: f64, h: f64) -> [f32; 2] {
     let c0 = view.center();
     let (s, c) = view.rotation().sin_cos();
     let (a, b) = ((p[0] - c0[0]) / res, (p[1] - c0[1]) / res);
-    [(w / 2.0 + c * a + s * b) as f32, (h / 2.0 + s * a - c * b) as f32]
+    [
+        (w / 2.0 + c * a + s * b) as f32,
+        (h / 2.0 + s * a - c * b) as f32,
+    ]
 }
 
 fn paint(c: [f32; 4]) -> Paint<'static> {
@@ -54,7 +57,13 @@ fn paint(c: [f32; 4]) -> Paint<'static> {
     p
 }
 
-fn path(rings: &[&[[f64; 2]]], view: &View, w: f64, h: f64, close: bool) -> Option<tiny_skia::Path> {
+fn path(
+    rings: &[&[[f64; 2]]],
+    view: &View,
+    w: f64,
+    h: f64,
+    close: bool,
+) -> Option<tiny_skia::Path> {
     let mut pb = PathBuilder::new();
     for r in rings {
         if r.len() < 2 {
@@ -127,8 +136,14 @@ mod tests {
     fn fills_with_hole() {
         let outer = vec![[-40.0, -40.0], [40.0, -40.0], [40.0, 40.0], [-40.0, 40.0]];
         let hole = vec![[-10.0, -10.0], [10.0, -10.0], [10.0, 10.0], [-10.0, 10.0]];
-        let shapes = Shapes { polygons: vec![vec![outer, hole]], lines: vec![] };
-        let style = Style { stroke: [0.0; 4], ..Default::default() };
+        let shapes = Shapes {
+            polygons: vec![vec![outer, hole]],
+            lines: vec![],
+        };
+        let style = Style {
+            stroke: [0.0; 4],
+            ..Default::default()
+        };
         let pm = rasterize(&shapes, &style, &View::new([0.0, 0.0], 1.0), 100, 100).unwrap();
         assert_eq!(px(&pm, 50, 50), 0); // hole
         assert!(px(&pm, 20, 50) > 0); // fill
@@ -138,7 +153,10 @@ mod tests {
     #[test]
     fn dashed_line_has_gaps() {
         let line = vec![[-40.0, 0.0], [40.0, 0.0]];
-        let shapes = Shapes { polygons: vec![], lines: vec![line] };
+        let shapes = Shapes {
+            polygons: vec![],
+            lines: vec![line],
+        };
         let style = Style {
             dash: vec![10.0, 10.0],
             cap: LineCap::Butt,

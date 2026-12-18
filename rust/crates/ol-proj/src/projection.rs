@@ -111,7 +111,11 @@ impl Projection {
     pub fn from_proj4(code: &str, def: &str, opts: ProjOptions) -> Result<Projection, String> {
         let proj = Proj::from_proj_string(def).map_err(|e| format!("{e}"))?;
         let latlong = proj.is_latlong();
-        let mut units = if latlong { Units::Degrees } else { Units::Meters };
+        let mut units = if latlong {
+            Units::Degrees
+        } else {
+            Units::Meters
+        };
         let mut to_meter = None;
         for tok in def.split_whitespace() {
             if let Some(v) = tok.strip_prefix("+units=") {

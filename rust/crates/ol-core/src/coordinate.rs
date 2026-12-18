@@ -77,8 +77,17 @@ pub fn degrees_to_string_hdms(hemispheres: &str, degrees: f64, fraction_digits: 
         out.push_str(&format!(" {:02}\u{2032}", min));
     }
     if sec != 0.0 {
-        let width = 2 + if fraction_digits > 0 { fraction_digits + 1 } else { 0 };
-        out.push_str(&format!(" {:0>w$.p$}\u{2033}", sec, w = width, p = fraction_digits));
+        let width = 2 + if fraction_digits > 0 {
+            fraction_digits + 1
+        } else {
+            0
+        };
+        out.push_str(&format!(
+            " {:0>w$.p$}\u{2033}",
+            sec,
+            w = width,
+            p = fraction_digits
+        ));
     }
     if normalized != 0.0 {
         let idx = if normalized < 0.0 { 1 } else { 0 };
@@ -146,7 +155,11 @@ pub fn get_worlds_away(
     }
 }
 
-pub fn wrap_x<'a>(c: &'a mut Coordinate, proj_extent: &Extent, can_wrap_x: bool) -> &'a mut Coordinate {
+pub fn wrap_x<'a>(
+    c: &'a mut Coordinate,
+    proj_extent: &Extent,
+    can_wrap_x: bool,
+) -> &'a mut Coordinate {
     if can_wrap_x {
         let world = proj_extent[2] - proj_extent[0];
         let away = get_worlds_away(*c, proj_extent, can_wrap_x, Some(world));
@@ -230,21 +243,33 @@ mod tests {
         assert_eq!(to_string_xy(C, 0), "8, 48");
         assert_eq!(to_string_xy(C, 1), "7.8, 48.0");
         assert_eq!(to_string_xy(C, 2), "7.85, 47.98");
-        assert_eq!(format(C, "Coordinate is ({x}|{y}).", 2), "Coordinate is (7.85|47.98).");
+        assert_eq!(
+            format(C, "Coordinate is ({x}|{y}).", 2),
+            "Coordinate is (7.85|47.98)."
+        );
     }
 
     #[test]
     fn hdms() {
         // 58' 59.9988" rounds up to 59' 0"
-        assert_eq!(to_string_hdms(C, 0), "47\u{b0} 59\u{2032} N 7\u{b0} 51\u{2032} E");
+        assert_eq!(
+            to_string_hdms(C, 0),
+            "47\u{b0} 59\u{2032} N 7\u{b0} 51\u{2032} E"
+        );
     }
 
     #[test]
     fn hdms_simple() {
         assert_eq!(degrees_to_string_hdms("NS", 0.0, 0), "0\u{b0}");
-        assert_eq!(degrees_to_string_hdms("NS", 45.5, 0), "45\u{b0} 30\u{2032} N");
+        assert_eq!(
+            degrees_to_string_hdms("NS", 45.5, 0),
+            "45\u{b0} 30\u{2032} N"
+        );
         assert_eq!(degrees_to_string_hdms("EW", -90.0, 0), "90\u{b0} W");
-        assert_eq!(degrees_to_string_hdms("NS", 10.5125, 1), "10\u{b0} 30\u{2032} 45.0\u{2033} N");
+        assert_eq!(
+            degrees_to_string_hdms("NS", 10.5125, 1),
+            "10\u{b0} 30\u{2032} 45.0\u{2033} N"
+        );
     }
 
     #[test]

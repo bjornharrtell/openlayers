@@ -77,7 +77,11 @@ impl<D> EventTarget<D> {
         self.listeners
             .entry(type_.to_string())
             .or_default()
-            .push(Entry { key, once, f: Some(f) });
+            .push(Entry {
+                key,
+                once,
+                f: Some(f),
+            });
         key
     }
 

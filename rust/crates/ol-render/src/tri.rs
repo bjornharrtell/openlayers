@@ -1,8 +1,6 @@
 //! Small vector-tile-style path: triangulate polygon rings (with holes) with
 //! `rearcut` for a GPU-drawn colored triangle pipeline. No MVT decoding.
-//! The `rearcut::earcut` call below is written from memory of its API
-//! (vertices as `[[f32; 2]]`, hole start indices, output index Vec) and is
-//! unverified; it is isolated in one line so a signature fix is trivial.
+//! Uses `rearcut::earcut(&[f64] flat coords, hole vertex indices, dim)`.
 
 /// Triangulate one polygon: `rings[0]` is the exterior, the rest are holes.
 /// Rings may be open or closed. Returns (vertices, triangle indices).
@@ -25,8 +23,12 @@ pub fn triangulate_polygon(rings: &[Vec<[f32; 2]>]) -> (Vec<[f32; 2]>, Vec<u32>)
         }
         verts.extend_from_slice(r);
     }
-    let mut idx: Vec<u32> = Vec::new();
-    rearcut::earcut(&verts, &holes, &mut idx);
+    let flat: Vec<f64> = verts
+        .iter()
+        .flat_map(|p| [p[0] as f64, p[1] as f64])
+        .collect();
+    let holes: Vec<usize> = holes.into_iter().map(|h| h as usize).collect();
+    let idx: Vec<u32> = rearcut::earcut(&flat, &holes, 2);
     (verts, idx)
 }
 

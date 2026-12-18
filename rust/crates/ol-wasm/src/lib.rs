@@ -4,7 +4,8 @@
 //! Construction is async internally (WebGPU adapter request): `new Map(opts)`
 //! returns immediately and initialization continues in the background;
 //! errors go to the console. See README for the limitation.
-//! NOTE: not compiled in the authoring environment; see PHASE0_REPORT.md.
+//! wasm32 only; an empty crate on native targets.
+#![cfg(target_arch = "wasm32")]
 use js_sys::{Array, Reflect};
 use ol_core::view::View as CoreView;
 use ol_web::{LayerSpec, MapHandle};
@@ -122,8 +123,14 @@ impl View {
     pub fn new(options: &JsValue) -> View {
         let max = CoreView::default().max_resolution;
         let c = Array::from(&get(options, "center"));
-        let center = [c.get(0).as_f64().unwrap_or(0.0), c.get(1).as_f64().unwrap_or(0.0)];
-        let resolution = match (get(options, "resolution").as_f64(), get(options, "zoom").as_f64()) {
+        let center = [
+            c.get(0).as_f64().unwrap_or(0.0),
+            c.get(1).as_f64().unwrap_or(0.0),
+        ];
+        let resolution = match (
+            get(options, "resolution").as_f64(),
+            get(options, "zoom").as_f64(),
+        ) {
             (Some(r), _) => r,
             (None, Some(z)) => max / 2f64.powf(z),
             _ => max,
@@ -163,7 +170,8 @@ fn parse(options: &JsValue) -> Result<(web_sys::HtmlElement, Vec<LayerSpec>, Cor
             .dyn_into()
             .map_err(|_| "target is not an HTMLElement")?
     } else {
-        t.dyn_into().map_err(|_| "target must be an element or id")?
+        t.dyn_into()
+            .map_err(|_| "target must be an element or id")?
     };
     let mut layers = Vec::new();
     for l in Array::from(&get(options, "layers")).iter() {
@@ -183,7 +191,13 @@ fn parse(options: &JsValue) -> Result<(web_sys::HtmlElement, Vec<LayerSpec>, Cor
         get(&v, "resolution").as_f64().unwrap_or(156543.03392804097),
         get(&v, "rotation").as_f64().unwrap_or(0.0),
     );
-    let mut view = CoreView::new([c.get(0).as_f64().unwrap_or(0.0), c.get(1).as_f64().unwrap_or(0.0)], r);
+    let mut view = CoreView::new(
+        [
+            c.get(0).as_f64().unwrap_or(0.0),
+            c.get(1).as_f64().unwrap_or(0.0),
+        ],
+        r,
+    );
     view.set_rotation(rot);
     Ok((target, layers, view))
 }
@@ -208,7 +222,10 @@ impl Map {
 
     #[wasm_bindgen(js_name = getCenter)]
     pub fn get_center(&self) -> Option<Vec<f64>> {
-        self.handle.borrow().as_ref().map(|m| m.view_center().to_vec())
+        self.handle
+            .borrow()
+            .as_ref()
+            .map(|m| m.view_center().to_vec())
     }
 
     #[wasm_bindgen(js_name = getResolution)]

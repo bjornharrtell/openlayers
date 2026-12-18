@@ -129,7 +129,12 @@ pub fn transform_extent(e: Extent, f: &dyn Fn(Coord) -> Coord, stops: usize) -> 
         pts.push([e[2] - w * t, e[3]]);
         pts.push([e[0], e[3] - h * t]);
     }
-    let mut out = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+    let mut out = [
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    ];
     for p in pts {
         let q = f(p);
         out[0] = out[0].min(q[0]);

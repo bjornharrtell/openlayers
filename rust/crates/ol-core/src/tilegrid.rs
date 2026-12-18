@@ -24,7 +24,12 @@ pub struct TileRange {
 
 impl TileRange {
     pub fn new(min_x: i64, max_x: i64, min_y: i64, max_y: i64) -> Self {
-        Self { min_x, max_x, min_y, max_y }
+        Self {
+            min_x,
+            max_x,
+            min_y,
+            max_y,
+        }
     }
     pub fn contains(&self, t: TileCoord) -> bool {
         self.contains_xy(t.x as i64, t.y as i64)
@@ -33,7 +38,10 @@ impl TileRange {
         self.min_x <= x && x <= self.max_x && self.min_y <= y && y <= self.max_y
     }
     pub fn contains_tile_range(&self, o: &TileRange) -> bool {
-        self.min_x <= o.min_x && o.max_x <= self.max_x && self.min_y <= o.min_y && o.max_y <= self.max_y
+        self.min_x <= o.min_x
+            && o.max_x <= self.max_x
+            && self.min_y <= o.min_y
+            && o.max_y <= self.max_y
     }
     pub fn extend(&mut self, o: &TileRange) {
         self.min_x = self.min_x.min(o.min_x);
@@ -51,7 +59,10 @@ impl TileRange {
         [self.width(), self.height()]
     }
     pub fn intersects(&self, o: &TileRange) -> bool {
-        self.min_x <= o.max_x && self.max_x >= o.min_x && self.min_y <= o.max_y && self.max_y >= o.min_y
+        self.min_x <= o.max_x
+            && self.max_x >= o.min_x
+            && self.min_y <= o.max_y
+            && self.max_y >= o.min_y
     }
 }
 
@@ -68,7 +79,13 @@ pub struct XyzOptions {
 
 impl Default for XyzOptions {
     fn default() -> Self {
-        Self { extent: WORLD_EXTENT, max_zoom: 42, min_zoom: 0, tile_size: 256, zoom_factor: 2.0 }
+        Self {
+            extent: WORLD_EXTENT,
+            max_zoom: 42,
+            min_zoom: 0,
+            tile_size: 256,
+            zoom_factor: 2.0,
+        }
     }
 }
 
@@ -85,21 +102,38 @@ pub struct TileGrid {
 
 impl TileGrid {
     pub fn xyz(max_zoom: u32) -> Self {
-        Self::create_xyz(XyzOptions { max_zoom, ..Default::default() })
+        Self::create_xyz(XyzOptions {
+            max_zoom,
+            ..Default::default()
+        })
     }
 
     pub fn create_xyz(o: XyzOptions) -> Self {
         let w = o.extent[2] - o.extent[0];
         let h = o.extent[3] - o.extent[1];
         let max_res = w.max(h) / o.tile_size as f64;
-        let resolutions = (0..=o.max_zoom).map(|z| max_res / o.zoom_factor.powi(z as i32)).collect();
-        Self { extent: o.extent, tile_size: o.tile_size, min_zoom: o.min_zoom, max_zoom: o.max_zoom, resolutions }
+        let resolutions = (0..=o.max_zoom)
+            .map(|z| max_res / o.zoom_factor.powi(z as i32))
+            .collect();
+        Self {
+            extent: o.extent,
+            tile_size: o.tile_size,
+            min_zoom: o.min_zoom,
+            max_zoom: o.max_zoom,
+            resolutions,
+        }
     }
 
     /// Grid with explicit resolutions (sorted descending), zoom 0 first.
     pub fn with_resolutions(extent: Extent, tile_size: u32, resolutions: Vec<f64>) -> Self {
         let max_zoom = resolutions.len().saturating_sub(1) as u32;
-        Self { extent, tile_size, min_zoom: 0, max_zoom, resolutions }
+        Self {
+            extent,
+            tile_size,
+            min_zoom: 0,
+            max_zoom,
+            resolutions,
+        }
     }
 
     pub fn resolutions(&self) -> &[f64] {
@@ -126,7 +160,11 @@ impl TileGrid {
         let r = &self.resolutions;
         let n = r.len();
         if n == 1 || res >= r[0] {
-            return if res >= r[0] { self.min_zoom as f64 } else { 0.0 };
+            return if res >= r[0] {
+                self.min_zoom as f64
+            } else {
+                0.0
+            };
         }
         if res <= r[n - 1] {
             return (n - 1) as f64;
@@ -163,7 +201,12 @@ impl TileGrid {
         self.tile_for_coordinate_and_resolution(c, self.resolution(z), reverse)
     }
 
-    pub fn tile_for_coordinate_and_resolution(&self, c: Coordinate, res: f64, reverse: bool) -> (i64, i64) {
+    pub fn tile_for_coordinate_and_resolution(
+        &self,
+        c: Coordinate,
+        res: f64,
+        reverse: bool,
+    ) -> (i64, i64) {
         let size = self.tile_size as f64 * res;
         let fx = (c[0] - self.extent[0]) / size;
         let fy = (self.extent[3] - c[1]) / size;
@@ -190,7 +233,11 @@ impl TileGrid {
         let mut out = Vec::new();
         for y in y0..=y1 {
             for x in x0..=x1 {
-                out.push(TileCoord { z, x: x as u32, y: y as u32 });
+                out.push(TileCoord {
+                    z,
+                    x: x as u32,
+                    y: y as u32,
+                });
             }
         }
         out
@@ -235,11 +282,20 @@ mod tests {
 
     #[test]
     fn create_xyz_options() {
-        let g = TileGrid::create_xyz(XyzOptions { max_zoom: 3, tile_size: 512, ..Default::default() });
+        let g = TileGrid::create_xyz(XyzOptions {
+            max_zoom: 3,
+            tile_size: 512,
+            ..Default::default()
+        });
         assert_eq!(g.resolutions().len(), 4);
         assert!((g.resolution(0) - 2.0 * WORLD_HALF / 512.0).abs() < 1e-9);
         assert!((g.resolution(1) * 2.0 - g.resolution(0)).abs() < 1e-9);
-        let w = TileGrid::create_xyz(XyzOptions { extent: [0.0, 0.0, 100.0, 50.0], max_zoom: 1, tile_size: 10, ..Default::default() });
+        let w = TileGrid::create_xyz(XyzOptions {
+            extent: [0.0, 0.0, 100.0, 50.0],
+            max_zoom: 1,
+            tile_size: 10,
+            ..Default::default()
+        });
         assert_eq!(w.resolution(0), 10.0);
     }
 
@@ -251,25 +307,37 @@ mod tests {
         assert_eq!(g.zoom_for_resolution(0.1), 2);
         assert_eq!(g.fractional_zoom_for_resolution(10.0), 0.0);
         assert_eq!(g.fractional_zoom_for_resolution(1.0), 2.0);
-        let z = g.fractional_zoom_for_resolution((10.0f64 * 5.0).sqrt() / 1.0 * 0.0 + (10.0f64 * 5.0).sqrt());
+        let z = g.fractional_zoom_for_resolution(
+            (10.0f64 * 5.0).sqrt() / 1.0 * 0.0 + (10.0f64 * 5.0).sqrt(),
+        );
         assert!((z - 0.5).abs() < 1e-9);
     }
 
     #[test]
     fn coordinate_to_tile() {
         let g = TileGrid::xyz(5);
-        assert_eq!(g.tile_for_coordinate_and_z([-WORLD_HALF + 1.0, WORLD_HALF - 1.0], 2, false), (0, 0));
+        assert_eq!(
+            g.tile_for_coordinate_and_z([-WORLD_HALF + 1.0, WORLD_HALF - 1.0], 2, false),
+            (0, 0)
+        );
         assert_eq!(g.tile_for_coordinate_and_z([1.0, -1.0], 1, false), (1, 1));
         assert_eq!(g.tile_for_coordinate_and_z([0.0, 0.0], 1, false), (1, 1));
         assert_eq!(g.tile_for_coordinate_and_z([0.0, 0.0], 1, true), (0, 0));
-        assert_eq!(g.tile_for_coordinate_and_z([-WORLD_HALF - 1.0, 0.0], 1, false).0, -1);
+        assert_eq!(
+            g.tile_for_coordinate_and_z([-WORLD_HALF - 1.0, 0.0], 1, false)
+                .0,
+            -1
+        );
     }
 
     #[test]
     fn tile_ranges() {
         let g = TileGrid::xyz(5);
         assert_eq!(g.full_tile_range(2), TileRange::new(0, 3, 0, 3));
-        assert_eq!(g.tile_range_for_extent_and_z(&WORLD_EXTENT, 1), TileRange::new(0, 1, 0, 1));
+        assert_eq!(
+            g.tile_range_for_extent_and_z(&WORLD_EXTENT, 1),
+            TileRange::new(0, 1, 0, 1)
+        );
         let r = g.tile_range_for_extent_and_z(&[0.0, 0.0, WORLD_HALF, WORLD_HALF], 1);
         assert_eq!(r, TileRange::new(1, 1, 0, 0));
         assert_eq!(r.size(), [1, 1]);

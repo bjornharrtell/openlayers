@@ -9,33 +9,37 @@
 ### Risks of the new strategy
 - tiny-skia is CPU-only; cost scales with viewport pixels and path complexity. Re-rasterizing per frame during pan/zoom is not yet optimized (no translate-the-old-pixmap during gestures).
 - Overlay pixmap is device-pixel sized: memory is w*h*4 bytes, plus a texture upload per re-raster.
-- Crate versions (tiny-skia 0.11 with `std`,`simd` features; rearcut 0.1) and the `rearcut::earcut(&verts, &holes, &mut idx)` signature are from memory and unchecked. tiny-skia `simd` on wasm32 needs verification (may need to be dropped).
-- tiny-skia and rearcut add to wasm size; unmeasured.
+- (Resolved: versions and rearcut signature verified by compiling; see Results.)
+- tiny-skia and rearcut add to wasm size; not separated out from the total.
 - Overlay is composited after the triangle mesh, so GeoJSON draws on top of tile-style triangles.
 
-## Environment
-No Rust toolchain was available (`cargo`, `rustc`, `node`, `wasm-opt` all absent) and no browser. Network was not used.
-Consequently **nothing in this change was compiled or run**.
+## Results (compiled and measured)
+Toolchain: rustc 1.100, wasm32-unknown-unknown. No browser, no C compiler, no wasm-opt, no wasm-bindgen CLI.
 
-## Verified
-- Nothing by execution. Code was reviewed by reading only. This update was also not compiled: `cargo`, `rustc` and `rustup` are absent in this environment; the network was used only for web search, and web search returned no docs for rearcut, so its API is unconfirmed.
+### Compiles
+- `cargo check --target wasm32-unknown-unknown` passes for the whole workspace (ol-render, ol-web, ol-wasm included). Versions unchanged: wgpu 22.1, tiny-skia 0.11.4 (`simd` feature kept; it compiles on wasm32), rearcut 1.0.2, geojson 0.24.2, proj4rs 0.1.10, wasm-bindgen 0.2.130.
+- `cargo test --workspace` (native): 94 ol-core, 2 ol-proj, 11 + 5 others passed, ol-render 5 passed (raster, tri). No test expectation had to change.
+- `cargo fmt --all --check` clean (a `cargo fmt` pass also reformatted some ol-core files; whitespace only).
+- `cargo clippy` on ol-render, ol-web, ol-wasm is clean for the code in those crates. Remaining warnings (not fixed, ol-core/ol-proj untouched by request): ol-core 4 lib warnings (needless_range_loop x3, chunks_exact, plus test-only field-assign and range-contains), ol-proj 1 (`matches!`).
 
-## Not verified (all of it)
-- `cargo test` for ol-core, ol-proj, ol-geom, ol-render (raster, tri): written, never run. Test expectations were derived by hand and may contain mistakes.
-- `cargo fmt` / clippy: not run; formatting is hand-written and may fail `fmt --check`.
-- Crate versions in `rust/Cargo.toml` (proj4rs 0.1, geojson 0.24, wgpu 22, wasm-bindgen 0.2, web-sys 0.3) are from memory and unchecked. wgpu 22 API usage (surface target `Canvas`, `copy_external_image_to_texture`, `cache: None`, `compilation_options`) is unverified; the web-sys feature list in ol-web is likely incomplete (e.g. `Window::create_image_bitmap_with_blob`, `HtmlElement::client_width` need checking) and the `wgpu` `webgpu` feature name/behavior must be confirmed.
-- wasm32 build, wasm-bindgen output, wasm-opt.
-- Rendering, pan/zoom, tile loading, GeoJSON drawing in a WebGPU browser.
+### Fixes made
+- `rearcut` 1.x API: `earcut(&[f64] flat, &[usize] hole_vertex_indices, dim) -> Vec<N>`; tri.rs now flattens f32 vertices to f64.
+- Borrow error in `Renderer::render`: `update_overlay` moved before the tile-draw borrows.
+- wgpu 22: `SurfaceTarget::Canvas`, `copy_external_image_to_texture` and `ExternalImageSource` exist only on wasm32 with the `webgpu` feature, so the renderer was moved to `ol-render/src/gpu.rs`, compiled only on `target_arch = "wasm32"`. ol-web and ol-wasm are likewise wasm32-only (empty on native) so `cargo test --workspace` works natively. Workspace wgpu dependency now sets `default-features = false` (silences a manifest warning).
+- clippy cleanups in gpu.rs and ol-web (type alias, auto-deref).
 
-## Measurements
-- Wasm bundle size (release, wasm-opt): not measured; nothing was compiled, so no real figure exists for the tiny-skia/rearcut version either. `examples/facade/build.sh` prints raw, wasm-opt and gzip sizes. Release profile is set to `opt-level="z"`, LTO, `panic="abort"`.
-- Frame time: not measured. The GeoJSON overlay is re-rasterized on every view change, which will dominate any first measurement.
+### Size (release, opt-level z, LTO, panic=abort)
+- `ol_wasm.wasm` straight from cargo: 2,226,166 bytes raw, 526,030 bytes gzip -9.
+- This is before wasm-bindgen and wasm-opt, so it is an upper-ish estimate of the final figure. `cargo install wasm-bindgen-cli 0.2.130` fails here: the `ring` dependency needs a C compiler (`cc` missing). wasm-opt is not available. Run `examples/facade/build.sh` on a machine with these tools for final numbers.
+
+### Frame time
+Unmeasured: no browser or WebGPU device. Nothing was run in a browser; rendering, tile loading and the facade remain unverified at runtime.
 
 ## What exists
 Workspace with six crates; View with constraints, zoom-about-point, pan, clip matrix; XYZ tile grid; Web Mercator fast path; GeoJSON loading; tiny-skia raster overlay for GeoJSON; rearcut triangulation for a vector-tile-style mesh; wgpu pipelines for textured tiles and colored geometry; pointer/wheel handling; facade example page; CI draft.
 
 ## Risks found
-1. Unverified code: the whole spike may need compile fixes; decision-gate data (size, frame time) is absent. Recommend running `build.sh` on a machine with a toolchain before the gate.
+1. Compiles now, but never run in a browser; frame time is absent and final size needs wasm-bindgen/wasm-opt.
 2. Facade: wasm-bindgen cannot make `new Map()` async; the map is not ready when the constructor returns. Layers and views are passed by reading option objects with Reflect, so facade classes are plain value holders; real fidelity (events, setters, observability) is untested.
 3. wgpu bundle weight is likely the dominant size cost; unknown until built.
 4. (Superseded by the update above: holes and joins now come from tiny-skia/rearcut.)

@@ -1,6 +1,6 @@
 //! Observable and BaseObject (ports of `ol/Observable.js` and `ol/Object.js`).
-use crate::events::{EventTarget, ListenerKey};
 use crate::events::Event;
+use crate::events::{EventTarget, ListenerKey};
 use std::collections::HashMap;
 
 /// Property value.
@@ -157,7 +157,11 @@ impl BaseObject {
         }
     }
 
-    pub fn set_properties(&mut self, props: impl IntoIterator<Item = (String, Value)>, silent: bool) {
+    pub fn set_properties(
+        &mut self,
+        props: impl IntoIterator<Item = (String, Value)>,
+        silent: bool,
+    ) {
         for (k, v) in props {
             self.set(&k, v, silent);
         }
@@ -177,7 +181,9 @@ impl BaseObject {
             key: key.to_string(),
             old_value: old,
         };
-        self.observable.target.dispatch(&change_event_type(key), data.clone());
+        self.observable
+            .target
+            .dispatch(&change_event_type(key), data.clone());
         self.observable.target.dispatch(PROPERTYCHANGE, data);
     }
 
@@ -219,11 +225,19 @@ mod tests {
         let log = Rc::new(RefCell::new(Vec::<(String, String, Option<Value>)>::new()));
         let l1 = log.clone();
         o.on("change:k", move |e| {
-            l1.borrow_mut().push((e.type_.clone(), e.data.key.clone(), e.data.old_value.clone()))
+            l1.borrow_mut().push((
+                e.type_.clone(),
+                e.data.key.clone(),
+                e.data.old_value.clone(),
+            ))
         });
         let l2 = log.clone();
         o.on(PROPERTYCHANGE, move |e| {
-            l2.borrow_mut().push((e.type_.clone(), e.data.key.clone(), e.data.old_value.clone()))
+            l2.borrow_mut().push((
+                e.type_.clone(),
+                e.data.key.clone(),
+                e.data.old_value.clone(),
+            ))
         });
         o.set("k", 1.0, false);
         o.set("k", 1.0, false); // unchanged: no event
@@ -252,7 +266,10 @@ mod tests {
 
     #[test]
     fn keys_and_properties() {
-        let o = BaseObject::with_properties([("b".to_string(), true.into()), ("a".to_string(), Value::Null)]);
+        let o = BaseObject::with_properties([
+            ("b".to_string(), true.into()),
+            ("a".to_string(), Value::Null),
+        ]);
         assert_eq!(o.get_keys(), vec!["a", "b"]);
         assert_eq!(o.get_properties().len(), 2);
     }

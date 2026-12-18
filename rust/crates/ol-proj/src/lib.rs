@@ -59,8 +59,16 @@ mod tests {
 
     #[test]
     fn transform_3857_4326() {
-        let c = transform([-12356463.478053365, 5700582.732404122], "EPSG:900913", "CRS:84").unwrap();
-        assert!(near(c[0], -111.0, 1e-9) && near(c[1], 45.5, 1e-9), "got {c:?}");
+        let c = transform(
+            [-12356463.478053365, 5700582.732404122],
+            "EPSG:900913",
+            "CRS:84",
+        )
+        .unwrap();
+        assert!(
+            near(c[0], -111.0, 1e-9) && near(c[1], 45.5, 1e-9),
+            "got {c:?}"
+        );
         let same = transform([1.0, 2.0], "EPSG:3857", "EPSG:900913").unwrap();
         assert_eq!(same, [1.0, 2.0]);
     }
@@ -82,7 +90,10 @@ mod tests {
         )
         .unwrap();
         let c = transform([7.438632495, 46.951082877], "EPSG:4326", "EPSG:21781").unwrap();
-        assert!(near(c[0], 600000.0, 3.0) && near(c[1], 200000.0, 3.0), "got {c:?}");
+        assert!(
+            near(c[0], 600000.0, 3.0) && near(c[1], 200000.0, 3.0),
+            "got {c:?}"
+        );
         let back = transform(c, "EPSG:21781", "EPSG:4326").unwrap();
         assert!(near(back[0], 7.438632495, 1e-6));
         let m = transform(c, "EPSG:21781", "EPSG:3857").unwrap();
@@ -91,14 +102,23 @@ mod tests {
 
     #[test]
     fn extent_transform() {
-        let e = transform_extent_codes([-180.0, -85.0511287798, 180.0, 85.0511287798], "EPSG:4326", "EPSG:3857").unwrap();
+        let e = transform_extent_codes(
+            [-180.0, -85.0511287798, 180.0, 85.0511287798],
+            "EPSG:4326",
+            "EPSG:3857",
+        )
+        .unwrap();
         assert!(near(e[0], -20037508.342789244, 1e-3) && near(e[3], 20037508.34, 1.0));
     }
 
     #[test]
     fn point_resolution() {
         let p = get("EPSG:3857").unwrap();
-        assert!(near(get_point_resolution(&p, 1.0, [0.0, 0.0], None), 1.0, 1e-9));
+        assert!(near(
+            get_point_resolution(&p, 1.0, [0.0, 0.0], None),
+            1.0,
+            1e-9
+        ));
         let r = get_point_resolution(&p, 1.0, [0.0, 4_000_000.0], None);
         assert!(r < 1.0 && near(r, 0.8, 0.1));
         let g = get("EPSG:4326").unwrap();

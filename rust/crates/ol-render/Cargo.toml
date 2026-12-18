@@ -9,7 +9,7 @@ publish.workspace = true
 ol-core = { path = "../ol-core" }
 ol-geom = { path = "../ol-geom" }
 # WebGPU only: no "webgl" feature, per the resolved decisions.
-wgpu = { workspace = true, default-features = false, features = ["wgsl", "webgpu"] }
+wgpu = { workspace = true, features = ["wgsl", "webgpu"] }
 bytemuck.workspace = true
 tiny-skia.workspace = true
 rearcut.workspace = true

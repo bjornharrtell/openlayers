@@ -7,8 +7,9 @@ use crate::{Coordinate, Size};
 use std::rc::Rc;
 
 /// `(center, resolution, size, is_moving, center_shift) -> center`
-pub type CenterConstraint =
-    Rc<dyn Fn(Option<Coordinate>, Option<f64>, Size, bool, Option<Coordinate>) -> Option<Coordinate>>;
+pub type CenterConstraint = Rc<
+    dyn Fn(Option<Coordinate>, Option<f64>, Size, bool, Option<Coordinate>) -> Option<Coordinate>,
+>;
 /// `(resolution, direction, size, is_moving) -> resolution`
 pub type ResolutionConstraint = Rc<dyn Fn(Option<f64>, i32, Size, bool) -> Option<f64>>;
 /// `(rotation, is_moving) -> rotation`
@@ -129,7 +130,11 @@ pub fn create_snap_to_power(
             if !smooth {
                 return Some(clamp(resolution, min_resolution, capped_max));
             }
-            return Some(smooth_clamped_resolution(resolution, capped_max, min_resolution));
+            return Some(smooth_clamped_resolution(
+                resolution,
+                capped_max,
+                min_resolution,
+            ));
         }
         let tol = 1e-9;
         let min_zoom = ((max_resolution / capped_max).ln() / power.ln() - tol).ceil();
@@ -156,7 +161,11 @@ pub fn create_min_max_resolution(
         if !smooth || !is_moving {
             return Some(clamp(resolution, min_resolution, capped_max));
         }
-        Some(smooth_clamped_resolution(resolution, capped_max, min_resolution))
+        Some(smooth_clamped_resolution(
+            resolution,
+            capped_max,
+            min_resolution,
+        ))
     })
 }
 
@@ -198,8 +207,14 @@ mod tests {
     #[test]
     fn center_extent_clamps() {
         let c = create_extent_center([0.0, 0.0, 100.0, 100.0], true, false);
-        assert_eq!(c(Some([-10.0, 50.0]), None, SIZE, false, None), Some([0.0, 50.0]));
-        assert_eq!(c(Some([150.0, 150.0]), None, SIZE, false, None), Some([100.0, 100.0]));
+        assert_eq!(
+            c(Some([-10.0, 50.0]), None, SIZE, false, None),
+            Some([0.0, 50.0])
+        );
+        assert_eq!(
+            c(Some([150.0, 150.0]), None, SIZE, false, None),
+            Some([100.0, 100.0])
+        );
         assert_eq!(c(None, None, SIZE, false, None), None);
     }
 
@@ -207,9 +222,15 @@ mod tests {
     fn center_extent_with_view_size() {
         let c = create_extent_center([0.0, 0.0, 1000.0, 1000.0], false, false);
         // view is 100px * 2 = 200 units wide: center in [100, 900]
-        assert_eq!(c(Some([0.0, 2000.0]), Some(2.0), SIZE, false, None), Some([100.0, 900.0]));
+        assert_eq!(
+            c(Some([0.0, 2000.0]), Some(2.0), SIZE, false, None),
+            Some([100.0, 900.0])
+        );
         // view larger than extent: center on extent middle
-        assert_eq!(c(Some([0.0, 0.0]), Some(20.0), SIZE, false, None), Some([500.0, 500.0]));
+        assert_eq!(
+            c(Some([0.0, 0.0]), Some(20.0), SIZE, false, None),
+            Some([500.0, 500.0])
+        );
     }
 
     #[test]
@@ -245,7 +266,14 @@ mod tests {
     #[test]
     fn resolution_snap_to_power_with_max_extent() {
         // extent 1000x1000 in a 100x100 viewport: capped max resolution is 10
-        let c = create_snap_to_power(2.0, 1024.0, Some(1.0), false, Some([0.0, 0.0, 1000.0, 1000.0]), false);
+        let c = create_snap_to_power(
+            2.0,
+            1024.0,
+            Some(1.0),
+            false,
+            Some([0.0, 0.0, 1000.0, 1000.0]),
+            false,
+        );
         let r = c(Some(1024.0), 0, SIZE, false).unwrap();
         assert!(r <= 10.0 && r >= 1.0);
     }
