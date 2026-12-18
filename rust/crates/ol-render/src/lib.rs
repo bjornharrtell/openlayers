@@ -2,7 +2,6 @@
 //! NOTE: written against wgpu 22 without a toolchain in the authoring
 //! environment; it has not been compiled or run. See PHASE0_REPORT.md.
 pub mod raster;
-pub mod tess;
 pub mod tri;
 
 use ol_core::tilegrid::{TileCoord, TileGrid};
@@ -18,12 +17,7 @@ struct Vertex {
     a: [f32; 4],
 }
 
-pub struct Style {
-    pub fill: [f32; 4],
-    pub stroke: [f32; 4],
-    /// Stroke width in CSS pixels.
-    pub stroke_width: f64,
-}
+pub use raster::Style;
 
 struct Tile {
     bind: wgpu::BindGroup,
@@ -42,8 +36,24 @@ pub struct Renderer {
     tex_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     tiles: HashMap<TileCoord, Tile>,
-    pub vector: Option<Shapes>,
-    pub style: Style,
+    vector: Option<Shapes>,
+    style: Style,
+    /// Identity matrix for the full-screen overlay quad.
+    identity_bind: wgpu::BindGroup,
+    /// CPU-rasterized vector layer, viewport sized.
+    overlay: Option<Overlay>,
+    /// View state (center x/y, resolution, rotation, w, h) the overlay was
+    /// rasterized for.
+    overlay_key: Option<[f64; 6]>,
+    data_dirty: bool,
+    /// rearcut-triangulated polygons (vertex-colored, GPU drawn).
+    tris: Option<(wgpu::Buffer, wgpu::Buffer, u32)>,
+}
+
+struct Overlay {
+    bind: wgpu::BindGroup,
+    tex: wgpu::Texture,
+    quad: wgpu::Buffer,
 }
 
 impl Renderer {
@@ -132,6 +142,22 @@ impl Renderer {
                 resource: uniform.as_entire_binding(),
             }],
         });
+        let identity: [f32; 16] = [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ];
+        let identity_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: bytemuck::cast_slice(&identity),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let identity_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &ubl,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: identity_buf.as_entire_binding(),
+            }],
+        });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
@@ -189,12 +215,147 @@ impl Renderer {
             sampler,
             tiles: HashMap::new(),
             vector: None,
-            style: Style {
-                fill: [0.1, 0.2, 0.5, 0.5], // premultiplied
-                stroke: [0.1, 0.1, 0.8, 1.0],
-                stroke_width: 2.0,
-            },
+            style: Style::default(),
+            identity_bind,
+            overlay: None,
+            overlay_key: None,
+            data_dirty: false,
+            tris: None,
         })
+    }
+
+    /// Replace the GeoJSON shapes; triggers a re-rasterization.
+    pub fn set_vector(&mut self, shapes: Shapes) {
+        self.vector = Some(shapes);
+        self.data_dirty = true;
+    }
+
+    pub fn set_style(&mut self, style: Style) {
+        self.style = style;
+        self.data_dirty = true;
+    }
+
+    /// Vector-tile-style path: triangulate polygons (exterior + holes, map
+    /// coordinates) with rearcut and upload as an indexed triangle mesh with
+    /// a single premultiplied color. Not used by the GeoJSON layer.
+    pub fn set_triangles(&mut self, polys: &[Vec<Vec<[f64; 2]>>], color: [f32; 4]) {
+        let mut verts: Vec<Vertex> = Vec::new();
+        let mut idx: Vec<u32> = Vec::new();
+        for p in polys {
+            let rings: Vec<Vec<[f32; 2]>> = p
+                .iter()
+                .map(|r| r.iter().map(|q| [q[0] as f32, q[1] as f32]).collect())
+                .collect();
+            let (v, i) = tri::triangulate_polygon(&rings);
+            let base = verts.len() as u32;
+            verts.extend(v.iter().map(|q| Vertex { pos: *q, a: color }));
+            idx.extend(i.iter().map(|x| x + base));
+        }
+        self.tris = if idx.is_empty() {
+            None
+        } else {
+            let vb = self
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: None,
+                    contents: bytemuck::cast_slice(&verts),
+                    usage: wgpu::BufferUsages::VERTEX,
+                });
+            let ib = self
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: None,
+                    contents: bytemuck::cast_slice(&idx),
+                    usage: wgpu::BufferUsages::INDEX,
+                });
+            Some((vb, ib, idx.len() as u32))
+        };
+    }
+
+    /// Re-rasterize the vector overlay only if the view, size, style or data
+    /// changed since the last rasterization.
+    fn update_overlay(&mut self, view: &View) {
+        let (w, h) = (self.config.width, self.config.height);
+        let c = view.center();
+        let key = [c[0], c[1], view.resolution(), view.rotation(), w as f64, h as f64];
+        if self.overlay_key == Some(key) && !self.data_dirty {
+            return;
+        }
+        self.overlay_key = Some(key);
+        self.data_dirty = false;
+        let Some(shapes) = &self.vector else { return };
+        let Some(pm) = raster::rasterize(shapes, &self.style, view, w, h) else {
+            return;
+        };
+        let size = wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        };
+        if self.overlay.as_ref().map(|o| o.tex.size()) != Some(size) {
+            let tex = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: None,
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            let tv = tex.create_view(&Default::default());
+            let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: None,
+                layout: &self.tex_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::TextureView(&tv),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::Sampler(&self.sampler),
+                    },
+                ],
+            });
+            let q = |x: f32, y: f32, u: f32, v: f32| Vertex {
+                pos: [x, y],
+                a: [u, v, 0.0, 0.0],
+            };
+            let quad = [
+                q(-1.0, 1.0, 0.0, 0.0),
+                q(-1.0, -1.0, 0.0, 1.0),
+                q(1.0, 1.0, 1.0, 0.0),
+                q(1.0, 1.0, 1.0, 0.0),
+                q(-1.0, -1.0, 0.0, 1.0),
+                q(1.0, -1.0, 1.0, 1.0),
+            ];
+            let quad = self
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: None,
+                    contents: bytemuck::cast_slice(&quad),
+                    usage: wgpu::BufferUsages::VERTEX,
+                });
+            self.overlay = Some(Overlay { bind, tex, quad });
+        }
+        if let Some(o) = &self.overlay {
+            self.queue.write_texture(
+                wgpu::ImageCopyTexture {
+                    texture: &o.tex,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                pm.data(), // premultiplied RGBA8
+                wgpu::ImageDataLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * w),
+                    rows_per_image: Some(h),
+                },
+                size,
+            );
+        }
     }
 
     pub fn resize(&mut self, w: u32, h: u32) {
@@ -315,30 +476,7 @@ impl Renderer {
             }
         }
 
-        // Vector buffers (stroke width tracks resolution so it stays in pixels).
-        let mut fill_v = Vec::new();
-        let mut stroke_v = Vec::new();
-        if let Some(s) = &self.vector {
-            let mk = |p: &[[f64; 2]], c: [f32; 4], out: &mut Vec<Vertex>| {
-                out.extend(p.iter().map(|q| Vertex {
-                    pos: [q[0] as f32, q[1] as f32],
-                    a: c,
-                }));
-            };
-            let sw = self.style.stroke_width * view.resolution();
-            for poly in &s.polygons {
-                // Holes unsupported in Phase 0: fill the exterior only.
-                mk(&tess::triangulate(&poly[0]), self.style.fill, &mut fill_v);
-                for r in poly {
-                    mk(&tess::stroke_quads(r, sw), self.style.stroke, &mut stroke_v);
-                }
-            }
-            for l in &s.lines {
-                mk(&tess::stroke_quads(l, sw), self.style.stroke, &mut stroke_v);
-            }
-        }
-        let fill_b = self.buf(&fill_v);
-        let stroke_b = self.buf(&stroke_v);
+        self.update_overlay(view);
 
         let tv = frame.texture.create_view(&Default::default());
         let mut enc = self.device.create_command_encoder(&Default::default());
@@ -369,13 +507,20 @@ impl Renderer {
                 pass.set_vertex_buffer(0, b.slice(..));
                 pass.draw(0..6, 0..1);
             }
-            pass.set_pipeline(&self.color_pipe);
-            pass.set_bind_group(0, &self.uniform_bind, &[]);
-            for (b, n) in [(&fill_b, fill_v.len()), (&stroke_b, stroke_v.len())] {
-                if let Some(b) = b {
-                    pass.set_vertex_buffer(0, b.slice(..));
-                    pass.draw(0..n as u32, 0..1);
-                }
+            if let Some((vb, ib, n)) = &self.tris {
+                pass.set_pipeline(&self.color_pipe);
+                pass.set_bind_group(0, &self.uniform_bind, &[]);
+                pass.set_vertex_buffer(0, vb.slice(..));
+                pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(0..*n, 0, 0..1);
+            }
+            // Rasterized GeoJSON overlay, composited over the tiles.
+            if let (Some(o), Some(_)) = (&self.overlay, &self.vector) {
+                pass.set_pipeline(&self.tex_pipe);
+                pass.set_bind_group(0, &self.identity_bind, &[]);
+                pass.set_bind_group(1, &o.bind, &[]);
+                pass.set_vertex_buffer(0, o.quad.slice(..));
+                pass.draw(0..6, 0..1);
             }
         }
         self.queue.submit([enc.finish()]);
