@@ -567,11 +567,15 @@ pub async fn create_map(
         if render_needed {
             let mut s = st.borrow_mut();
             s.dirty = false;
-            let ids = if drawn_tile(&s).is_some() {
+            let tile_opacity = drawn_tile(&s).map(|t| t.cell.props().opacity);
+            let ids = if tile_opacity.is_some() {
                 visible_tiles(&s)
             } else {
                 Vec::new()
             };
+            if let Some(o) = tile_opacity {
+                s.renderer.set_tile_opacity(o as f32);
+            }
             let view = s.view.read(|v| v.clone());
             let grid = s.grid.clone();
             s.renderer.render(&view, &grid, &ids);

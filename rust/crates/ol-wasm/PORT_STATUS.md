@@ -64,9 +64,9 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
   resolution constraint. With `constrainResolution` the wheel zooms one
   level per gesture (250 ms throttle); programmatic setZoom snaps
   (nearest). Animations clamp but snap only at their end.
-- Opacity: applied to vector fill/stroke alpha only. ol-render has no
-  per-layer opacity for tiles yet, so TileLayer opacity is stored but has no
-  visual effect. Visibility works for both.
+- Opacity: vector fill/stroke alpha and tile opacity (via `Renderer::set_tile_opacity`) are applied; unverified at runtime. (Old note: ol-render had no
+  per-layer tile opacity, so TileLayer opacity was stored but had no
+  visual effect.) Visibility works for both.
 - `animate` easing is a name string, not a function; no callback argument;
   animation runs only while attached to a running map (it is advanced by the
   map's frame loop).
