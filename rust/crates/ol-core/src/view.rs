@@ -189,6 +189,7 @@ impl View {
 
     /// Zoom level after applying the resolution constraint to `z`.
     pub fn constrained_zoom(&self, z: f64) -> f64 {
+        let z = z.clamp(self.min_zoom, self.max_zoom);
         let r = self.constrained_resolution(self.resolution_for_zoom(z), 0);
         (self.max_resolution / r).log2()
     }
