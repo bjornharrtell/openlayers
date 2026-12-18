@@ -58,9 +58,9 @@ struct Overlay {
 impl Renderer {
     pub async fn new(canvas: web_sys::HtmlCanvasElement) -> Result<Self, String> {
         let (w, h) = (canvas.width().max(1), canvas.height().max(1));
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::BROWSER_WEBGPU,
-            ..Default::default()
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
         let surface = instance
             .create_surface(wgpu::SurfaceTarget::Canvas(canvas))
@@ -71,15 +71,16 @@ impl Renderer {
                 ..Default::default()
             })
             .await
-            .ok_or("WebGPU adapter not available")?;
+            .map_err(|e| format!("WebGPU adapter not available: {e}"))?;
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default(), None)
+            .request_device(&wgpu::DeviceDescriptor::default())
             .await
             .map_err(|e| e.to_string())?;
         let format = surface.get_capabilities(&adapter).formats[0];
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format,
+            color_space: wgpu::SurfaceColorSpace::Auto,
             width: w,
             height: h,
             present_mode: wgpu::PresentMode::Fifo,
@@ -163,11 +164,11 @@ impl Renderer {
             ..Default::default()
         });
         let attrs = wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4];
-        let mk = |layouts: &[&wgpu::BindGroupLayout], fs: &str| {
+        let mk = |layouts: &[Option<&wgpu::BindGroupLayout>], fs: &str| {
             let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: None,
                 bind_group_layouts: layouts,
-                push_constant_ranges: &[],
+                immediate_size: 0,
             });
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: None,
@@ -176,11 +177,11 @@ impl Renderer {
                     module: &shader,
                     entry_point: Some("vs"),
                     compilation_options: Default::default(),
-                    buffers: &[wgpu::VertexBufferLayout {
+                    buffers: &[Some(wgpu::VertexBufferLayout {
                         array_stride: std::mem::size_of::<Vertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
                         attributes: &attrs,
-                    }],
+                    })],
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
@@ -195,12 +196,12 @@ impl Renderer {
                 primitive: wgpu::PrimitiveState::default(),
                 depth_stencil: None,
                 multisample: wgpu::MultisampleState::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             })
         };
-        let color_pipe = mk(&[&ubl], "fs_color");
-        let tex_pipe = mk(&[&ubl, &tex_layout], "fs_tex");
+        let color_pipe = mk(&[Some(&ubl)], "fs_color");
+        let tex_pipe = mk(&[Some(&ubl), Some(&tex_layout)], "fs_tex");
         Ok(Self {
             surface,
             device,
@@ -308,6 +309,7 @@ impl Renderer {
                 format: wgpu::TextureFormat::Rgba8Unorm,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let tv = tex.create_view(&Default::default());
             let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -396,6 +398,7 @@ impl Renderer {
                 | wgpu::TextureUsages::COPY_DST
                 | wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         self.queue.copy_external_image_to_texture(
             &wgpu::CopyExternalImageSourceInfo {
@@ -448,8 +451,10 @@ impl Renderer {
     /// Draw one frame. `tile_ids` are the visible tiles (already requested).
     pub fn render(&mut self, view: &View, grid: &TileGrid, tile_ids: &[TileCoord]) {
         let frame = match self.surface.get_current_texture() {
-            Ok(f) => f,
-            Err(_) => {
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => return,
+            _ => {
                 self.surface.configure(&self.device, &self.config);
                 return;
             }
@@ -491,6 +496,7 @@ impl Renderer {
                 label: None,
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &tv,
+                    depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color {
@@ -505,6 +511,7 @@ impl Renderer {
                 depth_stencil_attachment: None,
                 timestamp_writes: None,
                 occlusion_query_set: None,
+                multiview_mask: None,
             });
             pass.set_pipeline(&self.tex_pipe);
             pass.set_bind_group(0, &self.uniform_bind, &[]);
@@ -530,6 +537,6 @@ impl Renderer {
             }
         }
         self.queue.submit([enc.finish()]);
-        frame.present();
+        self.queue.present(frame);
     }
 }
