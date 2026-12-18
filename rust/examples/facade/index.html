@@ -14,8 +14,19 @@
     // Built by: ./build.sh  (wasm-bindgen --target web -> ./pkg)
     import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat} from './pkg/ol_wasm.js';
 
+    const diag = {
+      build: 'diag-1',
+      href: location.href,
+      isSecureContext: window.isSecureContext,
+      hasGpu: 'gpu' in navigator,
+      gpuType: typeof navigator.gpu,
+      topFrame: window.top === window,
+      userAgent: navigator.userAgent,
+    };
+    console.log('ol: page loaded', diag);
     if (!navigator.gpu) {
-      document.body.textContent = 'WebGPU is required (no fallback renderer).';
+      document.body.textContent = 'WebGPU is required (no fallback renderer). ' + JSON.stringify(diag, null, 1);
+      document.body.style.whiteSpace = 'pre-wrap';
     } else {
       await init();
       console.log('ol: wasm initialised');
