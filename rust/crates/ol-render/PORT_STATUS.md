@@ -59,3 +59,33 @@
   tiles get one), so no double blending.
 - Ancestor UV math is covered natively; texture filtering at tile edges
   (possible bleed) is not.
+
+# Phase 4, step 2
+
+## Done
+- `style.rs`: `Fill`, `Stroke` (color, width, line_cap, line_join,
+  line_dash, line_dash_offset, miter_limit), `CircleStyle`, `RegularShape`
+  (points, radius, radius2, angle, rotation), `ImageStyle`, `FeatureStyle`
+  (fill, stroke, image, z_index, geometry name), `RenderFeature`
+  (shapes, named `geometries`, style list, z_index), `VectorLayerData`
+  (features, opacity), `parse_color` (CSS via `ol_core::color`, RGBA f32),
+  and `From<&raster::Style> for FeatureStyle` as a migration helper.
+- `raster::rasterize_features` + pure `draw_order` (feature z, style z,
+  input order). Polygons fill+stroke, lines stroke, points draw the image
+  (circle or regular polygon/star). Native pixel tests for each.
+- `Renderer::set_vector_layers(Vec<VectorLayerData>)`: one `Slot` per layer
+  with its own texture, uniform (matrix + opacity) and `Settle`. Drawn in
+  order above tiles. `set_vector`/`set_style` remain: they become a
+  legacy first slot (opacity from `set_overlay_opacity`).
+- Old `Style`, `set_style`, `set_vector`, `overlay_pending` unchanged in
+  signature. Checks: test, fmt, clippy (ol-render), wasm32 workspace check.
+
+## Unverified (no browser / GPU)
+- All `gpu.rs` changes are compile-checked only: per-layer compositing,
+  opacity, and settle behaviour at runtime.
+- Setting data or style rebuilds all slots (textures are recreated).
+- Regular shape with `rotation` is added to `angle` (OL rotates the
+  symbol; here the path is rotated, same result for fill/stroke).
+- Points without `image` are not drawn by `rasterize_features`; line
+  caps/joins and miter_limit pass to tiny-skia unchecked against canvas.
+- Fills use even-odd for polygon holes; no circle `points=Infinity`.

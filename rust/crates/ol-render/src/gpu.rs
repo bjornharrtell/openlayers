@@ -5,6 +5,7 @@ use crate::raster;
 use crate::tri;
 
 use crate::shapes::Shapes;
+use crate::style::{FeatureStyle, RenderFeature, VectorLayerData};
 use crate::tiles::{clamp_opacity, find_ancestor, Lru, DEFAULT_MAX_TILES};
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use ol_core::view::View;
@@ -43,19 +44,31 @@ pub struct Renderer {
     in_use: HashSet<TileCoord>,
     tile_opacity: f32,
     overlay_opacity: f32,
+    /// Legacy single overlay (`set_vector`/`set_style`), drawn first.
     vector: Option<Shapes>,
     style: Style,
-    /// CPU-rasterized vector layer, viewport sized.
-    overlay: Option<Overlay>,
-    /// View the overlay texture was rasterized for.
-    overlay_view: Option<ViewState>,
-    settle: Settle,
-    /// Per-frame matrix placing the cached overlay quad for the current view.
-    overlay_uniform: wgpu::Buffer,
-    overlay_bind: wgpu::BindGroup,
-    data_dirty: bool,
+    /// Layers set with `set_vector_layers`, drawn above the legacy one.
+    extra_layers: Vec<VectorLayerData>,
+    /// One cached overlay per vector layer, in draw order.
+    slots: Vec<Slot>,
+    uniform_layout: wgpu::BindGroupLayout,
     /// rearcut-triangulated polygons (vertex-colored, GPU drawn).
     tris: Option<(wgpu::Buffer, wgpu::Buffer, u32)>,
+}
+
+/// Cached state of one vector layer.
+struct Slot {
+    data: VectorLayerData,
+    /// Opacity comes from `Renderer::overlay_opacity` instead of `data`.
+    legacy: bool,
+    overlay: Option<Overlay>,
+    /// View the overlay texture was rasterized for.
+    view: Option<ViewState>,
+    settle: Settle,
+    dirty: bool,
+    /// Per-frame matrix + opacity placing the cached quad.
+    uniform: wgpu::Buffer,
+    bind: wgpu::BindGroup,
 }
 
 struct Overlay {
@@ -151,20 +164,6 @@ impl Renderer {
                 resource: uniform.as_entire_binding(),
             }],
         });
-        let overlay_uniform = device.create_buffer(&wgpu::BufferDescriptor {
-            label: None,
-            size: 80,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let overlay_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: None,
-            layout: &ubl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: overlay_uniform.as_entire_binding(),
-            }],
-        });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
@@ -228,12 +227,9 @@ impl Renderer {
             overlay_opacity: 1.0,
             vector: None,
             style: Style::default(),
-            overlay: None,
-            overlay_view: None,
-            settle: Settle::default(),
-            overlay_uniform,
-            overlay_bind,
-            data_dirty: false,
+            extra_layers: Vec::new(),
+            slots: Vec::new(),
+            uniform_layout: ubl,
             tris: None,
         })
     }
@@ -241,7 +237,63 @@ impl Renderer {
     /// Replace the GeoJSON shapes; triggers a re-rasterization.
     pub fn set_vector(&mut self, shapes: Shapes) {
         self.vector = Some(shapes);
-        self.data_dirty = true;
+        self.rebuild_slots();
+    }
+
+    /// Replace all independent vector layers. Each has its own cached
+    /// overlay texture and opacity; they are composited in order above the
+    /// tiles (and above the legacy `set_vector` overlay).
+    pub fn set_vector_layers(&mut self, layers: Vec<VectorLayerData>) {
+        self.extra_layers = layers;
+        self.rebuild_slots();
+    }
+
+    fn rebuild_slots(&mut self) {
+        let mut datas: Vec<(bool, VectorLayerData)> = Vec::new();
+        if let Some(shapes) = &self.vector {
+            datas.push((
+                true,
+                VectorLayerData {
+                    features: vec![RenderFeature {
+                        shapes: shapes.clone(),
+                        style: vec![FeatureStyle::from(&self.style)],
+                        ..Default::default()
+                    }],
+                    opacity: 1.0,
+                },
+            ));
+        }
+        datas.extend(self.extra_layers.iter().cloned().map(|d| (false, d)));
+        let slots = datas
+            .into_iter()
+            .map(|(legacy, data)| {
+                let uniform = self.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: None,
+                    size: 80,
+                    usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
+                });
+                let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: None,
+                    layout: &self.uniform_layout,
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: uniform.as_entire_binding(),
+                    }],
+                });
+                Slot {
+                    data,
+                    legacy,
+                    overlay: None,
+                    view: None,
+                    settle: Settle::default(),
+                    dirty: true,
+                    uniform,
+                    bind,
+                }
+            })
+            .collect();
+        self.slots = slots;
     }
 
     /// Opacity of the tile layer, clamped to 0..=1 (default 1).
@@ -282,7 +334,7 @@ impl Renderer {
 
     pub fn set_style(&mut self, style: Style) {
         self.style = style;
-        self.data_dirty = true;
+        self.rebuild_slots();
     }
 
     /// Vector-tile-style path: triangulate polygons (exterior + holes, map
@@ -326,13 +378,21 @@ impl Renderer {
     /// further frame is needed so it can re-rasterize once the view settles.
     /// Hosts should keep requesting frames while this is true.
     pub fn overlay_pending(&self) -> bool {
-        self.vector.is_some() && self.settle.pending()
+        self.slots.iter().any(|s| s.settle.pending())
     }
 
-    /// Re-rasterize the vector overlay when data/style/size changed or the
-    /// view has been still for `SETTLE_MS`; otherwise the cached texture is
+    /// Re-rasterize each layer's overlay when data/size changed or the view
+    /// has been still for `SETTLE_MS`; otherwise the cached textures are
     /// drawn transformed to the current view.
-    fn update_overlay(&mut self, view: &View, now_ms: f64) {
+    fn update_overlays(&mut self, view: &View, now_ms: f64) {
+        let mut slots = std::mem::take(&mut self.slots);
+        for slot in &mut slots {
+            self.update_slot(slot, view, now_ms);
+        }
+        self.slots = slots;
+    }
+
+    fn update_slot(&self, slot: &mut Slot, view: &View, now_ms: f64) {
         let (w, h) = (self.config.width, self.config.height);
         let c = view.center();
         let key = [
@@ -343,17 +403,16 @@ impl Renderer {
             w as f64,
             h as f64,
         ];
-        let Some(shapes) = &self.vector else { return };
-        if !self.settle.should_rasterize(key, now_ms, self.data_dirty) {
+        if !slot.settle.should_rasterize(key, now_ms, slot.dirty) {
             return;
         }
-        self.data_dirty = false;
-        self.overlay_view = Some(ViewState {
+        slot.dirty = false;
+        slot.view = Some(ViewState {
             center: c,
             resolution: view.resolution(),
             rotation: view.rotation(),
         });
-        let Some(pm) = raster::rasterize(shapes, &self.style, view, w, h) else {
+        let Some(pm) = raster::rasterize_features(&slot.data.features, view, w, h) else {
             return;
         };
         let size = wgpu::Extent3d {
@@ -361,7 +420,7 @@ impl Renderer {
             height: h,
             depth_or_array_layers: 1,
         };
-        if self.overlay.as_ref().map(|o| o.tex.size()) != Some(size) {
+        if slot.overlay.as_ref().map(|o| o.tex.size()) != Some(size) {
             let tex = self.device.create_texture(&wgpu::TextureDescriptor {
                 label: None,
                 size,
@@ -407,9 +466,9 @@ impl Renderer {
                     contents: bytemuck::cast_slice(&quad),
                     usage: wgpu::BufferUsages::VERTEX,
                 });
-            self.overlay = Some(Overlay { bind, tex, quad });
+            slot.overlay = Some(Overlay { bind, tex, quad });
         }
-        if let Some(o) = &self.overlay {
+        if let Some(o) = &slot.overlay {
             self.queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &o.tex,
@@ -541,22 +600,29 @@ impl Renderer {
             64,
             bytemuck::cast_slice(&[self.tile_opacity, 0.0, 0.0, 0.0]),
         );
-        self.queue.write_buffer(
-            &self.overlay_uniform,
-            64,
-            bytemuck::cast_slice(&[self.overlay_opacity, 0.0, 0.0, 0.0]),
-        );
 
-        self.update_overlay(view, now_ms);
-        if let Some(rv) = &self.overlay_view {
-            let cur = ViewState {
-                center: view.center(),
-                resolution: view.resolution(),
-                rotation: view.rotation(),
+        self.update_overlays(view, now_ms);
+        let cur = ViewState {
+            center: view.center(),
+            resolution: view.resolution(),
+            rotation: view.rotation(),
+        };
+        for slot in &self.slots {
+            let op = if slot.legacy {
+                self.overlay_opacity
+            } else {
+                clamp_opacity(slot.data.opacity)
             };
-            let om = overlay_matrix(rv, &cur, w, h);
-            self.queue
-                .write_buffer(&self.overlay_uniform, 0, bytemuck::cast_slice(&om));
+            self.queue.write_buffer(
+                &slot.uniform,
+                64,
+                bytemuck::cast_slice(&[op, 0.0, 0.0, 0.0]),
+            );
+            if let Some(rv) = &slot.view {
+                let om = overlay_matrix(rv, &cur, w, h);
+                self.queue
+                    .write_buffer(&slot.uniform, 0, bytemuck::cast_slice(&om));
+            }
         }
 
         // Tile quads, one buffer per tile.
@@ -646,13 +712,15 @@ impl Renderer {
                 pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..*n, 0, 0..1);
             }
-            // Rasterized GeoJSON overlay, composited over the tiles.
-            if let (Some(o), Some(_)) = (&self.overlay, &self.vector) {
-                pass.set_pipeline(&self.tex_pipe);
-                pass.set_bind_group(0, &self.overlay_bind, &[]);
-                pass.set_bind_group(1, &o.bind, &[]);
-                pass.set_vertex_buffer(0, o.quad.slice(..));
-                pass.draw(0..6, 0..1);
+            // Rasterized vector layers, composited over the tiles in order.
+            pass.set_pipeline(&self.tex_pipe);
+            for slot in &self.slots {
+                if let Some(o) = &slot.overlay {
+                    pass.set_bind_group(0, &slot.bind, &[]);
+                    pass.set_bind_group(1, &o.bind, &[]);
+                    pass.set_vertex_buffer(0, o.quad.slice(..));
+                    pass.draw(0..6, 0..1);
+                }
             }
         }
         self.queue.submit([enc.finish()]);
