@@ -7,6 +7,7 @@ pub mod coordinate;
 pub mod easing;
 pub mod events;
 pub mod extent;
+pub mod interaction;
 pub mod math;
 pub mod object;
 pub mod tilegrid;
