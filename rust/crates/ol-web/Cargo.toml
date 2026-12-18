@@ -1,0 +1,24 @@
+[package]
+name = "ol-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ol-core = { path = "../ol-core" }
+ol-geom = { path = "../ol-geom" }
+ol-render = { path = "../ol-render" }
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+
+[dependencies.web-sys]
+workspace = true
+features = [
+  "Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement",
+  "PointerEvent", "WheelEvent", "MouseEvent", "Event", "EventTarget",
+  "DomRect", "Response", "Request", "Blob", "ImageBitmap", "console",
+  "ImageBitmapOptions", "PremultiplyAlpha", "ColorSpaceConversion",
+  "CssStyleDeclaration",
+]

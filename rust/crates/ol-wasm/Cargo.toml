@@ -1,0 +1,19 @@
+[package]
+name = "ol-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ol-core = { path = "../ol-core" }
+ol-proj = { path = "../ol-proj" }
+ol-web = { path = "../ol-web" }
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+console_error_panic_hook.workspace = true
+web-sys = { workspace = true, features = ["HtmlElement", "Document", "Window", "console"] }
