@@ -172,6 +172,7 @@ pub struct LayerCell {
     url: std::cell::RefCell<String>,
     max_zoom: std::cell::Cell<u32>,
     z_index: std::cell::Cell<i32>,
+    attributions: std::cell::RefCell<String>,
     rev: std::cell::Cell<u64>,
 }
 
@@ -186,7 +187,18 @@ impl LayerCell {
             url: std::cell::RefCell::new(url),
             max_zoom: std::cell::Cell::new(max_zoom),
             z_index: std::cell::Cell::new(0),
+            attributions: std::cell::RefCell::new(String::new()),
             rev: std::cell::Cell::new(0),
+        }
+    }
+    /// Attribution text (HTML) of the layer's source; empty for none.
+    pub fn attributions(&self) -> String {
+        self.attributions.borrow().clone()
+    }
+    pub fn set_attributions(&self, a: &str) {
+        if *self.attributions.borrow() != a {
+            *self.attributions.borrow_mut() = a.to_string();
+            self.bump();
         }
     }
     fn bump(&self) {
@@ -480,6 +492,15 @@ mod tests {
             (c.url(), c.z_index(), c.rev()),
             ("b.json".to_string(), 4, 4)
         );
+    }
+
+    #[test]
+    fn layer_attributions() {
+        let c = LayerCell::new(LayerKind::Xyz, LayerProps::default(), String::new(), 19);
+        assert_eq!(c.attributions(), "");
+        c.set_attributions("&copy; OSM");
+        c.set_attributions("&copy; OSM");
+        assert_eq!((c.attributions().as_str(), c.rev()), ("&copy; OSM", 1));
     }
 
     fn cell(kind: LayerKind, z: i32) -> std::rc::Rc<LayerCell> {

@@ -7,6 +7,7 @@ members = [
   "crates/ol-format",
   "crates/ol-render",
   "crates/ol-web",
+  "crates/ol-controls",
   "crates/ol-wasm",
 ]
 
