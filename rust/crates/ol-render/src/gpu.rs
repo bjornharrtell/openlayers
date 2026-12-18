@@ -1,5 +1,6 @@
 //! wgpu renderer (WebGPU only; wasm32 only). Draws XYZ tiles then vector
 //! fill/stroke.
+use crate::overlay::{overlay_matrix, Settle, ViewState};
 use crate::raster;
 use crate::tri;
 
@@ -37,13 +38,14 @@ pub struct Renderer {
     tiles: HashMap<TileCoord, Tile>,
     vector: Option<Shapes>,
     style: Style,
-    /// Identity matrix for the full-screen overlay quad.
-    identity_bind: wgpu::BindGroup,
     /// CPU-rasterized vector layer, viewport sized.
     overlay: Option<Overlay>,
-    /// View state (center x/y, resolution, rotation, w, h) the overlay was
-    /// rasterized for.
-    overlay_key: Option<[f64; 6]>,
+    /// View the overlay texture was rasterized for.
+    overlay_view: Option<ViewState>,
+    settle: Settle,
+    /// Per-frame matrix placing the cached overlay quad for the current view.
+    overlay_uniform: wgpu::Buffer,
+    overlay_bind: wgpu::BindGroup,
     data_dirty: bool,
     /// rearcut-triangulated polygons (vertex-colored, GPU drawn).
     tris: Option<(wgpu::Buffer, wgpu::Buffer, u32)>,
@@ -142,20 +144,18 @@ impl Renderer {
                 resource: uniform.as_entire_binding(),
             }],
         });
-        let identity: [f32; 16] = [
-            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-        ];
-        let identity_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        let overlay_uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
-            contents: bytemuck::cast_slice(&identity),
-            usage: wgpu::BufferUsages::UNIFORM,
+            size: 64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
         });
-        let identity_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        let overlay_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
             layout: &ubl,
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
-                resource: identity_buf.as_entire_binding(),
+                resource: overlay_uniform.as_entire_binding(),
             }],
         });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
@@ -216,9 +216,11 @@ impl Renderer {
             tiles: HashMap::new(),
             vector: None,
             style: Style::default(),
-            identity_bind,
             overlay: None,
-            overlay_key: None,
+            overlay_view: None,
+            settle: Settle::default(),
+            overlay_uniform,
+            overlay_bind,
             data_dirty: false,
             tris: None,
         })
@@ -272,9 +274,17 @@ impl Renderer {
         };
     }
 
-    /// Re-rasterize the vector overlay only if the view, size, style or data
-    /// changed since the last rasterization.
-    fn update_overlay(&mut self, view: &View) {
+    /// True while the cached overlay is stale for the latest view and a
+    /// further frame is needed so it can re-rasterize once the view settles.
+    /// Hosts should keep requesting frames while this is true.
+    pub fn overlay_pending(&self) -> bool {
+        self.vector.is_some() && self.settle.pending()
+    }
+
+    /// Re-rasterize the vector overlay when data/style/size changed or the
+    /// view has been still for `SETTLE_MS`; otherwise the cached texture is
+    /// drawn transformed to the current view.
+    fn update_overlay(&mut self, view: &View, now_ms: f64) {
         let (w, h) = (self.config.width, self.config.height);
         let c = view.center();
         let key = [
@@ -285,12 +295,16 @@ impl Renderer {
             w as f64,
             h as f64,
         ];
-        if self.overlay_key == Some(key) && !self.data_dirty {
+        let Some(shapes) = &self.vector else { return };
+        if !self.settle.should_rasterize(key, now_ms, self.data_dirty) {
             return;
         }
-        self.overlay_key = Some(key);
         self.data_dirty = false;
-        let Some(shapes) = &self.vector else { return };
+        self.overlay_view = Some(ViewState {
+            center: c,
+            resolution: view.resolution(),
+            rotation: view.rotation(),
+        });
         let Some(pm) = raster::rasterize(shapes, &self.style, view, w, h) else {
             return;
         };
@@ -449,7 +463,16 @@ impl Renderer {
     }
 
     /// Draw one frame. `tile_ids` are the visible tiles (already requested).
+    /// Uses the browser clock for the overlay settle timer.
     pub fn render(&mut self, view: &View, grid: &TileGrid, tile_ids: &[TileCoord]) {
+        let now = web_sys::window()
+            .and_then(|w| w.performance())
+            .map_or(0.0, |p| p.now());
+        self.render_at(view, grid, tile_ids, now);
+    }
+
+    /// Like `render` with an explicit timestamp in milliseconds.
+    pub fn render_at(&mut self, view: &View, grid: &TileGrid, tile_ids: &[TileCoord], now_ms: f64) {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f)
             | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
@@ -464,7 +487,17 @@ impl Renderer {
         self.queue
             .write_buffer(&self.uniform, 0, bytemuck::cast_slice(&m));
 
-        self.update_overlay(view);
+        self.update_overlay(view, now_ms);
+        if let Some(rv) = &self.overlay_view {
+            let cur = ViewState {
+                center: view.center(),
+                resolution: view.resolution(),
+                rotation: view.rotation(),
+            };
+            let om = overlay_matrix(rv, &cur, w, h);
+            self.queue
+                .write_buffer(&self.overlay_uniform, 0, bytemuck::cast_slice(&om));
+        }
 
         // Tile quads, one buffer per tile.
         let mut tile_draws = Vec::new();
@@ -530,7 +563,7 @@ impl Renderer {
             // Rasterized GeoJSON overlay, composited over the tiles.
             if let (Some(o), Some(_)) = (&self.overlay, &self.vector) {
                 pass.set_pipeline(&self.tex_pipe);
-                pass.set_bind_group(0, &self.identity_bind, &[]);
+                pass.set_bind_group(0, &self.overlay_bind, &[]);
                 pass.set_bind_group(1, &o.bind, &[]);
                 pass.set_vertex_buffer(0, o.quad.slice(..));
                 pass.draw(0..6, 0..1);

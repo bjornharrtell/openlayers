@@ -74,7 +74,9 @@ impl Settle {
             self.last_key = Some(key);
             self.last_change_ms = now_ms;
         }
-        let size_changed = self.raster_key.is_none_or(|r| r[4] != key[4] || r[5] != key[5]);
+        let size_changed = self
+            .raster_key
+            .is_none_or(|r| r[4] != key[4] || r[5] != key[5]);
         let go = dirty
             || size_changed
             || (self.raster_key != Some(key) && now_ms - self.last_change_ms >= SETTLE_MS);
@@ -104,14 +106,14 @@ mod tests {
     }
 
     fn apply(m: &[f32; 16], x: f32, y: f32) -> [f32; 2] {
-        [
-            m[0] * x + m[4] * y + m[12],
-            m[1] * x + m[5] * y + m[13],
-        ]
+        [m[0] * x + m[4] * y + m[12], m[1] * x + m[5] * y + m[13]]
     }
 
     fn near(a: [f32; 2], b: [f32; 2]) {
-        assert!((a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4, "{a:?} vs {b:?}");
+        assert!(
+            (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4,
+            "{a:?} vs {b:?}"
+        );
     }
 
     #[test]
@@ -159,7 +161,10 @@ mod tests {
         let ndc = |p: [f64; 2]| [(2.0 * p[0] / w - 1.0) as f32, (1.0 - 2.0 * p[1] / h) as f32];
         let p = [120.0, 70.0];
         let m = overlay_matrix(&r, &c, w, h);
-        near(apply(&m, ndc(pix(&r, p))[0], ndc(pix(&r, p))[1]), ndc(pix(&c, p)));
+        near(
+            apply(&m, ndc(pix(&r, p))[0], ndc(pix(&r, p))[1]),
+            ndc(pix(&c, p)),
+        );
     }
 
     #[test]

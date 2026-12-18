@@ -17,6 +17,8 @@ pub struct Style {
     pub cap: LineCap,
     /// Alternating dash/gap lengths in device pixels; empty = solid.
     pub dash: Vec<f32>,
+    /// Point circle radius in device pixels.
+    pub point_radius: f32,
 }
 
 impl Default for Style {
@@ -28,6 +30,7 @@ impl Default for Style {
             join: LineJoin::Round,
             cap: LineCap::Round,
             dash: vec![],
+            point_radius: 5.0,
         }
     }
 }
@@ -113,6 +116,15 @@ pub fn rasterize(shapes: &Shapes, style: &Style, view: &View, w: u32, h: u32) ->
             pm.stroke_path(&p, &stroke_paint, &stroke, Transform::identity(), None);
         }
     }
+    for pt in &shapes.points {
+        let [x, y] = to_pixel(view, *pt, wf, hf);
+        if let Some(p) = PathBuilder::from_circle(x, y, style.point_radius) {
+            pm.fill_path(&p, &fill, FillRule::Winding, Transform::identity(), None);
+            if style.stroke_width > 0.0 {
+                pm.stroke_path(&p, &stroke_paint, &stroke, Transform::identity(), None);
+            }
+        }
+    }
     Some(pm)
 }
 
@@ -122,6 +134,36 @@ mod tests {
 
     fn px(pm: &Pixmap, x: u32, y: u32) -> u8 {
         pm.pixel(x, y).unwrap().alpha()
+    }
+
+    #[test]
+    fn point_is_circle_with_fill_and_stroke() {
+        let shapes = Shapes {
+            points: vec![[0.0, 0.0]],
+            ..Default::default()
+        };
+        let style = Style {
+            fill: [1.0, 0.0, 0.0, 1.0],
+            stroke: [0.0, 0.0, 1.0, 1.0],
+            stroke_width: 2.0,
+            point_radius: 10.0,
+            ..Default::default()
+        };
+        let pm = rasterize(&shapes, &style, &View::new([0.0, 0.0], 1.0), 100, 100).unwrap();
+        let c = pm.pixel(50, 50).unwrap();
+        assert_eq!((c.red(), c.green(), c.blue(), c.alpha()), (255, 0, 0, 255));
+        let e = pm.pixel(50 + 10, 50).unwrap(); // on the outline
+        assert!(e.blue() > 100 && e.alpha() > 100);
+        assert_eq!(px(&pm, 50 + 14, 50), 0); // outside
+        assert_eq!(px(&pm, 50, 50 - 14), 0);
+    }
+
+    #[test]
+    fn default_style_values() {
+        let s = Style::default();
+        assert_eq!(s.point_radius, 5.0);
+        assert!(s.dash.is_empty());
+        assert_eq!(s.stroke_width, 2.0);
     }
 
     #[test]
@@ -139,6 +181,7 @@ mod tests {
         let shapes = Shapes {
             polygons: vec![vec![outer, hole]],
             lines: vec![],
+            ..Default::default()
         };
         let style = Style {
             stroke: [0.0; 4],
@@ -156,6 +199,7 @@ mod tests {
         let shapes = Shapes {
             polygons: vec![],
             lines: vec![line],
+            ..Default::default()
         };
         let style = Style {
             dash: vec![10.0, 10.0],

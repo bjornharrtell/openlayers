@@ -8,6 +8,8 @@ pub type Ring = Vec<[f64; 2]>;
 pub struct Shapes {
     pub polygons: Vec<Vec<Ring>>,
     pub lines: Vec<Ring>,
+    /// Point locations (map coordinates); MultiPoint is flattened.
+    pub points: Vec<[f64; 2]>,
 }
 
 fn ring(l: &LineString<f64>) -> Ring {
@@ -29,7 +31,11 @@ pub fn flatten(g: &Geometry<f64>, out: &mut Shapes) {
         Geometry::Polygon(p) => out.polygons.push(poly(p)),
         Geometry::MultiPolygon(m) => out.polygons.extend(m.0.iter().map(poly)),
         Geometry::GeometryCollection(c) => c.0.iter().for_each(|g| flatten(g, out)),
-        _ => {} // points: not rendered yet
+        Geometry::Point(p) => out.points.push(ol_proj::lonlat_to_3857([p.x(), p.y()])),
+        Geometry::MultiPoint(m) => out
+            .points
+            .extend(m.0.iter().map(|p| ol_proj::lonlat_to_3857([p.x(), p.y()]))),
+        _ => {} // Line/Rect/Triangle: not produced by the GeoJSON reader
     }
 }
 
@@ -60,6 +66,18 @@ mod tests {
         assert_eq!(s.polygons.len(), 1);
         assert_eq!(s.lines.len(), 1);
         assert_eq!(s.polygons[0][0].len(), 4);
+    }
+
+    #[test]
+    fn parses_points() {
+        let s = parse_geojson(
+            r#"{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[0,0]}},
+            {"type":"Feature","properties":{},"geometry":{"type":"MultiPoint","coordinates":[[1,1],[2,2]]}}]}"#,
+        )
+        .unwrap();
+        assert_eq!(s.points.len(), 3);
+        assert!(s.points[0][0].abs() < 1e-6);
     }
 
     #[test]
