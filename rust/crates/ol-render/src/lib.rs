@@ -4,6 +4,7 @@
 pub mod overlay;
 pub mod raster;
 pub mod shapes;
+pub mod style;
 pub mod tiles;
 pub mod tri;
 
@@ -12,3 +13,6 @@ mod gpu;
 #[cfg(target_arch = "wasm32")]
 pub use gpu::Renderer;
 pub use raster::Style;
+pub use style::{
+    CircleStyle, FeatureStyle, Fill, ImageStyle, RegularShape, RenderFeature, VectorLayerData,
+};
