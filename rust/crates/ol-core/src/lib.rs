@@ -1,6 +1,8 @@
 //! Platform-independent core. No web dependencies.
 pub mod extent;
 pub mod math;
+pub mod easing;
+pub mod coordinate;
 pub mod tilegrid;
 pub mod view;
 
