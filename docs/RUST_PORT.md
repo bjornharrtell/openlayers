@@ -45,10 +45,13 @@ Status: proposal. Baseline at 2af3c8d8: 362 JS modules in src (about 111k lines)
 
 Phases 4 and 5 can partly overlap once Phase 3 stabilizes. Do not commit beyond Phase 0 until the spike is reviewed.
 
+## Resolved decisions
+1. Location: new top-level rust/ directory alongside the JS until parity. JS is not modified.
+2. JS subclassing of core classes: dropped for now; re-evaluate after the first pre-release.
+3. Text stack: rendered inside wgpu (glyph atlas, cosmic-text/glyphon). No Canvas2D text.
+4. No fallback renderer: no Canvas2D backend. Interpretation to confirm: wgpu WebGL2 backend is also not a supported target (WebGPU only).
+5. Initial pre-release drops: GeoTIFF/DataTile, rare formats (IGC, OSMXML, EsriJSON, and other XML/niche formats beyond what the first release needs), and style-integration packages. Remaining formats for pre-release: GeoJSON, WKT, MVT (others deferred).
+
 ## Open decisions
-1. Repo location: in place on main, or under rust/ alongside JS until parity.
-2. JS subclassing of core classes: drop, or support via trait objects and callbacks.
-3. Text stack: cosmic-text/glyphon in wgpu, or offscreen 2D canvas text uploaded as texture.
-4. Fallback renderer: WebGL2 via wgpu only, or also Canvas2D.
-5. Scope cuts: GeoJSON-adjacent rare formats (IGC, OSMXML, EsriJSON), GeoTIFF, style-integration packages.
-6. Approve delegating the Phase 0 spike.
+1. Confirm item 4 interpretation (WebGPU only vs. wgpu WebGL2 allowed).
+2. Approve delegating the Phase 0 spike (in rust/).
