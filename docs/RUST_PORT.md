@@ -1,6 +1,6 @@
 # Spec and plan: OpenLayers to Rust/wasm
 
-Status: proposal. Baseline at 2af3c8d8: 362 JS modules in src (about 111k lines), 270 examples, 464 test files.
+Status: proposal. Baseline at 055d5fde6: 374 JS modules in src (about 123k lines), 286 examples, 496 test files.
 
 ## Decisions made
 | Area | Choice |
@@ -40,7 +40,7 @@ Status: proposal. Baseline at 2af3c8d8: 362 JS modules in src (about 111k lines)
 4. Phase 3: ol-render (largest, riskiest).
 5. Phase 4: sources and layers.
 6. Phase 5: ol-web controls, interactions, overlays.
-7. Phase 6: facade, typings, migrate 270 examples in batches, site build, docs, npm packaging.
+7. Phase 6: facade, typings, migrate 286 examples in batches, site build, docs, npm packaging.
 8. Phase 7: pixel-diff review, benchmarks, size budgets, release, migration guide.
 
 Phases 4 and 5 can partly overlap once Phase 3 stabilizes. Do not commit beyond Phase 0 until the spike is reviewed.
