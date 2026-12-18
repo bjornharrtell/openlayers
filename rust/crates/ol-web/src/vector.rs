@@ -1,0 +1,1020 @@
+//! Vector sources, features, style evaluation cache and hit detection.
+//! Pure Rust (no JS, no GPU) so it is tested natively; the facade supplies
+//! JS style functions and event listeners as closures.
+//!
+//! * `FeatureCell` is the state behind a JS `Feature`. Detached it owns its
+//!   data; once added to a `SourceCell` it is a handle on (source, uid), so
+//!   edits go through `VectorSource::update_feature` (re-index, revisions,
+//!   events) and layers notice via the source revision.
+//! * `LayerRender` caches `RenderFeature`s per feature and revision.
+//! * `LayerRender::hit` runs the spatial index + `ol_geom` queries.
+use crate::style_spec::symbol_radius_px;
+use ol_geom::feature::Id;
+use ol_geom::geo_types::{Coord, Geometry as G};
+use ol_geom::query;
+use ol_geom::{Feature, Geometry};
+use ol_render::shapes::{flatten_map, Shapes};
+use ol_render::style::{FeatureStyle, RenderFeature};
+use ol_source::{ReadOptions, Uid, VectorSource};
+use serde_json::{Map, Value};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// Style function: (feature, resolution) -> styles; `None` = not drawn.
+pub type StyleFn = Rc<dyn Fn(&Rc<FeatureCell>, f64) -> Option<Vec<FeatureStyle>>>;
+
+/// A layer or feature style.
+#[derive(Clone)]
+pub enum StyleDef {
+    Static(Vec<FeatureStyle>),
+    Func(StyleFn),
+}
+
+impl StyleDef {
+    pub fn is_fn(&self) -> bool {
+        matches!(self, StyleDef::Func(_))
+    }
+}
+
+type FeatureListener = Rc<dyn Fn(&str, Option<Rc<FeatureCell>>)>;
+
+enum FState {
+    Detached(Feature),
+    Attached(Weak<SourceCell>, Uid),
+}
+
+/// State behind a JS `Feature`.
+pub struct FeatureCell {
+    state: RefCell<FState>,
+    style: RefCell<Option<StyleDef>>,
+    /// Opaque id for the JS facade (0 = unset).
+    pub tag: Cell<u32>,
+}
+
+impl FeatureCell {
+    pub fn new(f: Feature) -> Rc<Self> {
+        Rc::new(Self {
+            state: RefCell::new(FState::Detached(f)),
+            style: RefCell::new(None),
+            tag: Cell::new(0),
+        })
+    }
+
+    fn attached(&self) -> Option<(Rc<SourceCell>, Uid)> {
+        match &*self.state.borrow() {
+            FState::Attached(w, uid) => w.upgrade().map(|s| (s, *uid)),
+            FState::Detached(_) => None,
+        }
+    }
+
+    pub fn source(&self) -> Option<Rc<SourceCell>> {
+        self.attached().map(|a| a.0)
+    }
+
+    pub fn uid(&self) -> Option<Uid> {
+        self.attached().map(|a| a.1)
+    }
+
+    fn read<R>(&self, f: impl FnOnce(&Feature) -> R) -> Option<R> {
+        if let Some((s, uid)) = self.attached() {
+            return s.src.borrow().get_feature(uid).map(f);
+        }
+        match &*self.state.borrow() {
+            FState::Detached(feat) => Some(f(feat)),
+            FState::Attached(..) => None,
+        }
+    }
+
+    fn write<R>(&self, f: impl FnOnce(&mut Feature) -> R) -> Option<R> {
+        if let Some((s, uid)) = self.attached() {
+            return s.update(uid, f);
+        }
+        match &mut *self.state.borrow_mut() {
+            FState::Detached(feat) => Some(f(feat)),
+            FState::Attached(..) => None,
+        }
+    }
+
+    fn detached_clone(&self) -> Option<Feature> {
+        match &*self.state.borrow() {
+            FState::Detached(f) => Some(f.clone()),
+            FState::Attached(..) => None,
+        }
+    }
+
+    fn attach(&self, s: Weak<SourceCell>, uid: Uid) {
+        *self.state.borrow_mut() = FState::Attached(s, uid);
+    }
+
+    fn set_detached(&self, f: Feature) {
+        *self.state.borrow_mut() = FState::Detached(f);
+    }
+
+    /// A snapshot of the feature data.
+    pub fn snapshot(&self) -> Option<Feature> {
+        self.read(|f| f.clone())
+    }
+    pub fn geometry(&self) -> Option<Geometry> {
+        self.read(|f| f.geometry.clone()).flatten()
+    }
+    pub fn set_geometry(&self, g: Option<Geometry>) {
+        self.write(|f| f.geometry = g);
+    }
+    pub fn get(&self, key: &str) -> Option<Value> {
+        self.read(|f| f.get(key).cloned()).flatten()
+    }
+    pub fn set(&self, key: &str, v: Value) {
+        self.write(|f| f.set(key, v));
+    }
+    pub fn unset(&self, key: &str) {
+        self.write(|f| f.properties.remove(key));
+    }
+    pub fn properties(&self) -> Map<String, Value> {
+        self.read(|f| f.properties.clone()).unwrap_or_default()
+    }
+    pub fn id(&self) -> Option<Id> {
+        self.read(|f| f.id.clone()).flatten()
+    }
+    pub fn set_id(&self, id: Option<Id>) {
+        self.write(|f| f.id = id);
+    }
+    /// The feature's own style (overrides the layer style).
+    pub fn own_style(&self) -> Option<StyleDef> {
+        self.style.borrow().clone()
+    }
+    /// Set the own style; an attached feature is touched so layers redraw.
+    pub fn set_own_style(&self, s: Option<StyleDef>) {
+        *self.style.borrow_mut() = s;
+        self.write(|_| ());
+    }
+}
+
+static NEXT_SOURCE_ID: AtomicU64 = AtomicU64::new(1);
+
+type Queue = Rc<RefCell<Vec<(String, Option<Uid>)>>>;
+
+/// A `VectorSource` plus the shared feature cells, JS-facing listeners and
+/// url/projection settings.
+pub struct SourceCell {
+    id: u64,
+    /// Opaque id for the JS facade (0 = unset).
+    pub tag: Cell<u32>,
+    me: Weak<SourceCell>,
+    pub src: RefCell<VectorSource>,
+    cells: RefCell<HashMap<Uid, Rc<FeatureCell>>>,
+    queue: Queue,
+    listeners: RefCell<Vec<(u32, String, FeatureListener)>>,
+    next_key: Cell<u32>,
+    url: RefCell<String>,
+    url_gen: Cell<u64>,
+    started_url: RefCell<Option<String>>,
+    projections: RefCell<(String, String)>,
+}
+
+impl SourceCell {
+    pub fn new() -> Rc<Self> {
+        let queue: Queue = Rc::new(RefCell::new(Vec::new()));
+        let mut src = VectorSource::new();
+        for t in [
+            ol_source::ADD_FEATURE,
+            ol_source::REMOVE_FEATURE,
+            ol_source::CHANGE_FEATURE,
+            ol_source::CLEAR,
+            ol_source::CHANGE,
+        ] {
+            let q = queue.clone();
+            src.on(t, move |e| {
+                q.borrow_mut().push((e.type_.clone(), e.data.uid));
+            });
+        }
+        Rc::new_cyclic(|me| Self {
+            id: NEXT_SOURCE_ID.fetch_add(1, Ordering::Relaxed),
+            tag: Cell::new(0),
+            me: me.clone(),
+            src: RefCell::new(src),
+            cells: RefCell::new(HashMap::new()),
+            queue,
+            listeners: RefCell::new(Vec::new()),
+            next_key: Cell::new(1),
+            url: RefCell::new(String::new()),
+            url_gen: Cell::new(0),
+            started_url: RefCell::new(None),
+            projections: RefCell::new(("EPSG:4326".into(), "EPSG:3857".into())),
+        })
+    }
+
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+    pub fn revision(&self) -> u64 {
+        self.src.borrow().revision()
+    }
+    pub fn feature_revision(&self, uid: Uid) -> Option<u64> {
+        self.src.borrow().feature_revision(uid)
+    }
+    pub fn uids(&self) -> Vec<Uid> {
+        self.src.borrow().get_uids()
+    }
+
+    // ---- url / projections ----
+    pub fn url(&self) -> String {
+        self.url.borrow().clone()
+    }
+    /// Changing the url makes `pending_load` hand out a new load.
+    pub fn set_url(&self, u: &str) {
+        if *self.url.borrow() != u {
+            *self.url.borrow_mut() = u.to_string();
+            self.url_gen.set(self.url_gen.get() + 1);
+        }
+    }
+    /// `(url, generation)` when the url has not been requested yet.
+    pub fn pending_load(&self) -> Option<(String, u64)> {
+        let url = self.url();
+        if url.is_empty() || self.started_url.borrow().as_deref() == Some(url.as_str()) {
+            return None;
+        }
+        *self.started_url.borrow_mut() = Some(url.clone());
+        Some((url, self.url_gen.get()))
+    }
+    /// A response for generation `g` is still wanted.
+    pub fn is_current_load(&self, g: u64) -> bool {
+        self.url_gen.get() == g
+    }
+    /// Data and feature projection codes (default EPSG:4326 -> EPSG:3857).
+    pub fn set_projections(&self, data: &str, feature: &str) {
+        *self.projections.borrow_mut() = (data.to_string(), feature.to_string());
+    }
+    pub fn projections(&self) -> (String, String) {
+        self.projections.borrow().clone()
+    }
+
+    // ---- events ----
+    pub fn on(&self, typ: &str, f: FeatureListener) -> u32 {
+        let k = self.next_key.get();
+        self.next_key.set(k + 1);
+        self.listeners.borrow_mut().push((k, typ.to_string(), f));
+        k
+    }
+    pub fn un(&self, key: u32) -> bool {
+        let mut l = self.listeners.borrow_mut();
+        let n = l.len();
+        l.retain(|e| e.0 != key);
+        l.len() != n
+    }
+
+    /// Deliver queued source events to listeners (no borrow is held).
+    /// `hold` supplies cells of features that are no longer in the source.
+    fn flush(&self, hold: &[(Uid, Rc<FeatureCell>)]) {
+        let q = std::mem::take(&mut *self.queue.borrow_mut());
+        for (t, uid) in q {
+            let fs: Vec<FeatureListener> = self
+                .listeners
+                .borrow()
+                .iter()
+                .filter(|l| l.1 == t)
+                .map(|l| l.2.clone())
+                .collect();
+            if fs.is_empty() {
+                continue;
+            }
+            let cell = uid.and_then(|u| {
+                hold.iter()
+                    .find(|h| h.0 == u)
+                    .map(|h| h.1.clone())
+                    .or_else(|| {
+                        self.src
+                            .borrow()
+                            .get_feature(u)
+                            .is_some()
+                            .then(|| self.cell(u))
+                    })
+            });
+            for f in fs {
+                f(&t, cell.clone());
+            }
+        }
+    }
+
+    // ---- cells ----
+    pub fn existing_cell(&self, uid: Uid) -> Option<Rc<FeatureCell>> {
+        self.cells.borrow().get(&uid).cloned()
+    }
+    /// The cell of a feature, created (attached) when missing.
+    pub fn cell(&self, uid: Uid) -> Rc<FeatureCell> {
+        if let Some(c) = self.existing_cell(uid) {
+            return c;
+        }
+        let c = FeatureCell::new(Feature::default());
+        c.attach(self.me.clone(), uid);
+        self.cells.borrow_mut().insert(uid, c.clone());
+        c
+    }
+
+    // ---- mutation ----
+    pub(crate) fn update<R>(&self, uid: Uid, f: impl FnOnce(&mut Feature) -> R) -> Option<R> {
+        let r = self.src.borrow_mut().update_feature(uid, f);
+        self.flush(&[]);
+        r
+    }
+
+    /// Add a detached feature; false when it is attached already or its id
+    /// is taken.
+    pub fn add_feature(&self, cell: &Rc<FeatureCell>) -> bool {
+        let Some(f) = cell.detached_clone() else {
+            return false;
+        };
+        let added = self.src.borrow_mut().add_feature(f);
+        let Some(uid) = added else {
+            self.queue.borrow_mut().clear();
+            return false;
+        };
+        cell.attach(self.me.clone(), uid);
+        self.cells.borrow_mut().insert(uid, cell.clone());
+        self.flush(&[]);
+        true
+    }
+
+    pub fn add_features(&self, cells: &[Rc<FeatureCell>]) -> usize {
+        cells.iter().filter(|c| self.add_feature(c)).count()
+    }
+
+    /// Remove an attached feature; it becomes a detached cell again.
+    pub fn remove_feature(&self, cell: &Rc<FeatureCell>) -> bool {
+        let Some((s, uid)) = cell.attached() else {
+            return false;
+        };
+        if s.id != self.id {
+            return false;
+        }
+        let removed = self.src.borrow_mut().remove_feature(uid);
+        self.cells.borrow_mut().remove(&uid);
+        if let Some(f) = removed {
+            cell.set_detached(f);
+        }
+        self.flush(&[(uid, cell.clone())]);
+        true
+    }
+
+    /// Snapshot and detach all existing cells (before their data goes away).
+    fn snapshot_cells(&self) -> Vec<(Rc<FeatureCell>, Feature)> {
+        let b = self.src.borrow();
+        self.cells
+            .borrow()
+            .iter()
+            .filter_map(|(u, c)| b.get_feature(*u).map(|f| (c.clone(), f.clone())))
+            .collect()
+    }
+
+    pub fn clear(&self) {
+        let snap = self.snapshot_cells();
+        self.cells.borrow_mut().clear();
+        for (c, f) in snap {
+            c.set_detached(f);
+        }
+        self.src.borrow_mut().clear();
+        self.flush(&[]);
+    }
+
+    /// Replace the contents with GeoJSON `text`, converting coordinates from
+    /// the data to the feature projection. Returns the feature count; on
+    /// error the source is unchanged.
+    pub fn set_from_text(&self, text: &str) -> Result<usize, String> {
+        let (data, feature) = self.projections();
+        let transform = if data == feature {
+            None
+        } else {
+            let t = ol_proj::get_transform(&data, &feature)
+                .ok_or_else(|| format!("unknown projection pair {data} -> {feature}"))?;
+            Some(Box::new(move |c: Coord<f64>| {
+                let o = t([c.x, c.y]);
+                Coord { x: o[0], y: o[1] }
+            }) as ol_source::Transform)
+        };
+        let snap = self.snapshot_cells();
+        let uids = self
+            .src
+            .borrow_mut()
+            .set_features_from_text(text, ReadOptions { transform })
+            .map_err(|e| e.to_string())?;
+        self.cells.borrow_mut().clear();
+        for (c, f) in snap {
+            c.set_detached(f);
+        }
+        self.flush(&[]);
+        Ok(uids.len())
+    }
+
+    // ---- queries (cells) ----
+    pub fn features(&self) -> Vec<Rc<FeatureCell>> {
+        self.uids().into_iter().map(|u| self.cell(u)).collect()
+    }
+    pub fn feature_by_id(&self, id: &Id) -> Option<Rc<FeatureCell>> {
+        let uid = self.src.borrow().get_feature_by_id(id).map(|(u, _)| u)?;
+        Some(self.cell(uid))
+    }
+    pub fn features_in_extent(&self, e: [f64; 4]) -> Vec<Rc<FeatureCell>> {
+        let uids: Vec<Uid> = self
+            .src
+            .borrow()
+            .get_features_in_extent(e)
+            .into_iter()
+            .map(|(u, _)| u)
+            .collect();
+        uids.into_iter().map(|u| self.cell(u)).collect()
+    }
+    pub fn closest_feature(&self, c: [f64; 2]) -> Option<Rc<FeatureCell>> {
+        self.closest_feature_filtered(c, &|_| true)
+    }
+    /// Closest feature accepted by `filter`. The filter runs with no
+    /// source borrow held (it may call back into JS).
+    pub fn closest_feature_filtered(
+        &self,
+        c: [f64; 2],
+        filter: &dyn Fn(&Rc<FeatureCell>) -> bool,
+    ) -> Option<Rc<FeatureCell>> {
+        let mut rejected: Vec<Uid> = Vec::new();
+        loop {
+            let uid = self
+                .src
+                .borrow()
+                .get_closest_feature_with_uid(c, |u, _| !rejected.contains(&u))
+                .map(|(u, _)| u)?;
+            let cell = self.cell(uid);
+            if filter(&cell) {
+                return Some(cell);
+            }
+            rejected.push(uid);
+        }
+    }
+    pub fn extent(&self) -> [f64; 4] {
+        self.src.borrow().get_extent()
+    }
+}
+
+// ---- render conversion cache ----
+
+struct Entry {
+    frev: u64,
+    res: f64,
+    uses_fn: bool,
+    feature: Option<RenderFeature>,
+}
+
+/// Per-layer cache of render features computed through the style.
+#[derive(Default)]
+pub struct LayerRender {
+    entries: HashMap<Uid, Entry>,
+    /// Render features in source order (what the renderer draws).
+    pub features: Vec<RenderFeature>,
+    /// Source uid of each element of `features`.
+    pub uids: Vec<Uid>,
+    idx: HashMap<Uid, usize>,
+    src_id: u64,
+    src_rev: Option<u64>,
+    style_gen: u64,
+    resolution: f64,
+    any_fn: bool,
+    max_px: f32,
+}
+
+fn style_extent_px(st: &FeatureStyle) -> f32 {
+    let half = st.stroke.as_ref().map_or(0.0, |s| s.width / 2.0);
+    half.max(st.image.as_ref().map_or(0.0, symbol_radius_px))
+}
+
+fn compute(source: &SourceCell, uid: Uid, layer_style: &StyleDef, res: f64) -> Entry {
+    let existing = source.existing_cell(uid);
+    let own = existing.as_ref().and_then(|c| c.own_style());
+    let style = own.unwrap_or_else(|| layer_style.clone());
+    let uses_fn = style.is_fn();
+    let styles = match &style {
+        StyleDef::Static(v) => Some(v.clone()),
+        StyleDef::Func(f) => {
+            let cell = existing.unwrap_or_else(|| source.cell(uid));
+            f(&cell, res)
+        }
+    };
+    let shapes = source
+        .src
+        .borrow()
+        .get_feature(uid)
+        .and_then(|f| f.geometry.as_ref())
+        .map(|g| {
+            let mut s = Shapes::default();
+            flatten_map(&g.geom, &mut s);
+            s
+        });
+    let feature = match (styles, shapes) {
+        (Some(style), Some(shapes)) if !style.is_empty() => Some(RenderFeature {
+            shapes,
+            style,
+            ..Default::default()
+        }),
+        _ => None,
+    };
+    Entry {
+        frev: source.feature_revision(uid).unwrap_or(0),
+        res,
+        uses_fn,
+        feature,
+    }
+}
+
+impl LayerRender {
+    /// Whether `update` must run: source or style changed, or a style
+    /// function is in use and the resolution changed.
+    pub fn needs_update(
+        &self,
+        source: Option<&SourceCell>,
+        style_gen: u64,
+        resolution: f64,
+    ) -> bool {
+        let (id, rev) = source.map_or((0, None), |s| (s.id(), Some(s.revision())));
+        self.src_id != id
+            || self.src_rev != rev
+            || self.style_gen != style_gen
+            || (self.any_fn && self.resolution != resolution)
+    }
+
+    /// Recompute stale entries. Style functions run only for features
+    /// whose revision changed, or when the resolution changed.
+    pub fn update(
+        &mut self,
+        source: &SourceCell,
+        layer_style: &StyleDef,
+        style_gen: u64,
+        resolution: f64,
+    ) {
+        let valid = self.src_id == source.id() && self.style_gen == style_gen;
+        let mut old = std::mem::take(&mut self.entries);
+        let mut entries = HashMap::new();
+        let (mut features, mut uids, mut idx) = (Vec::new(), Vec::new(), HashMap::new());
+        let (mut any_fn, mut max_px) = (false, 0f32);
+        for uid in source.uids() {
+            let Some(frev) = source.feature_revision(uid) else {
+                continue;
+            };
+            let reuse = old
+                .remove(&uid)
+                .filter(|e| valid && e.frev == frev && (!e.uses_fn || e.res == resolution));
+            let e = reuse.unwrap_or_else(|| compute(source, uid, layer_style, resolution));
+            any_fn |= e.uses_fn;
+            if let Some(f) = &e.feature {
+                for st in &f.style {
+                    max_px = max_px.max(style_extent_px(st));
+                }
+                idx.insert(uid, features.len());
+                uids.push(uid);
+                features.push(f.clone());
+            }
+            entries.insert(uid, e);
+        }
+        *self = Self {
+            entries,
+            features,
+            uids,
+            idx,
+            src_id: source.id(),
+            // Read after evaluation: style functions may have edited
+            // features, which then count as seen.
+            src_rev: Some(source.revision()),
+            style_gen,
+            resolution,
+            any_fn,
+            max_px,
+        };
+    }
+
+    /// Features under `coord` (map units), topmost first. `tolerance_px` is
+    /// added to symbol radii and half stroke widths; `resolution` converts
+    /// pixels to map units.
+    pub fn hit(
+        &self,
+        source: &SourceCell,
+        coord: [f64; 2],
+        resolution: f64,
+        tolerance_px: f64,
+    ) -> Vec<Uid> {
+        let tol = if tolerance_px.is_finite() && tolerance_px > 0.0 {
+            tolerance_px
+        } else {
+            0.0
+        };
+        let r = (self.max_px as f64 + tol) * resolution;
+        let ext = [coord[0] - r, coord[1] - r, coord[0] + r, coord[1] + r];
+        let b = source.src.borrow();
+        let mut hits: Vec<(i32, i32, usize, usize)> = Vec::new();
+        for (uid, _) in b.get_features_in_extent(ext) {
+            let Some(&fi) = self.idx.get(&uid) else {
+                continue;
+            };
+            let Some(g) = b.get_feature(uid).and_then(|f| f.geometry.as_ref()) else {
+                continue;
+            };
+            let rf = &self.features[fi];
+            for (si, st) in rf.style.iter().enumerate() {
+                if style_hits(&g.geom, coord, resolution, tol, st) {
+                    hits.push((rf.z_index, st.z_index.unwrap_or(0), fi, si));
+                }
+            }
+        }
+        // Same key as `ol_render::raster::draw_order`, reversed.
+        hits.sort_by(|a, b| b.cmp(a));
+        let mut out: Vec<Uid> = Vec::new();
+        for (_, _, fi, _) in hits {
+            let u = self.uids[fi];
+            if !out.contains(&u) {
+                out.push(u);
+            }
+        }
+        out
+    }
+}
+
+/// Does `st` drawn on `g` cover `c`? Tolerance and symbol size are in
+/// pixels; `res` maps pixels to map units.
+pub fn style_hits(g: &G<f64>, c: [f64; 2], res: f64, tol_px: f64, st: &FeatureStyle) -> bool {
+    let half = st.stroke.as_ref().map_or(0.0, |s| s.width as f64 / 2.0);
+    match g {
+        G::Point(_) | G::MultiPoint(_) => {
+            let Some(img) = &st.image else {
+                return false;
+            };
+            let r = symbol_radius_px(img) as f64;
+            query::distance_to_point(g, c).is_some_and(|d| d <= (r + tol_px) * res)
+        }
+        G::LineString(_) | G::MultiLineString(_) | G::Line(_) => {
+            st.stroke.is_some()
+                && query::closest_segment_point(g, c)
+                    .is_some_and(|h| h.distance <= (half + tol_px) * res)
+        }
+        G::Polygon(_) | G::MultiPolygon(_) | G::Rect(_) | G::Triangle(_) => {
+            if st.fill.is_some() {
+                // 0 inside; otherwise the distance to the outline.
+                let reach = tol_px + if st.stroke.is_some() { half } else { 0.0 };
+                query::distance_to_point(g, c).is_some_and(|d| d <= reach * res)
+            } else {
+                st.stroke.is_some()
+                    && query::closest_segment_point(g, c)
+                        .is_some_and(|h| h.distance <= (half + tol_px) * res)
+            }
+        }
+        G::GeometryCollection(gc) => gc.0.iter().any(|m| style_hits(m, c, res, tol_px, st)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geomjson::from_kind_coords;
+    use crate::style_spec::{circle, default_style, fill, stroke, StrokeOpts};
+    use ol_render::style::{Fill, ImageStyle};
+    use serde_json::json;
+    use std::cell::Cell as StdCell;
+
+    fn feat(kind: &str, coords: Value) -> Rc<FeatureCell> {
+        FeatureCell::new(Feature::with_geometry(
+            from_kind_coords(kind, &coords).unwrap(),
+        ))
+    }
+
+    fn static_style() -> StyleDef {
+        StyleDef::Static(default_style())
+    }
+
+    fn render(src: &SourceCell, st: &StyleDef, res: f64) -> LayerRender {
+        let mut lr = LayerRender::default();
+        lr.update(src, st, 0, res);
+        lr
+    }
+
+    #[test]
+    fn feature_cell_shares_state_with_source() {
+        let s = SourceCell::new();
+        let f = feat("Point", json!([1.0, 2.0]));
+        f.set("a", json!(1));
+        assert!(s.add_feature(&f));
+        assert!(!s.add_feature(&f));
+        assert_eq!(f.uid(), Some(1));
+        let r0 = s.revision();
+        f.set("a", json!(2));
+        assert!(s.revision() > r0);
+        // another handle on the same feature sees the edit
+        assert_eq!(s.features()[0].get("a"), Some(json!(2)));
+        // geometry edit re-indexes
+        f.set_geometry(Some(
+            from_kind_coords("Point", &json!([100.0, 100.0])).unwrap(),
+        ));
+        assert!(s.features_in_extent([0.0, 0.0, 5.0, 5.0]).is_empty());
+        assert_eq!(s.features_in_extent([99.0, 99.0, 101.0, 101.0]).len(), 1);
+        assert_eq!(s.extent(), [100.0, 100.0, 100.0, 100.0]);
+    }
+
+    #[test]
+    fn remove_detaches_and_clear_detaches() {
+        let s = SourceCell::new();
+        let (a, b) = (
+            feat("Point", json!([0.0, 0.0])),
+            feat("Point", json!([1.0, 1.0])),
+        );
+        s.add_features(&[a.clone(), b.clone()]);
+        assert!(s.remove_feature(&a));
+        assert_eq!(a.uid(), None);
+        assert!(a.geometry().is_some());
+        assert!(!s.remove_feature(&a));
+        s.clear();
+        assert_eq!(b.uid(), None);
+        assert!(b.geometry().is_some());
+        assert!(s.features().is_empty());
+    }
+
+    #[test]
+    fn duplicate_id_rejected_and_by_id() {
+        let s = SourceCell::new();
+        let (a, b) = (
+            feat("Point", json!([0.0, 0.0])),
+            feat("Point", json!([1.0, 1.0])),
+        );
+        a.set_id(Some(Id::String("x".into())));
+        b.set_id(Some(Id::String("x".into())));
+        assert!(s.add_feature(&a));
+        assert!(!s.add_feature(&b));
+        assert_eq!(b.uid(), None);
+        assert!(s.feature_by_id(&Id::String("x".into())).is_some());
+        assert!(s.feature_by_id(&Id::String("y".into())).is_none());
+    }
+
+    #[test]
+    fn events_are_delivered_after_the_operation() {
+        let s = SourceCell::new();
+        let log: Rc<RefCell<Vec<String>>> = Rc::default();
+        for t in [
+            "addfeature",
+            "removefeature",
+            "changefeature",
+            "clear",
+            "change",
+        ] {
+            let l = log.clone();
+            s.on(
+                t,
+                Rc::new(move |t, c| l.borrow_mut().push(format!("{t}:{}", c.is_some()))),
+            );
+        }
+        let f = feat("Point", json!([0.0, 0.0]));
+        s.add_feature(&f);
+        f.set("k", json!(1));
+        s.remove_feature(&f);
+        s.clear();
+        assert_eq!(
+            *log.borrow(),
+            [
+                "addfeature:true",
+                "change:false",
+                "changefeature:true",
+                "change:false",
+                "removefeature:true",
+                "change:false",
+                "clear:false",
+                "change:false"
+            ]
+        );
+    }
+
+    #[test]
+    fn loads_geojson_with_projection() {
+        let s = SourceCell::new();
+        let text = r#"{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{"n":1},"geometry":{"type":"Point","coordinates":[180,0]}}]}"#;
+        assert_eq!(s.set_from_text(text), Ok(1));
+        let g = s.features()[0].geometry().unwrap();
+        assert!((g.extent()[0] - 20037508.342789244).abs() < 1e-3);
+        // already in map projection: no conversion
+        s.set_projections("EPSG:3857", "EPSG:3857");
+        s.set_from_text(text).unwrap();
+        assert_eq!(s.features()[0].geometry().unwrap().extent()[0], 180.0);
+        assert!(s.set_from_text("nope").is_err());
+        assert_eq!(s.features().len(), 1);
+    }
+
+    #[test]
+    fn pending_load_follows_url() {
+        let s = SourceCell::new();
+        assert!(s.pending_load().is_none());
+        s.set_url("a.json");
+        let (u, g) = s.pending_load().unwrap();
+        assert_eq!(u, "a.json");
+        assert!(s.pending_load().is_none());
+        s.set_url("b.json");
+        assert!(!s.is_current_load(g));
+        assert_eq!(s.pending_load().unwrap().0, "b.json");
+    }
+
+    #[test]
+    fn style_cache_by_revision_and_resolution() {
+        let s = SourceCell::new();
+        let (a, b) = (
+            feat("Point", json!([0.0, 0.0])),
+            feat("Point", json!([50.0, 0.0])),
+        );
+        s.add_features(&[a.clone(), b.clone()]);
+        let calls = Rc::new(StdCell::new(0));
+        let c = calls.clone();
+        let st = StyleDef::Func(Rc::new(move |_, _| {
+            c.set(c.get() + 1);
+            Some(default_style())
+        }));
+        let mut lr = LayerRender::default();
+        assert!(lr.needs_update(Some(&s), 0, 1.0));
+        lr.update(&s, &st, 0, 1.0);
+        assert_eq!(calls.get(), 2);
+        // pan frame: same resolution, nothing changes
+        assert!(!lr.needs_update(Some(&s), 0, 1.0));
+        // zoom: re-evaluated
+        assert!(lr.needs_update(Some(&s), 0, 2.0));
+        lr.update(&s, &st, 0, 2.0);
+        assert_eq!(calls.get(), 4);
+        // one feature edited: only it is re-evaluated
+        a.set("k", json!(1));
+        assert!(lr.needs_update(Some(&s), 0, 2.0));
+        lr.update(&s, &st, 0, 2.0);
+        assert_eq!(calls.get(), 5);
+        // layer style change re-evaluates all
+        lr.update(&s, &st, 1, 2.0);
+        assert_eq!(calls.get(), 7);
+        assert_eq!(lr.features.len(), 2);
+    }
+
+    #[test]
+    fn closest_with_filter() {
+        let s = SourceCell::new();
+        let (a, b) = (
+            feat("Point", json!([0.0, 0.0])),
+            feat("Point", json!([10.0, 0.0])),
+        );
+        b.set("ok", json!(true));
+        s.add_features(&[a, b]);
+        assert_eq!(s.closest_feature(c0()).unwrap().uid(), Some(1));
+        let f = s.closest_feature_filtered(c0(), &|f| f.get("ok").is_some());
+        assert_eq!(f.unwrap().uid(), Some(2));
+        assert!(s.closest_feature_filtered(c0(), &|_| false).is_none());
+    }
+
+    fn c0() -> [f64; 2] {
+        [1.0, 0.0]
+    }
+
+    #[test]
+    fn static_style_ignores_resolution() {
+        let s = SourceCell::new();
+        s.add_feature(&feat("Point", json!([0.0, 0.0])));
+        let lr = render(&s, &static_style(), 1.0);
+        assert!(!lr.needs_update(Some(&s), 0, 50.0));
+    }
+
+    #[test]
+    fn null_style_hides_and_own_style_overrides() {
+        let s = SourceCell::new();
+        let (a, b) = (
+            feat("Point", json!([0.0, 0.0])),
+            feat("Point", json!([9.0, 9.0])),
+        );
+        s.add_features(&[a.clone(), b.clone()]);
+        let hide = StyleDef::Func(Rc::new(|f, _| f.get("hide").is_none().then(default_style)));
+        a.set("hide", json!(true));
+        let lr = render(&s, &hide, 1.0);
+        assert_eq!(lr.features.len(), 1);
+        // own style wins over the layer function
+        a.set_own_style(Some(static_style()));
+        let lr = render(&s, &hide, 1.0);
+        assert_eq!(lr.features.len(), 2);
+        assert_eq!(lr.uids, vec![1, 2]);
+    }
+
+    #[test]
+    fn feature_to_render_conversion_uses_map_coordinates() {
+        let s = SourceCell::new();
+        s.add_feature(&feat(
+            "Polygon",
+            json!([[[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 0.0]]]),
+        ));
+        s.add_feature(&feat("MultiPoint", json!([[1.0, 2.0], [3.0, 4.0]])));
+        let lr = render(&s, &static_style(), 1.0);
+        assert_eq!(lr.features[0].shapes.polygons[0][0][1], [10.0, 0.0]);
+        assert_eq!(lr.features[1].shapes.points, vec![[1.0, 2.0], [3.0, 4.0]]);
+    }
+
+    fn red_circle(radius: f64) -> FeatureStyle {
+        FeatureStyle {
+            image: Some(ImageStyle::Circle(
+                circle(Some(radius), Some(fill(Some("red")).unwrap()), None).unwrap(),
+            )),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn point_hit_uses_symbol_radius_tolerance_and_resolution() {
+        let s = SourceCell::new();
+        s.add_feature(&feat("Point", json!([1000.0, 1000.0])));
+        let st = StyleDef::Static(vec![red_circle(6.0)]);
+        let lr = render(&s, &st, 10.0);
+        // 6 px radius at 10 m/px = 60 m
+        assert_eq!(lr.hit(&s, [1050.0, 1000.0], 10.0, 0.0).len(), 1);
+        assert!(lr.hit(&s, [1070.0, 1000.0], 10.0, 0.0).is_empty());
+        // tolerance of 2 px adds 20 m
+        assert_eq!(lr.hit(&s, [1070.0, 1000.0], 10.0, 2.0).len(), 1);
+        assert!(lr.hit(&s, [1090.0, 1000.0], 10.0, 2.0).is_empty());
+    }
+
+    #[test]
+    fn line_and_polygon_hits() {
+        let s = SourceCell::new();
+        s.add_feature(&feat("LineString", json!([[0.0, 0.0], [100.0, 0.0]])));
+        s.add_feature(&feat(
+            "Polygon",
+            json!([[
+                [200.0, 0.0],
+                [300.0, 0.0],
+                [300.0, 100.0],
+                [200.0, 100.0],
+                [200.0, 0.0]
+            ]]),
+        ));
+        let lr = render(&s, &static_style(), 1.0);
+        // line: half stroke 0.625 px
+        assert_eq!(lr.hit(&s, [50.0, 0.5], 1.0, 0.0).len(), 1);
+        assert!(lr.hit(&s, [50.0, 3.0], 1.0, 0.0).is_empty());
+        assert_eq!(lr.hit(&s, [50.0, 3.0], 1.0, 3.0).len(), 1);
+        // polygon: inside hits via fill, outside does not
+        assert_eq!(lr.hit(&s, [250.0, 50.0], 1.0, 0.0), vec![2]);
+        assert!(lr.hit(&s, [250.0, 150.0], 1.0, 0.0).is_empty());
+    }
+
+    #[test]
+    fn unfilled_polygon_hits_only_on_outline_and_unstyled_parts_miss() {
+        let s = SourceCell::new();
+        s.add_feature(&feat(
+            "Polygon",
+            json!([[
+                [0.0, 0.0],
+                [100.0, 0.0],
+                [100.0, 100.0],
+                [0.0, 100.0],
+                [0.0, 0.0]
+            ]]),
+        ));
+        let line_only = StyleDef::Static(vec![FeatureStyle {
+            stroke: Some(stroke(&StrokeOpts::default()).unwrap()),
+            ..Default::default()
+        }]);
+        let lr = render(&s, &line_only, 1.0);
+        assert!(lr.hit(&s, [50.0, 50.0], 1.0, 0.0).is_empty());
+        assert_eq!(lr.hit(&s, [50.0, 0.2], 1.0, 0.0).len(), 1);
+        // point without image is not drawn, so not hit
+        let p = SourceCell::new();
+        p.add_feature(&feat("Point", json!([0.0, 0.0])));
+        let no_img = StyleDef::Static(vec![FeatureStyle {
+            fill: Some(Fill::default()),
+            ..Default::default()
+        }]);
+        assert!(render(&p, &no_img, 1.0)
+            .hit(&p, [0.0, 0.0], 1.0, 5.0)
+            .is_empty());
+    }
+
+    #[test]
+    fn hits_are_topmost_first_by_style_z_then_order() {
+        let s = SourceCell::new();
+        for _ in 0..3 {
+            s.add_feature(&feat("Point", json!([0.0, 0.0])));
+        }
+        let lr_style = StyleDef::Func(Rc::new(|f, _| {
+            let z = if f.uid() == Some(1) { 5 } else { 0 };
+            let mut st = red_circle(5.0);
+            st.z_index = Some(z);
+            Some(vec![st])
+        }));
+        let lr = render(&s, &lr_style, 1.0);
+        // uid 1 has the highest z so it is on top; then later input first
+        assert_eq!(lr.hit(&s, [0.0, 0.0], 1.0, 0.0), vec![1, 3, 2]);
+    }
+
+    #[test]
+    fn moved_feature_is_hit_at_new_position_after_update() {
+        let s = SourceCell::new();
+        let f = feat("Point", json!([0.0, 0.0]));
+        s.add_feature(&f);
+        let st = StyleDef::Static(vec![red_circle(5.0)]);
+        let mut lr = render(&s, &st, 1.0);
+        f.set_geometry(Some(
+            from_kind_coords("Point", &json!([500.0, 0.0])).unwrap(),
+        ));
+        assert!(lr.needs_update(Some(&s), 0, 1.0));
+        lr.update(&s, &st, 0, 1.0);
+        assert!(lr.hit(&s, [0.0, 0.0], 1.0, 0.0).is_empty());
+        assert_eq!(lr.hit(&s, [500.0, 0.0], 1.0, 0.0).len(), 1);
+    }
+}

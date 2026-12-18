@@ -1,4 +1,5 @@
 //! Pure (native-testable) logic shared by the web glue and the JS facade.
+use crate::vector::{FeatureCell, LayerRender, SourceCell, StyleDef};
 use ol_core::interaction::*;
 use ol_core::view::View;
 use ol_core::Size;
@@ -151,6 +152,37 @@ impl ViewCell {
     }
 }
 
+/// Features under a css `pixel`, topmost first, as `(feature, layer)`.
+/// Layers are visited topmost first; `filter` selects layers; only visible
+/// vector layers with a source take part. `tolerance_px` widens hits.
+pub fn hit_layers(
+    layers: &LayerSet,
+    view: &ViewCell,
+    pixel: [f64; 2],
+    tolerance_px: f64,
+    filter: &dyn Fn(&Rc<LayerCell>) -> bool,
+) -> Vec<(Rc<FeatureCell>, Rc<LayerCell>)> {
+    let Some(size) = view.size() else {
+        return Vec::new();
+    };
+    let (coord, res) = view.read(|v| {
+        (
+            v.pixel_to_coordinate(pixel[0], pixel[1], size[0], size[1]),
+            v.resolution(),
+        )
+    });
+    let mut out = Vec::new();
+    for l in layers.ordered().into_iter().rev() {
+        if *l.kind() != LayerKind::GeoJson || !l.props().visible || !filter(&l) {
+            continue;
+        }
+        for f in l.hit(coord, res, tolerance_px) {
+            out.push((f, l.clone()));
+        }
+    }
+    out
+}
+
 /// Clamp to 0..=1; NaN becomes 1 (the JS default).
 pub fn clamp_opacity(o: f64) -> f64 {
     if o.is_nan() {
@@ -200,6 +232,12 @@ pub struct LayerCell {
     z_index: std::cell::Cell<i32>,
     attributions: std::cell::RefCell<String>,
     rev: std::cell::Cell<u64>,
+    /// Vector layers: the source, style and the cached render features.
+    source: RefCell<Option<Rc<SourceCell>>>,
+    style: RefCell<StyleDef>,
+    style_gen: std::cell::Cell<u64>,
+    render: RefCell<LayerRender>,
+    render_ver: std::cell::Cell<u64>,
 }
 
 impl LayerCell {
@@ -215,7 +253,82 @@ impl LayerCell {
             z_index: std::cell::Cell::new(0),
             attributions: std::cell::RefCell::new(String::new()),
             rev: std::cell::Cell::new(0),
+            source: RefCell::new(None),
+            style: RefCell::new(StyleDef::Static(crate::style_spec::default_style())),
+            style_gen: std::cell::Cell::new(0),
+            render: RefCell::new(LayerRender::default()),
+            render_ver: std::cell::Cell::new(0),
         }
+    }
+    pub fn source(&self) -> Option<Rc<SourceCell>> {
+        self.source.borrow().clone()
+    }
+    pub fn set_source(&self, s: Option<Rc<SourceCell>>) {
+        *self.source.borrow_mut() = s;
+        self.bump();
+    }
+    pub fn style(&self) -> StyleDef {
+        self.style.borrow().clone()
+    }
+    /// Replace the layer style; all features are re-styled.
+    pub fn set_style(&self, s: StyleDef) {
+        *self.style.borrow_mut() = s;
+        self.style_gen.set(self.style_gen.get() + 1);
+        self.bump();
+    }
+    /// Whether the render features are stale for `resolution` (source
+    /// revision, style, or resolution with a style function).
+    pub fn needs_refresh(&self, resolution: f64) -> bool {
+        let src = self.source();
+        self.render
+            .borrow()
+            .needs_update(src.as_deref(), self.style_gen.get(), resolution)
+    }
+    /// Re-evaluate styles when stale; returns whether anything was
+    /// recomputed. JS style functions run here with no cell borrowed.
+    pub fn refresh(&self, resolution: f64) -> bool {
+        let Some(src) = self.source() else {
+            let changed = self.render.borrow().needs_update(None, 0, resolution);
+            if changed {
+                *self.render.borrow_mut() = LayerRender::default();
+                self.render_ver.set(self.render_ver.get() + 1);
+            }
+            return changed;
+        };
+        if !self.needs_refresh(resolution) {
+            return false;
+        }
+        let mut lr = std::mem::take(&mut *self.render.borrow_mut());
+        let style = self.style();
+        lr.update(&src, &style, self.style_gen.get(), resolution);
+        *self.render.borrow_mut() = lr;
+        self.render_ver.set(self.render_ver.get() + 1);
+        true
+    }
+    /// Counts recomputations of the render features; the frame loop pushes
+    /// a layer to the renderer when this differs from what it last pushed
+    /// (hit tests may refresh a layer between frames).
+    pub fn render_version(&self) -> u64 {
+        self.render_ver.get()
+    }
+    /// Data for `Renderer::set_vector_layers` from the current cache.
+    pub fn render_data(&self) -> ol_render::VectorLayerData {
+        ol_render::VectorLayerData {
+            features: self.render.borrow().features.clone(),
+            opacity: self.props().opacity as f32,
+        }
+    }
+    /// Features hit at `coord` (topmost first); refreshes styles first.
+    pub fn hit(&self, coord: [f64; 2], resolution: f64, tolerance_px: f64) -> Vec<Rc<FeatureCell>> {
+        let Some(src) = self.source() else {
+            return Vec::new();
+        };
+        self.refresh(resolution);
+        let uids = self
+            .render
+            .borrow()
+            .hit(&src, coord, resolution, tolerance_px);
+        uids.into_iter().map(|u| src.cell(u)).collect()
     }
     /// Attribution text (HTML) of the layer's source; empty for none.
     pub fn attributions(&self) -> String {
