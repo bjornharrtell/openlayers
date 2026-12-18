@@ -4,6 +4,7 @@
 pub mod overlay;
 pub mod raster;
 pub mod shapes;
+pub mod tiles;
 pub mod tri;
 
 #[cfg(target_arch = "wasm32")]

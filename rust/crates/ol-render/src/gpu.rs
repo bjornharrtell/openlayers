@@ -5,9 +5,10 @@ use crate::raster;
 use crate::tri;
 
 use crate::shapes::Shapes;
+use crate::tiles::{clamp_opacity, find_ancestor, Lru, DEFAULT_MAX_TILES};
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use ol_core::view::View;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use wgpu::util::DeviceExt;
 
 #[repr(C)]
@@ -36,6 +37,12 @@ pub struct Renderer {
     tex_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     tiles: HashMap<TileCoord, Tile>,
+    tile_lru: Lru<TileCoord>,
+    max_tiles: usize,
+    /// Tiles used by the last frame (visible + fallback); never evicted.
+    in_use: HashSet<TileCoord>,
+    tile_opacity: f32,
+    overlay_opacity: f32,
     vector: Option<Shapes>,
     style: Style,
     /// CPU-rasterized vector layer, viewport sized.
@@ -100,7 +107,7 @@ impl Renderer {
             label: None,
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
+                visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: false,
@@ -132,7 +139,7 @@ impl Renderer {
         });
         let uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
-            size: 64,
+            size: 80,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -146,7 +153,7 @@ impl Renderer {
         });
         let overlay_uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
-            size: 64,
+            size: 80,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -214,6 +221,11 @@ impl Renderer {
             tex_layout,
             sampler,
             tiles: HashMap::new(),
+            tile_lru: Lru::default(),
+            max_tiles: DEFAULT_MAX_TILES,
+            in_use: HashSet::new(),
+            tile_opacity: 1.0,
+            overlay_opacity: 1.0,
             vector: None,
             style: Style::default(),
             overlay: None,
@@ -230,6 +242,42 @@ impl Renderer {
     pub fn set_vector(&mut self, shapes: Shapes) {
         self.vector = Some(shapes);
         self.data_dirty = true;
+    }
+
+    /// Opacity of the tile layer, clamped to 0..=1 (default 1).
+    pub fn set_tile_opacity(&mut self, o: f32) {
+        self.tile_opacity = clamp_opacity(o);
+    }
+
+    pub fn tile_opacity(&self) -> f32 {
+        self.tile_opacity
+    }
+
+    /// Opacity applied when compositing the vector overlay texture, on top
+    /// of any style alpha (default 1).
+    pub fn set_overlay_opacity(&mut self, o: f32) {
+        self.overlay_opacity = clamp_opacity(o);
+    }
+
+    pub fn overlay_opacity(&self) -> f32 {
+        self.overlay_opacity
+    }
+
+    /// Set the tile texture cache limit (at least 1). Tiles of the current
+    /// frame are never evicted, so the cache may temporarily exceed it.
+    pub fn set_max_tiles(&mut self, n: usize) {
+        self.max_tiles = n.max(1);
+        self.evict_tiles();
+    }
+
+    pub fn max_tiles(&self) -> usize {
+        self.max_tiles
+    }
+
+    fn evict_tiles(&mut self) {
+        for k in self.tile_lru.evict(self.max_tiles, &self.in_use) {
+            self.tiles.remove(&k);
+        }
     }
 
     pub fn set_style(&mut self, style: Style) {
@@ -446,6 +494,8 @@ impl Renderer {
             ],
         });
         self.tiles.insert(t, Tile { bind, _tex: tex });
+        self.tile_lru.touch(t);
+        self.evict_tiles();
     }
 
     fn buf(&self, v: &[Vertex]) -> Option<wgpu::Buffer> {
@@ -486,6 +536,16 @@ impl Renderer {
         let m = view.clip_matrix(w, h);
         self.queue
             .write_buffer(&self.uniform, 0, bytemuck::cast_slice(&m));
+        self.queue.write_buffer(
+            &self.uniform,
+            64,
+            bytemuck::cast_slice(&[self.tile_opacity, 0.0, 0.0, 0.0]),
+        );
+        self.queue.write_buffer(
+            &self.overlay_uniform,
+            64,
+            bytemuck::cast_slice(&[self.overlay_opacity, 0.0, 0.0, 0.0]),
+        );
 
         self.update_overlay(view, now_ms);
         if let Some(rv) = &self.overlay_view {
@@ -500,21 +560,47 @@ impl Renderer {
         }
 
         // Tile quads, one buffer per tile.
-        let mut tile_draws = Vec::new();
+        // Fallback: a missing tile is drawn from its nearest cached ancestor.
+        // Fallbacks are drawn first so real tiles cover them.
+        let mut used: HashSet<TileCoord> = HashSet::new();
+        let mut fallbacks: Vec<(TileCoord, TileCoord, [f32; 4])> = Vec::new();
+        let mut direct: Vec<TileCoord> = Vec::new();
         for t in tile_ids {
-            if let Some(tile) = self.tiles.get(t) {
-                let e = grid.tile_extent(*t);
+            if self.tiles.contains_key(t) {
+                used.insert(*t);
+                direct.push(*t);
+            } else if let Some((a, uv)) = find_ancestor(grid, *t, |c| self.tiles.contains_key(c)) {
+                used.insert(a);
+                if !fallbacks.iter().any(|f| f.1 == a && f.0 == *t) {
+                    fallbacks.push((*t, a, uv));
+                }
+            }
+        }
+        for k in &used {
+            self.tile_lru.touch(*k);
+        }
+        self.in_use = used;
+        self.evict_tiles();
+
+        let mut tile_draws = Vec::new();
+        let jobs = fallbacks
+            .iter()
+            .map(|(t, a, uv)| (*t, *a, *uv))
+            .chain(direct.iter().map(|t| (*t, *t, [0.0, 0.0, 1.0, 1.0])));
+        for (t, src, uv) in jobs {
+            if let Some(tile) = self.tiles.get(&src) {
+                let e = grid.tile_extent(t);
                 let v = |x: f64, y: f64, u: f32, vv: f32| Vertex {
                     pos: [x as f32, y as f32],
                     a: [u, vv, 0.0, 0.0],
                 };
                 let quad = [
-                    v(e[0], e[3], 0.0, 0.0),
-                    v(e[0], e[1], 0.0, 1.0),
-                    v(e[2], e[3], 1.0, 0.0),
-                    v(e[2], e[3], 1.0, 0.0),
-                    v(e[0], e[1], 0.0, 1.0),
-                    v(e[2], e[1], 1.0, 1.0),
+                    v(e[0], e[3], uv[0], uv[1]),
+                    v(e[0], e[1], uv[0], uv[3]),
+                    v(e[2], e[3], uv[2], uv[1]),
+                    v(e[2], e[3], uv[2], uv[1]),
+                    v(e[0], e[1], uv[0], uv[3]),
+                    v(e[2], e[1], uv[2], uv[3]),
                 ];
                 if let Some(b) = self.buf(&quad) {
                     tile_draws.push((b, &tile.bind));
