@@ -566,7 +566,6 @@ dependencies = [
 name = "ol-controls"
 version = "0.0.0"
 dependencies = [
- "js-sys",
  "ol-core",
  "ol-proj",
  "ol-web",
@@ -627,6 +626,7 @@ version = "0.0.0"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
+ "ol-controls",
  "ol-core",
  "ol-proj",
  "ol-web",

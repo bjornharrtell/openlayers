@@ -134,9 +134,9 @@ pub fn select_step(point_resolution: f64, o: &ScaleOptions) -> Option<ScaleStep>
     let nominal = min_width * point_resolution;
     let (suffix, pr) = suffix_and_resolution(o.units, nominal, point_resolution);
 
-    let mut i = 3 * ((min_width * pr).ln() / std::f64::consts::LN_10).floor() as i64;
+    let start = 3 * ((min_width * pr).ln() / std::f64::consts::LN_10).floor() as i64;
     let mut prev: Option<(f64, f64, i32)> = None;
-    for _ in 0..2000 {
+    for i in start..start + 2000 {
         let decimal_count = i.div_euclid(3) as i32;
         let count = LEADING_DIGITS[i.rem_euclid(3) as usize] * 10f64.powi(decimal_count);
         let width = (count / pr).round();
@@ -163,7 +163,6 @@ pub fn select_step(point_resolution: f64, o: &ScaleOptions) -> Option<ScaleStep>
             });
         }
         prev = Some((count, width, decimal_count));
-        i += 1;
     }
     None
 }
@@ -219,7 +218,7 @@ pub fn group_thousands(n: i64) -> String {
     let s = n.abs().to_string();
     let mut out = String::new();
     for (i, ch) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(ch);

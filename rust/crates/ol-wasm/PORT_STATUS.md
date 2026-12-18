@@ -81,7 +81,9 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
 - `dispose()` stops the frame loop, removes the DOM listeners, canvas and map
   listeners; closures are freed on a microtask. WebGPU resources are released
   when the Rust handle drops. Using the map after dispose is a no-op.
-- Not implemented: interactions, controls, overlays, layer events,
+- Controls and overlays: see `ol-controls/PORT_STATUS.md` (`addControl`,
+  `addOverlay`, default Zoom/Rotate/Attribution, `XYZ({attributions})`).
+- Not implemented: interactions, layer events,
   `getSource` on VectorLayer.
 - An unattached `View` cannot animate until a map uses it.
 

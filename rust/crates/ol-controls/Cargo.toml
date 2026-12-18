@@ -6,13 +6,14 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-ol-core = { path = "../ol-core" }
 ol-proj = { path = "../ol-proj" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ol-core = { path = "../ol-core" }
 ol-web = { path = "../ol-web" }
 wasm-bindgen.workspace = true
-js-sys.workspace = true
 
-[dependencies.web-sys]
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
 workspace = true
 features = [
   "Window", "Document", "Element", "HtmlElement", "Node", "Event",

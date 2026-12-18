@@ -6,7 +6,9 @@
 //! errors go to the console. See README for the limitation.
 //! wasm32 only; an empty crate on native targets.
 #![cfg(target_arch = "wasm32")]
+mod controls;
 use js_sys::{Array, Function, Object, Reflect};
+use ol_controls::MapHost;
 use ol_core::view::{AnimateOptions, View as CoreView};
 use ol_web::logic::{
     FitRequest, LayerCell, LayerKind, LayerProps, LayerSet, ListenerSet, MapEventType, ViewCell,
@@ -39,6 +41,7 @@ pub fn from_lon_lat(c: Vec<f64>) -> Vec<f64> {
 pub struct Xyz {
     url: String,
     max_zoom: u32,
+    attributions: String,
 }
 
 #[wasm_bindgen(js_class = XYZ)]
@@ -48,7 +51,13 @@ impl Xyz {
         Xyz {
             url: get(options, "url").as_string().unwrap_or_default(),
             max_zoom: get(options, "maxZoom").as_f64().unwrap_or(19.0) as u32,
+            attributions: attributions_arg(&get(options, "attributions")),
         }
+    }
+    /// Attribution HTML shown by the `Attribution` control.
+    #[wasm_bindgen(getter)]
+    pub fn attributions(&self) -> String {
+        self.attributions.clone()
     }
     #[wasm_bindgen(getter)]
     pub fn url(&self) -> String {
@@ -58,6 +67,21 @@ impl Xyz {
     pub fn max_zoom(&self) -> u32 {
         self.max_zoom
     }
+}
+
+/// `attributions`: a string or an array of strings (joined with a space).
+fn attributions_arg(v: &JsValue) -> String {
+    if let Some(s) = v.as_string() {
+        return s;
+    }
+    if Array::is_array(v) {
+        return Array::from(v)
+            .iter()
+            .filter_map(|x| x.as_string())
+            .collect::<Vec<_>>()
+            .join(" ");
+    }
+    String::new()
 }
 
 thread_local! {
@@ -128,6 +152,7 @@ impl TileLayer {
         if let Some(z) = get(options, "zIndex").as_f64() {
             cell.set_z_index(z as i32);
         }
+        cell.set_attributions(&attributions_arg(&get(&src, "attributions")));
         TileLayer {
             id: register_layer(&cell),
             cell,
@@ -155,6 +180,7 @@ impl TileLayer {
         Xyz {
             url: self.cell.url(),
             max_zoom: self.cell.max_zoom(),
+            attributions: self.cell.attributions(),
         }
     }
     /// Takes the `url` of the given source. Applied by the map only until
@@ -164,6 +190,8 @@ impl TileLayer {
         if let Some(u) = get(source, "url").as_string() {
             self.cell.set_url(&u);
         }
+        self.cell
+            .set_attributions(&attributions_arg(&get(source, "attributions")));
     }
     #[wasm_bindgen(js_name = getUrl)]
     pub fn get_url(&self) -> String {
@@ -594,6 +622,7 @@ pub struct Map {
     /// The target as given by JS (id string or element), for `getTarget`.
     target: Rc<RefCell<JsValue>>,
     target_el: Rc<RefCell<Option<web_sys::HtmlElement>>>,
+    host: Rc<MapHost>,
     listeners: Listeners,
     disposed: Rc<Cell<bool>>,
 }
@@ -634,8 +663,9 @@ fn parse(options: &JsValue) -> Result<Parsed, String> {
     Ok((target, layers, cell))
 }
 
-fn make_sink(listeners: Listeners) -> EventSink {
+fn make_sink(listeners: Listeners, host: Rc<MapHost>) -> EventSink {
     Rc::new(move |e: MapEvent| {
+        host.handle_event(&e);
         let fs: Vec<Function> = listeners.borrow_mut().take_for(e.typ);
         if fs.is_empty() {
             return;
@@ -670,12 +700,14 @@ impl Map {
         let listeners: Listeners = Rc::new(RefCell::new(ListenerSet::default()));
         let handle = Rc::new(RefCell::new(None));
         let disposed = Rc::new(Cell::new(false));
+        let host = MapHost::new(view.clone(), layers.clone(), target_el.clone());
+        controls::initial_controls(&host, &get(options, "controls"))?;
         let (h, d, te, v, sink, ls) = (
             handle.clone(),
             disposed.clone(),
             target_el.clone(),
             view.clone(),
-            make_sink(listeners.clone()),
+            make_sink(listeners.clone(), host.clone()),
             layers.clone(),
         );
         let initial = te.borrow().clone();
@@ -696,6 +728,7 @@ impl Map {
             layers,
             target: Rc::new(RefCell::new(get(options, "target"))),
             target_el,
+            host,
             listeners,
             disposed,
         })
@@ -763,7 +796,30 @@ impl Map {
         if let Some(h) = self.handle.borrow().as_ref() {
             h.set_target(el);
         }
+        self.host.sync();
         Ok(())
+    }
+
+    /// Adds a control (`new Zoom()`, ...). Throws if `c` is not a control.
+    #[wasm_bindgen(js_name = addControl)]
+    pub fn add_control(&self, c: &JsValue) -> Result<(), JsValue> {
+        controls::add_control(&self.host, c)
+    }
+
+    /// Returns whether the control was on the map.
+    #[wasm_bindgen(js_name = removeControl)]
+    pub fn remove_control(&self, c: &JsValue) -> bool {
+        controls::remove_control(&self.host, c)
+    }
+
+    #[wasm_bindgen(js_name = addOverlay)]
+    pub fn add_overlay(&self, o: &JsValue) -> Result<(), JsValue> {
+        controls::add_overlay(&self.host, o)
+    }
+
+    #[wasm_bindgen(js_name = removeOverlay)]
+    pub fn remove_overlay(&self, o: &JsValue) -> bool {
+        controls::remove_overlay(&self.host, o)
     }
 
     /// `[width, height]` in css pixels, or undefined before the map is ready.
@@ -846,6 +902,7 @@ impl Map {
     /// from inside an event callback is safe.
     pub fn dispose(&self) {
         self.disposed.set(true);
+        self.host.dispose();
         self.listeners.borrow_mut().clear();
         let h = self.handle.borrow_mut().take();
         if let Some(h) = h {

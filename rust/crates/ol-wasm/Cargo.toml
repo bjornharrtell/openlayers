@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 ol-core = { path = "../ol-core" }
 ol-proj = { path = "../ol-proj" }
 ol-web = { path = "../ol-web" }
+ol-controls = { path = "../ol-controls" }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
 js-sys.workspace = true
