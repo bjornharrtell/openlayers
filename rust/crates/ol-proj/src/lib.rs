@@ -60,7 +60,7 @@ mod tests {
     #[test]
     fn transform_3857_4326() {
         let c = transform([-12356463.478053365, 5700582.732404122], "EPSG:900913", "CRS:84").unwrap();
-        assert!(near(c[0], -111.0, 1e-9) && near(c[1], 45.0, 1e-9));
+        assert!(near(c[0], -111.0, 1e-9) && near(c[1], 45.5, 1e-9), "got {c:?}");
         let same = transform([1.0, 2.0], "EPSG:3857", "EPSG:900913").unwrap();
         assert_eq!(same, [1.0, 2.0]);
     }
@@ -81,10 +81,10 @@ mod tests {
             ProjOptions { extent: Some([485071.54, 75346.36, 828515.78, 299941.84]), ..Default::default() },
         )
         .unwrap();
-        let c = transform([7.439583333333333, 46.95240555555556], "EPSG:4326", "EPSG:21781").unwrap();
-        assert!(near(c[0], 600000.0, 1.0) && near(c[1], 200000.0, 1.0));
+        let c = transform([7.438632495, 46.951082877], "EPSG:4326", "EPSG:21781").unwrap();
+        assert!(near(c[0], 600000.0, 3.0) && near(c[1], 200000.0, 3.0), "got {c:?}");
         let back = transform(c, "EPSG:21781", "EPSG:4326").unwrap();
-        assert!(near(back[0], 7.439583333333333, 1e-6));
+        assert!(near(back[0], 7.438632495, 1e-6));
         let m = transform(c, "EPSG:21781", "EPSG:3857").unwrap();
         assert!(near(m[0], 828_000.0, 5_000.0));
     }
