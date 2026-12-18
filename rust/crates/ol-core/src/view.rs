@@ -162,9 +162,13 @@ impl View {
     /// Like `set_resolution`; `direction` biases snapping when the view
     /// constrains resolution (positive: larger resolution, negative: smaller).
     pub fn set_resolution_dir(&mut self, r: f64, direction: i32) {
+        self.apply_resolution(r, direction, false);
+    }
+
+    fn apply_resolution(&mut self, r: f64, direction: i32, moving: bool) {
         let r = r.clamp(self.min_resolution, self.max_resolution);
         self.resolution = match &self.resolution_constraint {
-            Some(f) => f(Some(r), direction, self.viewport_size, false).unwrap_or(r),
+            Some(f) => f(Some(r), direction, self.viewport_size, moving).unwrap_or(r),
             None => r,
         };
     }
@@ -366,7 +370,21 @@ impl View {
                     anchor[1] + (off[1] * c + off[0] * s) * k,
                 ]);
             }
-            self.set_constrained(center, resolution, rotation);
+            // Intermediate steps only clamp (no snapping), like OpenLayers'
+            // is_moving; the last step snaps.
+            if progress < 1.0 {
+                if let Some(r) = rotation {
+                    self.set_rotation(r);
+                }
+                if let Some(r) = resolution {
+                    self.apply_resolution(r, 0, true);
+                }
+                if let Some(c) = center {
+                    self.set_center(c);
+                }
+            } else {
+                self.set_constrained(center, resolution, rotation);
+            }
             if progress >= 1.0 {
                 self.animations.pop_front();
                 // The next step starts from the state reached now.
@@ -541,7 +559,10 @@ mod tests {
         let b = v.pixel_to_coordinate(p[0], p[1], 800.0, 600.0);
         assert!(close(b[0], c[0]) && close(b[1], c[1]));
         let u = View::new([0.0, 0.0], 2.0);
-        assert_eq!(u.coordinate_to_pixel([10.0, 10.0], 100.0, 100.0), [55.0, 45.0]);
+        assert_eq!(
+            u.coordinate_to_pixel([10.0, 10.0], 100.0, 100.0),
+            [55.0, 45.0]
+        );
     }
 
     #[test]

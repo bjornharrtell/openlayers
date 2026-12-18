@@ -48,6 +48,34 @@
       map.on('moveend', () => say('moveend ' + map.getView().getZoom().toFixed(2)));
       // Animate once on load: fly to Berlin, zoom 8, slight rotation.
       map.getView().animate({center: fromLonLat([13.4, 52.5]), zoom: 8, rotation: 0.3, duration: 2000});
+
+      // Layer toggling and fit controls.
+      const [tiles, vec] = map.getLayers().getArray();
+      const bar = document.createElement('div');
+      bar.style.cssText = 'position:fixed;top:0;left:0;padding:4px;background:#fffc;font:12px sans-serif';
+      const btn = (label, fn) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.onclick = fn;
+        bar.appendChild(b);
+      };
+      btn('toggle tiles', () => tiles.setVisible(!tiles.getVisible()));
+      btn('toggle vector', () => vec.setVisible(!vec.getVisible()));
+      let extra = null;
+      btn('add/remove 2nd vector', () => {
+        if (extra) { map.removeLayer(extra); extra = null; }
+        else { extra = new VectorLayer({url: './data.geojson', opacity: 0.5}); map.addLayer(extra); }
+        say('layers: ' + map.getLayers().getLength());
+      });
+      btn('fit Europe', () => map.getView().fit(
+        [...fromLonLat([-10, 36]), ...fromLonLat([30, 60])],
+        {padding: [20, 20, 20, 20], maxZoom: 10, duration: 1000}));
+      btn('log center px', () => {
+        const px = map.getPixelFromCoordinate(map.getView().getCenter());
+        say('center px ' + (px && px.map(Math.round)) + ' extent ' + (map.getView().getExtent() || []).map(Math.round));
+      });
+      document.body.appendChild(bar);
+      map.once('moveend', () => say('first moveend'));
       window.addEventListener('pagehide', () => map.dispose());
     }
   </script>

@@ -8,8 +8,10 @@
 #![cfg(target_arch = "wasm32")]
 use js_sys::{Array, Function, Object, Reflect};
 use ol_core::view::{AnimateOptions, View as CoreView};
-use ol_web::logic::{LayerCell, LayerProps, MapEventType, ViewCell};
-use ol_web::{EventSink, LayerSpec, MapEvent, MapHandle};
+use ol_web::logic::{
+    FitRequest, LayerCell, LayerKind, LayerProps, LayerSet, ListenerSet, MapEventType, ViewCell,
+};
+use ol_web::{EventSink, MapEvent, MapHandle};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
@@ -78,11 +80,21 @@ fn register_layer(cell: &Rc<LayerCell>) -> u32 {
     id
 }
 
-fn layer_cell_of(o: &JsValue) -> Rc<LayerCell> {
+/// The cell behind a JS layer object, or None when `o` is not a layer.
+fn layer_cell_of(o: &JsValue) -> Option<Rc<LayerCell>> {
     get(o, "_id")
         .as_f64()
         .and_then(|id| LAYERS.with(|l| l.borrow().get(&(id as u32)).and_then(Weak::upgrade)))
-        .unwrap_or_else(|| Rc::new(LayerCell::new(LayerProps::default())))
+}
+
+/// A new JS layer object sharing `cell` (state is shared; `===` identity
+/// with the original object is not preserved).
+fn wrap_layer(cell: Rc<LayerCell>) -> JsValue {
+    let id = register_layer(&cell);
+    match cell.kind() {
+        LayerKind::Xyz => TileLayer { cell, id }.into(),
+        LayerKind::GeoJson => VectorLayer { cell, id }.into(),
+    }
 }
 
 fn layer_props(options: &JsValue) -> LayerProps {
@@ -98,8 +110,6 @@ fn layer_props(options: &JsValue) -> LayerProps {
 /// tiles, so it has no visual effect there (visibility does work).
 #[wasm_bindgen(js_name = TileLayer)]
 pub struct TileLayer {
-    url: String,
-    max_zoom: u32,
     cell: Rc<LayerCell>,
     id: u32,
 }
@@ -109,10 +119,16 @@ impl TileLayer {
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> TileLayer {
         let src = get(options, "source");
-        let cell = Rc::new(LayerCell::new(layer_props(options)));
+        let cell = Rc::new(LayerCell::new(
+            LayerKind::Xyz,
+            layer_props(options),
+            get(&src, "url").as_string().unwrap_or_default(),
+            get(&src, "maxZoom").as_f64().unwrap_or(19.0) as u32,
+        ));
+        if let Some(z) = get(options, "zIndex").as_f64() {
+            cell.set_z_index(z as i32);
+        }
         TileLayer {
-            url: get(&src, "url").as_string().unwrap_or_default(),
-            max_zoom: get(&src, "maxZoom").as_f64().unwrap_or(19.0) as u32,
             id: register_layer(&cell),
             cell,
         }
@@ -123,15 +139,47 @@ impl TileLayer {
     }
     #[wasm_bindgen(getter)]
     pub fn url(&self) -> String {
-        self.url.clone()
+        self.cell.url()
     }
     #[wasm_bindgen(getter, js_name = maxZoom)]
     pub fn max_zoom(&self) -> u32 {
-        self.max_zoom
+        self.cell.max_zoom()
     }
     #[wasm_bindgen(getter, js_name = _id)]
     pub fn id(&self) -> u32 {
         self.id
+    }
+    /// A snapshot `XYZ` of the current source (not live).
+    #[wasm_bindgen(js_name = getSource)]
+    pub fn get_source(&self) -> Xyz {
+        Xyz {
+            url: self.cell.url(),
+            max_zoom: self.cell.max_zoom(),
+        }
+    }
+    /// Takes the `url` of the given source. Applied by the map only until
+    /// the first tile has loaded (see PORT_STATUS.md).
+    #[wasm_bindgen(js_name = setSource)]
+    pub fn set_source(&self, source: &JsValue) {
+        if let Some(u) = get(source, "url").as_string() {
+            self.cell.set_url(&u);
+        }
+    }
+    #[wasm_bindgen(js_name = getUrl)]
+    pub fn get_url(&self) -> String {
+        self.cell.url()
+    }
+    #[wasm_bindgen(js_name = setUrl)]
+    pub fn set_url(&self, u: &str) {
+        self.cell.set_url(u);
+    }
+    #[wasm_bindgen(js_name = getZIndex)]
+    pub fn get_z_index(&self) -> i32 {
+        self.cell.z_index()
+    }
+    #[wasm_bindgen(js_name = setZIndex)]
+    pub fn set_z_index(&self, z: i32) {
+        self.cell.set_z_index(z);
     }
     #[wasm_bindgen(js_name = setVisible)]
     pub fn set_visible(&self, v: bool) {
@@ -160,7 +208,6 @@ impl Drop for TileLayer {
 /// Phase 0 simplification: `new VectorLayer({url})` loads GeoJSON from a URL.
 #[wasm_bindgen(js_name = VectorLayer)]
 pub struct VectorLayer {
-    url: String,
     cell: Rc<LayerCell>,
     id: u32,
 }
@@ -169,9 +216,16 @@ pub struct VectorLayer {
 impl VectorLayer {
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> VectorLayer {
-        let cell = Rc::new(LayerCell::new(layer_props(options)));
+        let cell = Rc::new(LayerCell::new(
+            LayerKind::GeoJson,
+            layer_props(options),
+            get(options, "url").as_string().unwrap_or_default(),
+            0,
+        ));
+        if let Some(z) = get(options, "zIndex").as_f64() {
+            cell.set_z_index(z as i32);
+        }
         VectorLayer {
-            url: get(options, "url").as_string().unwrap_or_default(),
             id: register_layer(&cell),
             cell,
         }
@@ -182,7 +236,24 @@ impl VectorLayer {
     }
     #[wasm_bindgen(getter)]
     pub fn url(&self) -> String {
-        self.url.clone()
+        self.cell.url()
+    }
+    #[wasm_bindgen(js_name = getUrl)]
+    pub fn get_url(&self) -> String {
+        self.cell.url()
+    }
+    /// Changes the GeoJSON url; an attached map reloads the data.
+    #[wasm_bindgen(js_name = setUrl)]
+    pub fn set_url(&self, u: &str) {
+        self.cell.set_url(u);
+    }
+    #[wasm_bindgen(js_name = getZIndex)]
+    pub fn get_z_index(&self) -> i32 {
+        self.cell.z_index()
+    }
+    #[wasm_bindgen(js_name = setZIndex)]
+    pub fn set_z_index(&self, z: i32) {
+        self.cell.set_z_index(z);
     }
     #[wasm_bindgen(getter, js_name = _id)]
     pub fn id(&self) -> u32 {
@@ -233,7 +304,18 @@ impl Drop for View {
 }
 
 fn view_from_options(options: &JsValue) -> CoreView {
-    let max = CoreView::default().max_resolution;
+    let mut v = CoreView::default();
+    let max = v.max_resolution;
+    // Limits first so the initial resolution is constrained by them.
+    if let Some(z) = get(options, "minZoom").as_f64() {
+        v.set_min_zoom(z);
+    }
+    if let Some(z) = get(options, "maxZoom").as_f64() {
+        v.set_max_zoom(z);
+    }
+    if get(options, "constrainResolution").is_truthy() {
+        v.set_constrain_resolution(true);
+    }
     let c = Array::from(&get(options, "center"));
     let center = [
         c.get(0).as_f64().unwrap_or(0.0),
@@ -247,9 +329,26 @@ fn view_from_options(options: &JsValue) -> CoreView {
         (None, Some(z)) => max / 2f64.powf(z),
         _ => max,
     };
-    let mut v = CoreView::new(center, resolution);
+    v.set_resolution(resolution);
+    v.set_center(center);
     v.set_rotation(get(options, "rotation").as_f64().unwrap_or(0.0));
     v
+}
+
+fn extent_arg(e: &JsValue) -> Option<[f64; 4]> {
+    let a = Array::from(e);
+    if a.length() != 4 {
+        return None;
+    }
+    let n = |i| a.get(i).as_f64().filter(|x| x.is_finite());
+    Some([n(0)?, n(1)?, n(2)?, n(3)?])
+}
+
+/// `padding` as `[top, right, bottom, left]`.
+fn padding_arg(p: &JsValue) -> [f64; 4] {
+    let a = Array::from(p);
+    let n = |i| a.get(i).as_f64().unwrap_or(0.0);
+    [n(0), n(1), n(2), n(3)]
 }
 
 fn coord_arg(c: &JsValue) -> Option<[f64; 2]> {
@@ -344,6 +443,66 @@ impl View {
         self.cell.update(|v| v.cancel_animations());
     }
 
+    #[wasm_bindgen(js_name = getMinZoom)]
+    pub fn get_min_zoom(&self) -> f64 {
+        self.cell.read(|v| v.min_zoom())
+    }
+    #[wasm_bindgen(js_name = getMaxZoom)]
+    pub fn get_max_zoom(&self) -> f64 {
+        self.cell.read(|v| v.max_zoom())
+    }
+    /// Re-applies the resolution constraint to the current resolution.
+    #[wasm_bindgen(js_name = setMinZoom)]
+    pub fn set_min_zoom(&self, z: f64) {
+        self.cell.update(|v| v.set_min_zoom(z));
+    }
+    #[wasm_bindgen(js_name = setMaxZoom)]
+    pub fn set_max_zoom(&self, z: f64) {
+        self.cell.update(|v| v.set_max_zoom(z));
+    }
+    /// Snap resolutions to integer zoom levels (also affects wheel zoom).
+    #[wasm_bindgen(js_name = setConstrainResolution)]
+    pub fn set_constrain_resolution(&self, on: bool) {
+        self.cell.update(|v| v.set_constrain_resolution(on));
+    }
+    #[wasm_bindgen(js_name = getConstrainResolution)]
+    pub fn get_constrain_resolution(&self) -> bool {
+        self.cell.read(|v| v.constrain_resolution())
+    }
+
+    /// Extent of the view for `size` (`[w, h]` css px), or for the size of
+    /// the map showing it when omitted. Undefined when neither is known.
+    #[wasm_bindgen(js_name = calculateExtent)]
+    pub fn calculate_extent(&self, size: &JsValue) -> Option<Vec<f64>> {
+        let s = if size.is_undefined() || size.is_null() {
+            self.cell.size()?
+        } else {
+            coord_arg(size)?
+        };
+        Some(self.cell.read(|v| v.calculate_extent(s[0], s[1])).to_vec())
+    }
+    /// `calculateExtent()` for the attached map's size.
+    #[wasm_bindgen(js_name = getExtent)]
+    pub fn get_extent(&self) -> Option<Vec<f64>> {
+        self.calculate_extent(&JsValue::UNDEFINED)
+    }
+
+    /// `fit(extent, {padding: [top, right, bottom, left], maxZoom,
+    /// duration})`. Extents only (no geometry argument). If the map size is
+    /// not known yet the (latest) request is applied once it is. With
+    /// `duration` > 0 the view animates to the result.
+    pub fn fit(&self, extent: &JsValue, options: &JsValue) -> Result<(), JsValue> {
+        let extent = extent_arg(extent)
+            .ok_or_else(|| JsValue::from_str("fit: extent must be [minX, minY, maxX, maxY]"))?;
+        self.cell.fit(FitRequest {
+            extent,
+            padding: padding_arg(&get(options, "padding")),
+            max_zoom: get(options, "maxZoom").as_f64(),
+            duration: get(options, "duration").as_f64().unwrap_or(0.0),
+        });
+        Ok(())
+    }
+
     /// `animate({center, zoom, resolution, rotation, duration, easing})`.
     /// `easing` is a name ("linear", "easeIn", "easeOut", "inAndOut",
     /// "upAndDown"), not a function. Steps advance only while the view is
@@ -362,12 +521,76 @@ impl View {
     }
 }
 
-type Listeners = Rc<RefCell<Vec<(MapEventType, Function)>>>;
+type Listeners = Rc<RefCell<ListenerSet<Function>>>;
+
+/// Live view of a map's layer list (`map.getLayers()`): changes go to the
+/// map. Elements are new JS objects sharing layer state, so use `remove`
+/// with any object for the layer rather than relying on `===`.
+#[wasm_bindgen(js_name = LayerCollection)]
+pub struct LayerCollection {
+    set: Rc<LayerSet>,
+}
+
+#[wasm_bindgen(js_class = LayerCollection)]
+impl LayerCollection {
+    #[wasm_bindgen(js_name = getArray)]
+    pub fn get_array(&self) -> Array {
+        (0..self.set.len())
+            .filter_map(|i| self.set.get(i))
+            .map(wrap_layer)
+            .collect()
+    }
+    #[wasm_bindgen(js_name = getLength)]
+    pub fn get_length(&self) -> u32 {
+        self.set.len() as u32
+    }
+    #[wasm_bindgen(getter)]
+    pub fn length(&self) -> u32 {
+        self.get_length()
+    }
+    pub fn item(&self, i: u32) -> JsValue {
+        self.set
+            .get(i as usize)
+            .map_or(JsValue::UNDEFINED, wrap_layer)
+    }
+    /// Appends; returns the new length. Throws if `layer` is not a layer or
+    /// is already in the list.
+    pub fn push(&self, layer: &JsValue) -> Result<u32, JsValue> {
+        self.insert_at(self.set.len() as u32, layer)?;
+        Ok(self.get_length())
+    }
+    #[wasm_bindgen(js_name = insertAt)]
+    pub fn insert_at(&self, index: u32, layer: &JsValue) -> Result<(), JsValue> {
+        let c = layer_cell_of(layer).ok_or_else(|| JsValue::from_str("not a layer"))?;
+        if self.set.insert(index as usize, c) {
+            Ok(())
+        } else {
+            Err(JsValue::from_str("layer is already in the collection"))
+        }
+    }
+    /// Removes the layer; returns it, or undefined if it was not present.
+    pub fn remove(&self, layer: &JsValue) -> JsValue {
+        match layer_cell_of(layer) {
+            Some(c) if self.set.remove(&c) => wrap_layer(c),
+            _ => JsValue::UNDEFINED,
+        }
+    }
+    #[wasm_bindgen(js_name = removeAt)]
+    pub fn remove_at(&self, i: u32) -> JsValue {
+        self.set
+            .remove_at(i as usize)
+            .map_or(JsValue::UNDEFINED, wrap_layer)
+    }
+    pub fn clear(&self) {
+        while self.set.remove_at(self.set.len().wrapping_sub(1)).is_some() {}
+    }
+}
 
 #[wasm_bindgen(js_name = Map)]
 pub struct Map {
     handle: Rc<RefCell<Option<MapHandle>>>,
     view: Rc<ViewCell>,
+    layers: Rc<LayerSet>,
     /// The target as given by JS (id string or element), for `getTarget`.
     target: Rc<RefCell<JsValue>>,
     target_el: Rc<RefCell<Option<web_sys::HtmlElement>>>,
@@ -394,23 +617,14 @@ fn resolve_target(t: &JsValue) -> Result<Option<web_sys::HtmlElement>, String> {
         .map_err(|_| "target must be an element or id".to_string())
 }
 
-type Parsed = (Option<web_sys::HtmlElement>, Vec<LayerSpec>, Rc<ViewCell>);
+type Parsed = (Option<web_sys::HtmlElement>, Rc<LayerSet>, Rc<ViewCell>);
 
 fn parse(options: &JsValue) -> Result<Parsed, String> {
     let target = resolve_target(&get(options, "target"))?;
-    let mut layers = Vec::new();
+    let layers = Rc::new(LayerSet::new());
     for l in Array::from(&get(options, "layers")).iter() {
-        let url = get(&l, "url").as_string().unwrap_or_default();
-        let cell = layer_cell_of(&l);
-        match get(&l, "kind").as_string().as_deref() {
-            Some("xyz") => layers.push(LayerSpec::Xyz {
-                url,
-                max_zoom: get(&l, "maxZoom").as_f64().unwrap_or(19.0) as u32,
-                cell,
-            }),
-            Some("geojson") => layers.push(LayerSpec::GeoJson { url, cell }),
-            _ => return Err("unsupported layer".into()),
-        }
+        let cell = layer_cell_of(&l).ok_or("unsupported layer")?;
+        layers.push(cell);
     }
     let v = get(options, "view");
     let cell = get(&v, "_id")
@@ -422,12 +636,7 @@ fn parse(options: &JsValue) -> Result<Parsed, String> {
 
 fn make_sink(listeners: Listeners) -> EventSink {
     Rc::new(move |e: MapEvent| {
-        let fs: Vec<Function> = listeners
-            .borrow()
-            .iter()
-            .filter(|(t, _)| *t == e.typ)
-            .map(|(_, f)| f.clone())
-            .collect();
+        let fs: Vec<Function> = listeners.borrow_mut().take_for(e.typ);
         if fs.is_empty() {
             return;
         }
@@ -458,19 +667,20 @@ impl Map {
     pub fn new(options: &JsValue) -> Result<Map, JsValue> {
         let (target_el, layers, view) = parse(options).map_err(|e| JsValue::from_str(&e))?;
         let target_el = Rc::new(RefCell::new(target_el));
-        let listeners: Listeners = Rc::new(RefCell::new(Vec::new()));
+        let listeners: Listeners = Rc::new(RefCell::new(ListenerSet::default()));
         let handle = Rc::new(RefCell::new(None));
         let disposed = Rc::new(Cell::new(false));
-        let (h, d, te, v, sink) = (
+        let (h, d, te, v, sink, ls) = (
             handle.clone(),
             disposed.clone(),
             target_el.clone(),
             view.clone(),
             make_sink(listeners.clone()),
+            layers.clone(),
         );
         let initial = te.borrow().clone();
         wasm_bindgen_futures::spawn_local(async move {
-            match ol_web::create_map(initial, layers, v, sink).await {
+            match ol_web::create_map(initial, ls, v, sink).await {
                 Ok(m) if d.get() => m.dispose(),
                 Ok(m) => {
                     // The target may have changed while initializing.
@@ -483,6 +693,7 @@ impl Map {
         Ok(Map {
             handle,
             view,
+            layers,
             target: Rc::new(RefCell::new(get(options, "target"))),
             target_el,
             listeners,
@@ -494,6 +705,48 @@ impl Map {
     #[wasm_bindgen(js_name = getView)]
     pub fn get_view(&self) -> View {
         wrap_view(self.view.clone())
+    }
+
+    /// The live layer list (insertion order; drawn by zIndex, ties in
+    /// list order).
+    #[wasm_bindgen(js_name = getLayers)]
+    pub fn get_layers(&self) -> LayerCollection {
+        LayerCollection {
+            set: self.layers.clone(),
+        }
+    }
+
+    #[wasm_bindgen(js_name = addLayer)]
+    pub fn add_layer(&self, layer: &JsValue) -> Result<(), JsValue> {
+        self.get_layers().push(layer).map(|_| ())
+    }
+
+    /// Returns the removed layer, or undefined if it was not in the map.
+    #[wasm_bindgen(js_name = removeLayer)]
+    pub fn remove_layer(&self, layer: &JsValue) -> JsValue {
+        self.get_layers().remove(layer)
+    }
+
+    /// Css pixel of a map coordinate, or undefined before the map size is
+    /// known.
+    #[wasm_bindgen(js_name = getPixelFromCoordinate)]
+    pub fn get_pixel_from_coordinate(&self, c: &JsValue) -> Option<Vec<f64>> {
+        let (c, s) = (coord_arg(c)?, self.view.size()?);
+        Some(
+            self.view
+                .read(|v| v.coordinate_to_pixel(c, s[0], s[1]))
+                .to_vec(),
+        )
+    }
+
+    #[wasm_bindgen(js_name = getCoordinateFromPixel)]
+    pub fn get_coordinate_from_pixel(&self, p: &JsValue) -> Option<Vec<f64>> {
+        let (p, s) = (coord_arg(p)?, self.view.size()?);
+        Some(
+            self.view
+                .read(|v| v.pixel_to_coordinate(p[0], p[1], s[0], s[1]))
+                .to_vec(),
+        )
     }
 
     #[wasm_bindgen(js_name = getTarget)]
@@ -538,27 +791,56 @@ impl Map {
 
     /// Events: moveend, movestart, click, pointermove, postrender. The
     /// listener receives `{type, coordinate, pixel}` (coordinate/pixel only
-    /// for click and pointermove).
-    pub fn on(&self, typ: &str, f: &Function) -> Result<(), JsValue> {
-        let t = MapEventType::from_name(typ)
-            .ok_or_else(|| JsValue::from_str(&format!("unsupported event type: {typ}")))?;
-        self.listeners.borrow_mut().push((t, f.clone()));
-        Ok(())
+    /// for click and pointermove). Returns a key `{type, listener, key}`
+    /// for `un(key)`.
+    pub fn on(&self, typ: &str, f: &Function) -> Result<JsValue, JsValue> {
+        self.add_listener(typ, f, false)
     }
 
-    /// Removes the first registration of `f` for `typ`.
-    pub fn un(&self, typ: &str, f: &Function) -> Result<(), JsValue> {
-        let t = MapEventType::from_name(typ)
-            .ok_or_else(|| JsValue::from_str(&format!("unsupported event type: {typ}")))?;
-        let mut l = self.listeners.borrow_mut();
-        if let Some(i) = l.iter().position(|(lt, lf)| {
-            *lt == t && AsRef::<JsValue>::as_ref(lf) == AsRef::<JsValue>::as_ref(f)
-        }) {
-            l.remove(i);
+    /// Like `on`, removed after the first call.
+    pub fn once(&self, typ: &str, f: &Function) -> Result<JsValue, JsValue> {
+        self.add_listener(typ, f, true)
+    }
+
+    /// `un(key)` or `un(type, listener)`; removes the first match.
+    pub fn un(&self, typ: &JsValue, f: &JsValue) -> Result<(), JsValue> {
+        if let Some(k) = get(typ, "key").as_f64() {
+            self.listeners.borrow_mut().remove_key(k as u32);
+            return Ok(());
+        }
+        let name = typ
+            .as_string()
+            .ok_or_else(|| JsValue::from_str("un: expected a key or an event type"))?;
+        let t = event_type(&name)?;
+        if let Some(f) = f.dyn_ref::<Function>() {
+            self.listeners.borrow_mut().remove_fn(t, f);
         }
         Ok(())
     }
+}
 
+fn event_type(typ: &str) -> Result<MapEventType, JsValue> {
+    MapEventType::from_name(typ)
+        .ok_or_else(|| JsValue::from_str(&format!("unsupported event type: {typ}")))
+}
+
+impl Map {
+    fn add_listener(&self, typ: &str, f: &Function, once: bool) -> Result<JsValue, JsValue> {
+        let t = event_type(typ)?;
+        let key = self.listeners.borrow_mut().add(t, f.clone(), once);
+        let o = Object::new();
+        let set = |k: &str, v: &JsValue| {
+            let _ = Reflect::set(&o, &JsValue::from_str(k), v);
+        };
+        set("type", &JsValue::from_str(typ));
+        set("listener", f);
+        set("key", &JsValue::from_f64(key as f64));
+        Ok(o.into())
+    }
+}
+
+#[wasm_bindgen(js_class = Map)]
+impl Map {
     /// Stops the frame loop, removes DOM and map listeners and the canvas.
     /// Idempotent. The Rust closures are freed in a microtask so disposing
     /// from inside an event callback is safe.

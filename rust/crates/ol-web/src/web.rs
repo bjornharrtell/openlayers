@@ -1,6 +1,7 @@
 //! Web glue: map target, pointer/wheel events, tile fetching, frame loop.
 use crate::logic::{
-    is_click, scale_alpha, LayerCell, MapEventType, MoveChange, MoveTracker, ViewCell,
+    is_click, scale_alpha, LayerCell, LayerKind, LayerSet, MapEventType, MoveChange, MoveTracker,
+    ViewCell,
 };
 use ol_core::tilegrid::{expand_url, TileCoord, TileGrid};
 use ol_render::shapes::Shapes;
@@ -11,18 +12,6 @@ use std::rc::{Rc, Weak};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
-
-pub enum LayerSpec {
-    Xyz {
-        url: String,
-        max_zoom: u32,
-        cell: Rc<LayerCell>,
-    },
-    GeoJson {
-        url: String,
-        cell: Rc<LayerCell>,
-    },
-}
 
 /// Event passed to the sink. `pixel` is in css pixels relative to the map
 /// element; `coordinate` is in view (map) coordinates.
@@ -37,17 +26,30 @@ pub struct MapEvent {
 /// receiver may call back into the map and view.
 pub type EventSink = Rc<dyn Fn(MapEvent)>;
 
-struct XyzLayer {
-    url: String,
+/// The tile source being drawn. ol-render keeps its tile cache keyed by tile
+/// coordinate only (no source id, no clear), so the source is latched once
+/// the first tile has loaded; see PORT_STATUS.md.
+struct TileSrc {
     cell: Rc<LayerCell>,
+    url: String,
+}
+
+/// A vector layer with its loaded GeoJSON shapes.
+struct VecEntry {
+    cell: Rc<LayerCell>,
+    /// Url the shapes belong to (or are being loaded from).
+    url: String,
+    shapes: Option<Shapes>,
 }
 
 struct State {
     view: Rc<ViewCell>,
+    layers: Rc<LayerSet>,
     grid: TileGrid,
-    xyz: Option<XyzLayer>,
-    vector: Option<Rc<LayerCell>>,
-    vector_shapes: Option<Shapes>,
+    tile: Option<TileSrc>,
+    tiles_loaded: bool,
+    vectors: Vec<VecEntry>,
+    seen_layers_sig: Option<u64>,
     renderer: Renderer,
     pending: HashSet<TileCoord>,
     dirty: bool,
@@ -56,7 +58,6 @@ struct State {
     drag: Option<(f64, f64)>,
     down: Option<(f64, f64)>,
     seen_view_rev: u64,
-    seen_layer_revs: (u64, u64),
     tracker: MoveTracker,
 }
 
@@ -157,18 +158,27 @@ fn measure(state: &Shared, target: &Option<web_sys::HtmlElement>) {
     if (w - s.css_w).abs() > 0.5 || (h - s.css_h).abs() > 0.5 {
         s.css_w = w;
         s.css_h = h;
+        s.view.set_size([w, h]);
         let d = win().device_pixel_ratio();
         s.renderer.resize((w * d) as u32, (h * d) as u32);
         s.dirty = true;
     }
 }
 
+/// Tile layer currently drawn: the latched source, if it is still in the
+/// map and visible.
+fn drawn_tile(s: &State) -> Option<&TileSrc> {
+    s.tile
+        .as_ref()
+        .filter(|t| t.cell.props().visible && s.layers.position(&t.cell).is_some())
+}
+
 fn request_tiles(state: &Shared) {
     let (url, tiles) = {
         let s = state.borrow();
-        match &s.xyz {
-            Some(l) if l.cell.props().visible => (l.url.clone(), visible_tiles(&s)),
-            _ => return,
+        match drawn_tile(&s) {
+            Some(t) => (t.url.clone(), visible_tiles(&s)),
+            None => return,
         }
     };
     for t in tiles {
@@ -180,8 +190,9 @@ fn request_tiles(state: &Shared) {
         }
         let st = state.clone();
         let u = expand_url(&url, t);
+        let src = url.clone();
         wasm_bindgen_futures::spawn_local(async move {
-            if let Err(e) = load_tile(&st, t, &u).await {
+            if let Err(e) = load_tile(&st, t, &u, &src).await {
                 web_sys::console::warn_1(&format!("tile {u}: {e:?}").into());
             }
             st.borrow_mut().pending.remove(&t);
@@ -189,7 +200,7 @@ fn request_tiles(state: &Shared) {
     }
 }
 
-async fn load_tile(st: &Shared, t: TileCoord, url: &str) -> Result<(), JsValue> {
+async fn load_tile(st: &Shared, t: TileCoord, url: &str, src: &str) -> Result<(), JsValue> {
     let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(url))
         .await?
         .dyn_into()?;
@@ -198,32 +209,116 @@ async fn load_tile(st: &Shared, t: TileCoord, url: &str) -> Result<(), JsValue> 
         .await?
         .dyn_into()?;
     let mut s = st.borrow_mut();
+    // Drop tiles of a source that is no longer the latched one.
+    if s.tile.as_ref().is_none_or(|l| l.url != src) {
+        return Ok(());
+    }
+    s.tiles_loaded = true;
     s.renderer.add_tile(t, bmp);
     s.dirty = true;
     Ok(())
 }
 
-/// Push shapes and style (opacity applied to the fill/stroke alpha) of the
-/// vector layer to the renderer; hidden layers get an empty shape set.
+/// Merge the shapes of the visible vector layers (z order) and push them to
+/// the renderer, which has a single shape set and style: the style opacity
+/// is that of the topmost visible vector layer.
 fn apply_vector(s: &mut State) {
-    let Some(cell) = s.vector.clone() else { return };
-    let p = cell.props();
+    let ordered = s.layers.ordered();
+    let mut shapes = Shapes::default();
+    let mut opacity = None;
+    for c in ordered {
+        if *c.kind() != LayerKind::GeoJson || !c.props().visible {
+            continue;
+        }
+        let Some(e) = s.vectors.iter().find(|e| Rc::ptr_eq(&e.cell, &c)) else {
+            continue;
+        };
+        if let Some(sh) = &e.shapes {
+            shapes.polygons.extend(sh.polygons.iter().cloned());
+            shapes.lines.extend(sh.lines.iter().cloned());
+            shapes.points.extend(sh.points.iter().cloned());
+        }
+        opacity = Some(c.props().opacity);
+    }
     let d = Style::default();
+    let o = opacity.unwrap_or(1.0);
     s.renderer.set_style(Style {
-        fill: scale_alpha(d.fill, p.opacity),
-        stroke: scale_alpha(d.stroke, p.opacity),
+        fill: scale_alpha(d.fill, o),
+        stroke: scale_alpha(d.stroke, o),
         ..d
     });
-    let shapes = if p.visible {
-        s.vector_shapes.clone().unwrap_or_default()
-    } else {
-        Shapes::default()
-    };
     s.renderer.set_vector(shapes);
     s.dirty = true;
 }
 
-async fn load_geojson(st: Shared, url: String) -> Result<(), JsValue> {
+/// Reconcile renderer state with the layer list when it (or a layer)
+/// changed: pick the tile source, start GeoJSON loads for new/changed urls.
+fn sync_layers(state: &Shared) {
+    let loads = {
+        let mut s = state.borrow_mut();
+        let sig = s.layers.signature();
+        if s.seen_layers_sig == Some(sig) {
+            return;
+        }
+        s.seen_layers_sig = Some(sig);
+        if !s.tiles_loaded {
+            match s.layers.active_tile_layer() {
+                Some(c) => {
+                    s.grid = TileGrid::xyz(c.max_zoom());
+                    s.tile = Some(TileSrc {
+                        url: c.url(),
+                        cell: c,
+                    });
+                }
+                None => s.tile = None,
+            }
+        }
+        let cells: Vec<Rc<LayerCell>> = s
+            .layers
+            .ordered()
+            .into_iter()
+            .filter(|c| *c.kind() == LayerKind::GeoJson)
+            .collect();
+        let layers = s.layers.clone();
+        s.vectors.retain(|e| layers.position(&e.cell).is_some());
+        let mut loads = Vec::new();
+        for c in cells {
+            let url = c.url();
+            match s.vectors.iter_mut().find(|e| Rc::ptr_eq(&e.cell, &c)) {
+                Some(e) if e.url == url => {}
+                Some(e) => {
+                    e.url = url.clone();
+                    e.shapes = None;
+                    loads.push((c, url));
+                }
+                None => {
+                    s.vectors.push(VecEntry {
+                        cell: c.clone(),
+                        url: url.clone(),
+                        shapes: None,
+                    });
+                    loads.push((c, url));
+                }
+            }
+        }
+        apply_vector(&mut s);
+        s.dirty = true;
+        loads
+    };
+    for (cell, url) in loads {
+        if url.is_empty() {
+            continue;
+        }
+        let st = state.clone();
+        wasm_bindgen_futures::spawn_local(async move {
+            if let Err(e) = load_geojson(st, cell, url).await {
+                web_sys::console::warn_1(&e);
+            }
+        });
+    }
+}
+
+async fn load_geojson(st: Shared, cell: Rc<LayerCell>, url: String) -> Result<(), JsValue> {
     let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(&url))
         .await?
         .dyn_into()?;
@@ -233,8 +328,15 @@ async fn load_geojson(st: Shared, url: String) -> Result<(), JsValue> {
         .unwrap_or_default();
     let shapes = ol_render::shapes::parse_geojson(&text).map_err(|e| JsValue::from_str(&e))?;
     let mut s = st.borrow_mut();
-    s.vector_shapes = Some(shapes);
-    apply_vector(&mut s);
+    // A newer setUrl or removeLayer may have superseded this load.
+    if let Some(e) = s
+        .vectors
+        .iter_mut()
+        .find(|e| Rc::ptr_eq(&e.cell, &cell) && e.url == url)
+    {
+        e.shapes = Some(shapes);
+        apply_vector(&mut s);
+    }
     Ok(())
 }
 
@@ -256,7 +358,7 @@ fn emit_pointer(st: &Shared, sink: &EventSink, typ: MapEventType, x: f64, y: f64
 /// Create a map on `target` (an element; a canvas is appended to it).
 pub async fn create_map(
     target: Option<web_sys::HtmlElement>,
-    layers: Vec<LayerSpec>,
+    layers: Rc<LayerSet>,
     view: Rc<ViewCell>,
     sink: EventSink,
 ) -> Result<MapHandle, String> {
@@ -286,33 +388,16 @@ pub async fn create_map(
     log("ol: canvas created, requesting WebGPU adapter/device");
     let renderer = Renderer::new(canvas.clone()).await?;
     log("ol: WebGPU renderer ready");
-    let mut xyz = None;
-    let mut grid = TileGrid::xyz(19);
-    let mut vector = None;
-    let mut geojson = Vec::new();
-    for l in layers {
-        match l {
-            LayerSpec::Xyz {
-                url,
-                max_zoom,
-                cell,
-            } => {
-                grid = TileGrid::xyz(max_zoom);
-                xyz = Some(XyzLayer { url, cell });
-            }
-            LayerSpec::GeoJson { url, cell } => {
-                vector = Some(cell);
-                geojson.push(url);
-            }
-        }
-    }
+    view.set_size([cw, ch]);
     let state = Rc::new(RefCell::new(State {
         seen_view_rev: view.rev(),
         view,
-        grid,
-        xyz,
-        vector,
-        vector_shapes: None,
+        layers,
+        grid: TileGrid::xyz(19),
+        tile: None,
+        tiles_loaded: false,
+        vectors: Vec::new(),
+        seen_layers_sig: None,
         renderer,
         pending: HashSet::new(),
         dirty: true,
@@ -320,17 +405,9 @@ pub async fn create_map(
         css_h: ch,
         drag: None,
         down: None,
-        seen_layer_revs: (0, 0),
         tracker: MoveTracker::default(),
     }));
-    for url in geojson {
-        let st = state.clone();
-        wasm_bindgen_futures::spawn_local(async move {
-            if let Err(e) = load_geojson(st, url).await {
-                web_sys::console::warn_1(&e);
-            }
-        });
-    }
+    sync_layers(&state);
 
     let mut listeners: Vec<(&'static str, DomClosure)> = Vec::new();
     let mut listen = |name: &'static str, f: Box<dyn FnMut(web_sys::Event)>| {
@@ -399,17 +476,34 @@ pub async fn create_map(
         }),
     );
     let st = state.clone();
+    let last_wheel = Rc::new(Cell::new(0.0f64));
     listen(
         "wheel",
         Box::new(move |e| {
             e.prevent_default();
             let w: web_sys::WheelEvent = e.unchecked_into();
-            let factor = (-w.delta_y() * 0.0015).exp();
             let s = st.borrow();
             let (cw, ch) = (s.css_w, s.css_h);
+            let (x, y) = (w.offset_x() as f64, w.offset_y() as f64);
+            if s.view.read(|v| v.constrain_resolution()) {
+                // Snapped resolutions: one level per wheel gesture (250 ms).
+                let now = js_sys::Date::now();
+                if now - last_wheel.get() < 250.0 || w.delta_y() == 0.0 {
+                    return;
+                }
+                last_wheel.set(now);
+                let zoom_in = w.delta_y() < 0.0;
+                let (factor, dir) = if zoom_in { (2.0, -1) } else { (0.5, 1) };
+                s.view.update(|v| {
+                    v.cancel_animations();
+                    v.zoom_at_dir(factor, x, y, cw, ch, dir)
+                });
+                return;
+            }
+            let factor = (-w.delta_y() * 0.0015).exp();
             s.view.update(|v| {
                 v.cancel_animations();
-                v.zoom_at(factor, w.offset_x() as f64, w.offset_y() as f64, cw, ch)
+                v.zoom_at(factor, x, y, cw, ch)
             });
         }),
     );
@@ -438,6 +532,7 @@ pub async fn create_map(
             return;
         };
         measure(&st, &tc.borrow());
+        sync_layers(&st);
         request_tiles(&st);
         let (change, render_needed) = {
             let mut s = st.borrow_mut();
@@ -447,17 +542,8 @@ pub async fn create_map(
                 });
             }
             let rev = s.view.rev();
-            let mut dirty = s.dirty || rev != s.seen_view_rev;
+            let dirty = s.dirty || rev != s.seen_view_rev;
             s.seen_view_rev = rev;
-            let lr = (
-                s.xyz.as_ref().map_or(0, |l| l.cell.rev()),
-                s.vector.as_ref().map_or(0, |c| c.rev()),
-            );
-            if lr.1 != s.seen_layer_revs.1 {
-                apply_vector(&mut s);
-            }
-            dirty |= lr != s.seen_layer_revs;
-            s.seen_layer_revs = lr;
             let snap = s.view.read(|v| {
                 let c = v.center();
                 [c[0], c[1], v.resolution(), v.rotation()]
@@ -481,9 +567,10 @@ pub async fn create_map(
         if render_needed {
             let mut s = st.borrow_mut();
             s.dirty = false;
-            let ids = match &s.xyz {
-                Some(l) if l.cell.props().visible => visible_tiles(&s),
-                _ => Vec::new(),
+            let ids = if drawn_tile(&s).is_some() {
+                visible_tiles(&s)
+            } else {
+                Vec::new()
             };
             let view = s.view.read(|v| v.clone());
             let grid = s.grid.clone();
