@@ -31,7 +31,7 @@
       await init();
       console.log('ol: wasm initialised');
       // Keep a reference: a garbage-collected Map would free the Rust side.
-      window.map = new Map({
+      const map = window.map = new Map({
         target: 'map',
         layers: [
           new TileLayer({source: new XYZ({url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxZoom: 19})}),
@@ -39,6 +39,16 @@
         ],
         view: new View({center: fromLonLat([10, 50]), zoom: 4}),
       });
+      const log = document.createElement('pre');
+      log.style.cssText = 'position:fixed;top:0;right:0;margin:0;padding:4px;background:#fffc;max-height:40%;overflow:auto;font:11px monospace';
+      document.body.appendChild(log);
+      const say = (s) => { log.textContent = (s + '\n' + log.textContent).slice(0, 2000); };
+      map.on('click', (e) => say('click ' + e.coordinate.map(Math.round) + ' px ' + e.pixel.map(Math.round)));
+      map.on('movestart', () => say('movestart'));
+      map.on('moveend', () => say('moveend ' + map.getView().getZoom().toFixed(2)));
+      // Animate once on load: fly to Berlin, zoom 8, slight rotation.
+      map.getView().animate({center: fromLonLat([13.4, 52.5]), zoom: 8, rotation: 0.3, duration: 2000});
+      window.addEventListener('pagehide', () => map.dispose());
     }
   </script>
 </body>
