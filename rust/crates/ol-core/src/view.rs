@@ -1,10 +1,62 @@
-//! View model: center, resolution, rotation, with basic constraints.
+//! View model: center, resolution, rotation, constraints, animation and fit.
+use crate::constraints::{CenterConstraint, ResolutionConstraint, RotationConstraint};
+use crate::easing;
 use crate::extent::Extent;
-use crate::Coordinate;
+use crate::math::modulo;
+use crate::{Coordinate, Size};
+use std::collections::VecDeque;
+use std::f64::consts::PI;
 
 const MAX_RES: f64 = 156543.03392804097;
 
+/// One animation step: target values for any subset of the view state.
 #[derive(Clone, Debug)]
+pub struct AnimateOptions {
+    pub center: Option<Coordinate>,
+    pub resolution: Option<f64>,
+    pub zoom: Option<f64>,
+    pub rotation: Option<f64>,
+    /// Fixed point (map coordinate) for resolution/rotation changes.
+    pub anchor: Option<Coordinate>,
+    /// Duration in milliseconds.
+    pub duration: f64,
+    pub easing: fn(f64) -> f64,
+}
+
+impl Default for AnimateOptions {
+    fn default() -> Self {
+        Self { center: None, resolution: None, zoom: None, rotation: None, anchor: None, duration: 1000.0, easing: easing::in_and_out }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct Animation {
+    opts: AnimateOptions,
+    start: Option<f64>,
+    source_center: Coordinate,
+    source_resolution: f64,
+    source_rotation: f64,
+    target_resolution: Option<f64>,
+    target_rotation: Option<f64>,
+}
+
+/// Options for `View::fit_extent`.
+#[derive(Clone, Debug)]
+pub struct FitOptions {
+    /// Padding in pixels: top, right, bottom, left.
+    pub padding: [f64; 4],
+    /// Snap to the nearest allowed resolution instead of showing the full extent.
+    pub max_zoom: Option<f64>,
+    pub min_resolution: Option<f64>,
+}
+
+impl Default for FitOptions {
+    fn default() -> Self {
+        Self { padding: [0.0; 4], max_zoom: None, min_resolution: None }
+    }
+}
+
+#[derive(Clone)]
 pub struct View {
     center: Coordinate,
     resolution: f64,
@@ -13,6 +65,22 @@ pub struct View {
     pub max_resolution: f64,
     /// Optional extent the center is clamped to.
     pub extent: Option<Extent>,
+    /// Viewport size in pixels, used by constraints and `fit_extent`.
+    pub viewport_size: Size,
+    pub center_constraint: Option<CenterConstraint>,
+    pub resolution_constraint: Option<ResolutionConstraint>,
+    pub rotation_constraint: Option<RotationConstraint>,
+    animations: VecDeque<Animation>,
+}
+
+impl std::fmt::Debug for View {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("View")
+            .field("center", &self.center)
+            .field("resolution", &self.resolution)
+            .field("rotation", &self.rotation)
+            .finish()
+    }
 }
 
 impl Default for View {
@@ -24,6 +92,11 @@ impl Default for View {
             min_resolution: 0.0,
             max_resolution: MAX_RES,
             extent: None,
+            viewport_size: [100.0, 100.0],
+            center_constraint: None,
+            resolution_constraint: None,
+            rotation_constraint: None,
+            animations: VecDeque::new(),
         }
     }
 }
@@ -47,18 +120,173 @@ impl View {
     }
 
     pub fn set_center(&mut self, c: Coordinate) {
-        self.center = match self.extent {
+        let c = match self.extent {
             Some(e) => [c[0].clamp(e[0], e[2]), c[1].clamp(e[1], e[3])],
+            None => c,
+        };
+        self.center = match &self.center_constraint {
+            Some(f) => f(Some(c), Some(self.resolution), self.viewport_size, false, None).unwrap_or(c),
             None => c,
         };
     }
 
     pub fn set_resolution(&mut self, r: f64) {
-        self.resolution = r.clamp(self.min_resolution, self.max_resolution);
+        let r = r.clamp(self.min_resolution, self.max_resolution);
+        self.resolution = match &self.resolution_constraint {
+            Some(f) => f(Some(r), 0, self.viewport_size, false).unwrap_or(r),
+            None => r,
+        };
     }
 
     pub fn set_rotation(&mut self, r: f64) {
-        self.rotation = r;
+        self.rotation = match &self.rotation_constraint {
+            Some(f) => f(Some(r), false).unwrap_or(r),
+            None => r,
+        };
+    }
+
+    /// Resolution for a zoom level (base 2 from `max_resolution`).
+    pub fn resolution_for_zoom(&self, z: f64) -> f64 {
+        self.max_resolution / 2f64.powf(z)
+    }
+
+    /// Apply the constraint functions to a target state, the way
+    /// `View.applyTargetState_` does, and set it.
+    pub fn set_constrained(&mut self, center: Option<Coordinate>, resolution: Option<f64>, rotation: Option<f64>) {
+        if let Some(r) = rotation {
+            self.set_rotation(r);
+        }
+        if let Some(r) = resolution {
+            self.set_resolution(r);
+        }
+        if let Some(c) = center {
+            self.set_center(c);
+        }
+    }
+
+    /// Resolution that fits `extent` (in view frame, rotation applied) into
+    /// `size` minus `padding`.
+    pub fn resolution_for_extent(&self, extent: &Extent, size: Size, padding: [f64; 4]) -> f64 {
+        let (w, h) = self.rotated_extent_size(extent);
+        let avail_w = (size[0] - padding[1] - padding[3]).max(1.0);
+        let avail_h = (size[1] - padding[0] - padding[2]).max(1.0);
+        (w / avail_w).max(h / avail_h)
+    }
+
+    fn rotated_extent_size(&self, e: &Extent) -> (f64, f64) {
+        let (s, c) = (-self.rotation).sin_cos();
+        let mut minx = f64::INFINITY;
+        let mut miny = f64::INFINITY;
+        let mut maxx = f64::NEG_INFINITY;
+        let mut maxy = f64::NEG_INFINITY;
+        for (x, y) in [(e[0], e[1]), (e[2], e[1]), (e[2], e[3]), (e[0], e[3])] {
+            let rx = x * c - y * s;
+            let ry = y * c + x * s;
+            minx = minx.min(rx);
+            maxx = maxx.max(rx);
+            miny = miny.min(ry);
+            maxy = maxy.max(ry);
+        }
+        (maxx - minx, maxy - miny)
+    }
+
+    /// Center and resolution so that `extent` fills a viewport of `size`.
+    pub fn fit_extent(&mut self, extent: &Extent, size: Size, opts: &FitOptions) {
+        self.viewport_size = size;
+        let mut res = self.resolution_for_extent(extent, size, opts.padding);
+        if let Some(m) = opts.min_resolution {
+            res = res.max(m);
+        }
+        if let Some(z) = opts.max_zoom {
+            res = res.max(self.resolution_for_zoom(z));
+        }
+        let c = crate::extent::get_center(extent);
+        let dx = res * (opts.padding[1] - opts.padding[3]) / 2.0;
+        let dy = res * (opts.padding[0] - opts.padding[2]) / 2.0;
+        // Offset is defined in the view frame; rotate it to map space.
+        let (s, co) = self.rotation.sin_cos();
+        let center = [c[0] + dx * co - dy * s, c[1] + dy * co + dx * s];
+        self.set_resolution(res);
+        self.set_center(center);
+    }
+
+    // ---- animation ----
+
+    /// Queue an animation; steps run one after another.
+    pub fn animate(&mut self, opts: AnimateOptions) {
+        let source_resolution = self.resolution;
+        let target_resolution = opts.resolution.or(opts.zoom.map(|z| self.resolution_for_zoom(z)));
+        self.animations.push_back(Animation {
+            source_center: self.center,
+            source_resolution,
+            source_rotation: self.rotation,
+            target_resolution,
+            target_rotation: opts.rotation,
+            opts,
+            start: None,
+        });
+    }
+
+    pub fn is_animating(&self) -> bool {
+        !self.animations.is_empty()
+    }
+
+    pub fn cancel_animations(&mut self) {
+        self.animations.clear();
+    }
+
+    /// Advance the animation to time `now` (ms). Returns whether an
+    /// animation is still running afterwards.
+    pub fn advance_animations(&mut self, now: f64) -> bool {
+        while let Some(a) = self.animations.front_mut() {
+            let start = *a.start.get_or_insert(now);
+            let progress = if a.opts.duration <= 0.0 { 1.0 } else { ((now - start) / a.opts.duration).clamp(0.0, 1.0) };
+            let f = (a.opts.easing)(progress);
+            let a = a.clone();
+            let mut center = None;
+            let mut resolution = None;
+            let mut rotation = None;
+            if let Some(tc) = a.opts.center {
+                center = Some([
+                    a.source_center[0] + (tc[0] - a.source_center[0]) * f,
+                    a.source_center[1] + (tc[1] - a.source_center[1]) * f,
+                ]);
+            }
+            if let Some(tr) = a.target_resolution {
+                resolution = Some(a.source_resolution + (tr - a.source_resolution) * f);
+            }
+            if let Some(tr) = a.target_rotation {
+                let delta = modulo(tr - a.source_rotation + PI, 2.0 * PI) - PI;
+                rotation = Some(a.source_rotation + delta * f);
+            }
+            if let (Some(anchor), None) = (a.opts.anchor, a.opts.center) {
+                // Keep `anchor` fixed on screen while resolution/rotation change.
+                let (r0, rot0) = (self.resolution, self.rotation);
+                let off = [self.center[0] - anchor[0], self.center[1] - anchor[1]];
+                let nr = resolution.unwrap_or(r0);
+                let nrot = rotation.unwrap_or(rot0);
+                let (s, c) = (nrot - rot0).sin_cos();
+                let k = nr / r0;
+                center = Some([
+                    anchor[0] + (off[0] * c - off[1] * s) * k,
+                    anchor[1] + (off[1] * c + off[0] * s) * k,
+                ]);
+            }
+            self.set_constrained(center, resolution, rotation);
+            if progress >= 1.0 {
+                self.animations.pop_front();
+                // The next step starts from the state reached now.
+                if let Some(next) = self.animations.front_mut() {
+                    next.source_center = self.center;
+                    next.source_resolution = self.resolution;
+                    next.source_rotation = self.rotation;
+                }
+                // Continue with the next step starting at `now`.
+                continue;
+            }
+            break;
+        }
+        !self.animations.is_empty()
     }
 
     /// Zoom level relative to `max_resolution` (base 2).
@@ -202,5 +430,122 @@ mod tests {
         // one pixel to the right maps to 2/w in clip space
         let x1 = m[0] * 12.0 + m[4] * 20.0 + m[12];
         assert!((x1 - 0.02).abs() < 1e-6);
+    }
+
+    #[test]
+    fn rotation_constraint_applies() {
+        let mut v = View::default();
+        v.rotation_constraint = Some(crate::constraints::create_snap_to_n(4.0));
+        v.set_rotation(PI / 2.0 + 0.1);
+        assert!((v.rotation() - PI / 2.0).abs() < 1e-12);
+        v.rotation_constraint = Some(crate::constraints::disable_rotation());
+        v.set_rotation(1.0);
+        assert_eq!(v.rotation(), 0.0);
+    }
+
+    #[test]
+    fn center_constraint_applies() {
+        let mut v = View::new([0.0, 0.0], 1.0);
+        v.center_constraint = Some(crate::constraints::create_extent_center([0.0, 0.0, 100.0, 100.0], true, false));
+        v.set_center([500.0, -5.0]);
+        assert_eq!(v.center(), [100.0, 0.0]);
+    }
+
+    #[test]
+    fn resolution_constraint_snaps() {
+        let mut v = View::default();
+        v.resolution_constraint = Some(crate::constraints::create_snap_to_resolutions(vec![100.0, 10.0, 1.0], false, None, false));
+        v.set_resolution(40.0);
+        assert_eq!(v.resolution(), 10.0);
+        v.set_zoom(0.0);
+        assert_eq!(v.resolution(), 100.0);
+    }
+
+    #[test]
+    fn animation_interpolates_and_finishes() {
+        let mut v = View::new([0.0, 0.0], 10.0);
+        v.animate(AnimateOptions {
+            center: Some([100.0, 0.0]),
+            resolution: Some(2.0),
+            duration: 100.0,
+            easing: easing::linear,
+            ..Default::default()
+        });
+        assert!(v.is_animating());
+        assert!(v.advance_animations(1000.0)); // start
+        assert!(v.advance_animations(1050.0));
+        assert!(close(v.center()[0], 50.0));
+        assert!(close(v.resolution(), 6.0));
+        assert!(!v.advance_animations(1200.0));
+        assert_eq!(v.center(), [100.0, 0.0]);
+        assert!(close(v.resolution(), 2.0));
+        assert!(!v.is_animating());
+    }
+
+    #[test]
+    fn animation_steps_run_sequentially_and_rotation_takes_short_way() {
+        let mut v = View::new([0.0, 0.0], 1.0);
+        v.set_rotation(0.1);
+        let lin = AnimateOptions { duration: 10.0, easing: easing::linear, ..Default::default() };
+        v.animate(AnimateOptions { rotation: Some(2.0 * PI - 0.1), ..lin.clone() });
+        v.animate(AnimateOptions { center: Some([10.0, 0.0]), ..lin });
+        v.advance_animations(0.0);
+        v.advance_animations(5.0);
+        assert!(v.rotation() < 0.1 && v.rotation() > -0.1);
+        assert_eq!(v.center(), [0.0, 0.0]);
+        v.advance_animations(10.0);
+        v.advance_animations(15.0);
+        assert!(close(v.center()[0], 5.0));
+        assert!(!v.advance_animations(30.0));
+        assert_eq!(v.center(), [10.0, 0.0]);
+        v.cancel_animations();
+    }
+
+    #[test]
+    fn animation_anchor_keeps_point() {
+        let mut v = View::new([0.0, 0.0], 4.0);
+        let anchor = [40.0, 0.0];
+        let (w, h) = (100.0, 100.0);
+        // pixel under the anchor before
+        let px = (anchor[0] - v.center()[0]) / v.resolution() + w / 2.0;
+        v.animate(AnimateOptions { resolution: Some(2.0), anchor: Some(anchor), duration: 10.0, easing: easing::linear, ..Default::default() });
+        v.advance_animations(0.0);
+        v.advance_animations(10.0);
+        let p = v.pixel_to_coordinate(px, h / 2.0, w, h);
+        assert!(close(p[0], anchor[0]) && close(p[1], 0.0));
+    }
+
+    #[test]
+    fn fit_extent_unrotated() {
+        let mut v = View::default();
+        v.fit_extent(&[0.0, 0.0, 1000.0, 500.0], [100.0, 100.0], &FitOptions::default());
+        assert!(close(v.resolution(), 10.0));
+        assert_eq!(v.center(), [500.0, 250.0]);
+        let e = v.calculate_extent(100.0, 100.0);
+        assert!(e[0] <= 0.0 && e[2] >= 1000.0 && e[1] <= 0.0 && e[3] >= 500.0);
+    }
+
+    #[test]
+    fn fit_extent_padding_and_limits() {
+        let mut v = View::default();
+        let o = FitOptions { padding: [0.0, 0.0, 0.0, 50.0], ..Default::default() };
+        v.fit_extent(&[0.0, 0.0, 100.0, 100.0], [150.0, 100.0], &o);
+        assert!(close(v.resolution(), 1.0));
+        // extent sits in the right 100px; view center is 25px left of its center
+        assert!(close(v.center()[0], 50.0 - 25.0));
+        let o = FitOptions { min_resolution: Some(5.0), ..Default::default() };
+        v.fit_extent(&[0.0, 0.0, 10.0, 10.0], [100.0, 100.0], &o);
+        assert!(close(v.resolution(), 5.0));
+        let o = FitOptions { max_zoom: Some(2.0), ..Default::default() };
+        v.fit_extent(&[0.0, 0.0, 1.0, 1.0], [100.0, 100.0], &o);
+        assert!(close(v.resolution(), v.max_resolution / 4.0));
+    }
+
+    #[test]
+    fn fit_extent_rotated() {
+        let mut v = View::default();
+        v.set_rotation(PI / 2.0);
+        v.fit_extent(&[0.0, 0.0, 200.0, 100.0], [100.0, 200.0], &FitOptions::default());
+        assert!(close(v.resolution(), 1.0));
     }
 }
