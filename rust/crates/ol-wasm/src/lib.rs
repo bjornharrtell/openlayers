@@ -7,11 +7,14 @@
 //! wasm32 only; an empty crate on native targets.
 #![cfg(target_arch = "wasm32")]
 mod controls;
+mod interactions;
+use interactions::{initial_interactions, InteractionCollection};
 use js_sys::{Array, Function, Object, Reflect};
 use ol_controls::MapHost;
 use ol_core::view::{AnimateOptions, View as CoreView};
 use ol_web::logic::{
-    FitRequest, LayerCell, LayerKind, LayerProps, LayerSet, ListenerSet, MapEventType, ViewCell,
+    FitRequest, InteractionSet, LayerCell, LayerKind, LayerProps, LayerSet, ListenerSet,
+    MapEventType, ViewCell,
 };
 use ol_web::{EventSink, MapEvent, MapHandle};
 use std::cell::{Cell, RefCell};
@@ -619,6 +622,7 @@ pub struct Map {
     handle: Rc<RefCell<Option<MapHandle>>>,
     view: Rc<ViewCell>,
     layers: Rc<LayerSet>,
+    interactions: Rc<InteractionSet>,
     /// The target as given by JS (id string or element), for `getTarget`.
     target: Rc<RefCell<JsValue>>,
     target_el: Rc<RefCell<Option<web_sys::HtmlElement>>>,
@@ -646,7 +650,12 @@ fn resolve_target(t: &JsValue) -> Result<Option<web_sys::HtmlElement>, String> {
         .map_err(|_| "target must be an element or id".to_string())
 }
 
-type Parsed = (Option<web_sys::HtmlElement>, Rc<LayerSet>, Rc<ViewCell>);
+type Parsed = (
+    Option<web_sys::HtmlElement>,
+    Rc<LayerSet>,
+    Rc<ViewCell>,
+    Rc<InteractionSet>,
+);
 
 fn parse(options: &JsValue) -> Result<Parsed, String> {
     let target = resolve_target(&get(options, "target"))?;
@@ -660,7 +669,8 @@ fn parse(options: &JsValue) -> Result<Parsed, String> {
         .as_f64()
         .and_then(|id| VIEWS.with(|m| m.borrow().get(&(id as u32)).and_then(Weak::upgrade)))
         .unwrap_or_else(|| Rc::new(ViewCell::new(view_from_options(&v))));
-    Ok((target, layers, cell))
+    let interactions = initial_interactions(&get(options, "interactions"))?;
+    Ok((target, layers, cell, interactions))
 }
 
 fn make_sink(listeners: Listeners, host: Rc<MapHost>) -> EventSink {
@@ -695,13 +705,15 @@ impl Map {
     /// request) continues asynchronously; errors are logged to the console.
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> Result<Map, JsValue> {
-        let (target_el, layers, view) = parse(options).map_err(|e| JsValue::from_str(&e))?;
+        let (target_el, layers, view, interactions) =
+            parse(options).map_err(|e| JsValue::from_str(&e))?;
         let target_el = Rc::new(RefCell::new(target_el));
         let listeners: Listeners = Rc::new(RefCell::new(ListenerSet::default()));
         let handle = Rc::new(RefCell::new(None));
         let disposed = Rc::new(Cell::new(false));
         let host = MapHost::new(view.clone(), layers.clone(), target_el.clone());
         controls::initial_controls(&host, &get(options, "controls"))?;
+        let is = interactions.clone();
         let (h, d, te, v, sink, ls) = (
             handle.clone(),
             disposed.clone(),
@@ -712,7 +724,7 @@ impl Map {
         );
         let initial = te.borrow().clone();
         wasm_bindgen_futures::spawn_local(async move {
-            match ol_web::create_map(initial, ls, v, sink).await {
+            match ol_web::create_map(initial, ls, v, is, sink).await {
                 Ok(m) if d.get() => m.dispose(),
                 Ok(m) => {
                     // The target may have changed while initializing.
@@ -726,6 +738,7 @@ impl Map {
             handle,
             view,
             layers,
+            interactions,
             target: Rc::new(RefCell::new(get(options, "target"))),
             target_el,
             host,
@@ -747,6 +760,25 @@ impl Map {
         LayerCollection {
             set: self.layers.clone(),
         }
+    }
+
+    /// The live interaction list (dispatched last to first).
+    #[wasm_bindgen(js_name = getInteractions)]
+    pub fn get_interactions(&self) -> InteractionCollection {
+        InteractionCollection {
+            set: self.interactions.clone(),
+        }
+    }
+
+    #[wasm_bindgen(js_name = addInteraction)]
+    pub fn add_interaction(&self, i: &JsValue) -> Result<(), JsValue> {
+        self.get_interactions().push(i).map(|_| ())
+    }
+
+    /// Returns the removed interaction, or undefined if it was not in the map.
+    #[wasm_bindgen(js_name = removeInteraction)]
+    pub fn remove_interaction(&self, i: &JsValue) -> JsValue {
+        self.get_interactions().remove(i)
     }
 
     #[wasm_bindgen(js_name = addLayer)]

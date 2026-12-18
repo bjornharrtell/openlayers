@@ -14,7 +14,7 @@
   <div id="map"></div>
   <script type="module">
     // Built by: ./build.sh  (wasm-bindgen --target web -> ./pkg)
-    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay} from './pkg/ol_wasm.js';
+    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay, DragPan, MouseWheelZoom, DragRotate, DoubleClickZoom} from './pkg/ol_wasm.js';
 
     const diag = {
       build: 'diag-1',
@@ -90,6 +90,21 @@
         const px = map.getPixelFromCoordinate(map.getView().getCenter());
         say('center px ' + (px && px.map(Math.round)) + ' extent ' + (map.getView().getExtent() || []).map(Math.round));
       });
+      // Interaction toggles: the live collection holds the default set.
+      const ints = map.getInteractions().getArray();
+      const byClass = (C) => ints.find((i) => i instanceof C);
+      for (const [label, C] of [['DragPan', DragPan], ['MouseWheelZoom', MouseWheelZoom],
+          ['DragRotate (alt+shift)', DragRotate], ['DoubleClickZoom', DoubleClickZoom]]) {
+        const i = byClass(C);
+        const l = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = i.getActive();
+        cb.onchange = () => { i.setActive(cb.checked); say(label + ' ' + i.getActive()); };
+        l.append(' ', cb, label);
+        bar.appendChild(l);
+      }
+      say('interactions: ' + map.getInteractions().getLength());
       document.body.appendChild(bar);
       map.once('moveend', () => say('first moveend'));
       window.addEventListener('pagehide', () => map.dispose());

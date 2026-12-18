@@ -83,8 +83,35 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
   when the Rust handle drops. Using the map after dispose is a no-op.
 - Controls and overlays: see `ol-controls/PORT_STATUS.md` (`addControl`,
   `addOverlay`, default Zoom/Rotate/Attribution, `XYZ({attributions})`).
-- Not implemented: interactions, layer events,
-  `getSource` on VectorLayer.
+- Not implemented: layer events, `getSource` on VectorLayer, other
+  interaction classes (Draw, Select, ...; see ol-core INTERACTIONS_STATUS.md).
+- Interactions (phase 5): the map's input runs through ol-core's
+  `Interactions` (`default_interactions()` unless `interactions: [...]` is
+  given, which is then used exactly). `map.getInteractions()` (live
+  `InteractionCollection`: `getArray/getLength/length/item/push/insertAt/
+  remove/removeAt/clear`), `addInteraction`, `removeInteraction`,
+  `defaults({dragPan, mouseWheelZoom, doubleClickZoom, pinchZoom,
+  pinchRotate, keyboard, altShiftDragRotate, shiftDragZoom, zoomDelta,
+  zoomDuration})` (returns an array). Classes `DragPan({kinetic|null,
+  active})`, `MouseWheelZoom({duration, timeout, maxDelta, useAnchor,
+  constrainResolution})`, `DoubleClickZoom({delta, duration})`,
+  `PinchZoom`, `PinchRotate({threshold})`, `KeyboardPan({pixelDelta})`,
+  `KeyboardZoom({delta})`, `DragRotate`, `DragZoom({out, minArea})`; all take
+  `duration` and `active` and have `setActive/getActive`. Dispatch runs last
+  to first, so later-pushed interactions see events first. Wrappers share
+  state with the map (no `===` identity; remove by any wrapper). `condition`
+  functions, `Collection` events and DragZoom's box overlay are not exposed.
+  Wheel zoom with `constrainResolution` now follows ol-core's
+  MouseWheelZoom (the old 250 ms one-level throttle is gone). The canvas
+  has `tabindex=0` and is focused on pointerdown so key interactions work;
+  key events are only seen while the canvas is focused. The wheel and
+  consumed key/dblclick events call `preventDefault`. Event times use
+  `event.timeStamp` (performance.now timeline), the frame loop ticks the
+  interactions with the rAF timestamp, which is on the same timeline.
+  Click = single primary press/release within 5 px; `pointermove` is not
+  emitted while any pointer is pressed. Unverified at runtime: all of
+  this (no browser); only the pure translation (modifiers, button,
+  deltaMode, coordinates, time) and the interaction set are native tested.
 - An unattached `View` cannot animate until a map uses it.
 
 ## Verification
