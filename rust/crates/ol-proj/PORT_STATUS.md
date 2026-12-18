@@ -1,7 +1,7 @@
 # ol-proj port status (Phase 1)
 
 ## Build and test status
-- Nothing was compiled or run. The sandbox has no C compiler (`cc`), so
+- Compiled and run natively (11 tests pass) after the parent fixed expectations; wasm32 not yet checked. Original note: nothing was compiled by the child. The sandbox has no C compiler (`cc`), so
   build scripts of proc-macro deps (quote, proc-macro2, thiserror) fail to
   link for native and wasm32 checks alike. proj4rs 0.1.10 API usage was
   checked by reading its source only. Expect compile fixes on first build.
