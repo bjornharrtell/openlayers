@@ -82,6 +82,9 @@ pub struct View {
     pub center_constraint: Option<CenterConstraint>,
     pub resolution_constraint: Option<ResolutionConstraint>,
     pub rotation_constraint: Option<RotationConstraint>,
+    min_zoom: f64,
+    max_zoom: f64,
+    constrain_resolution: bool,
     animations: VecDeque<Animation>,
 }
 
@@ -108,6 +111,9 @@ impl Default for View {
             center_constraint: None,
             resolution_constraint: None,
             rotation_constraint: None,
+            min_zoom: 0.0,
+            max_zoom: 28.0,
+            constrain_resolution: false,
             animations: VecDeque::new(),
         }
     }
@@ -150,11 +156,69 @@ impl View {
     }
 
     pub fn set_resolution(&mut self, r: f64) {
+        self.set_resolution_dir(r, 0);
+    }
+
+    /// Like `set_resolution`; `direction` biases snapping when the view
+    /// constrains resolution (positive: larger resolution, negative: smaller).
+    pub fn set_resolution_dir(&mut self, r: f64, direction: i32) {
         let r = r.clamp(self.min_resolution, self.max_resolution);
         self.resolution = match &self.resolution_constraint {
-            Some(f) => f(Some(r), 0, self.viewport_size, false).unwrap_or(r),
+            Some(f) => f(Some(r), direction, self.viewport_size, false).unwrap_or(r),
             None => r,
         };
+    }
+
+    pub fn min_zoom(&self) -> f64 {
+        self.min_zoom
+    }
+    pub fn max_zoom(&self) -> f64 {
+        self.max_zoom
+    }
+    pub fn constrain_resolution(&self) -> bool {
+        self.constrain_resolution
+    }
+    pub fn set_min_zoom(&mut self, z: f64) {
+        self.min_zoom = z;
+        self.update_resolution_constraint();
+    }
+    pub fn set_max_zoom(&mut self, z: f64) {
+        self.max_zoom = z;
+        self.update_resolution_constraint();
+    }
+    pub fn set_constrain_resolution(&mut self, on: bool) {
+        self.constrain_resolution = on;
+        self.update_resolution_constraint();
+    }
+
+    /// Rebuild `resolution_constraint` from min/max zoom and
+    /// `constrain_resolution` (snap to integer zoom levels), then re-apply it
+    /// to the current resolution. Replaces a custom constraint. With default
+    /// limits (0..28) and no snapping the constraint is removed.
+    fn update_resolution_constraint(&mut self) {
+        let base = self.max_resolution;
+        let max_res = base / 2f64.powf(self.min_zoom);
+        let min_res = base / 2f64.powf(self.max_zoom);
+        self.resolution_constraint = if self.constrain_resolution {
+            let inner = crate::constraints::create_snap_to_power(
+                2.0,
+                base,
+                Some(min_res),
+                false,
+                None,
+                false,
+            );
+            Some(std::rc::Rc::new(move |r, d, s, m| {
+                inner(r, d, s, m).map(|r| r.min(max_res).max(min_res))
+            }))
+        } else if self.min_zoom != 0.0 || self.max_zoom != 28.0 {
+            Some(crate::constraints::create_min_max_resolution(
+                max_res, min_res, false, None, false,
+            ))
+        } else {
+            None
+        };
+        self.set_resolution(self.resolution);
     }
 
     pub fn set_rotation(&mut self, r: f64) {
@@ -338,8 +402,13 @@ impl View {
 
     /// Zoom by `factor` (>1 zooms in) keeping the point under pixel (px, py) fixed.
     pub fn zoom_at(&mut self, factor: f64, px: f64, py: f64, w: f64, h: f64) {
+        self.zoom_at_dir(factor, px, py, w, h, 0);
+    }
+
+    /// `zoom_at` with a snapping direction (see `set_resolution_dir`).
+    pub fn zoom_at_dir(&mut self, factor: f64, px: f64, py: f64, w: f64, h: f64, dir: i32) {
         let before = self.pixel_to_coordinate(px, py, w, h);
-        self.set_resolution(self.resolution / factor);
+        self.set_resolution_dir(self.resolution / factor, dir);
         let after = self.pixel_to_coordinate(px, py, w, h);
         self.set_center([
             self.center[0] + before[0] - after[0],
@@ -355,6 +424,14 @@ impl View {
             self.center[0] + (dx * c + dy * s) * self.resolution,
             self.center[1] + (dx * s - dy * c) * self.resolution,
         ]
+    }
+
+    /// Inverse of `pixel_to_coordinate`: css pixel of a map coordinate.
+    pub fn coordinate_to_pixel(&self, c: Coordinate, w: f64, h: f64) -> [f64; 2] {
+        let a = (c[0] - self.center[0]) / self.resolution;
+        let b = (c[1] - self.center[1]) / self.resolution;
+        let (s, co) = self.rotation.sin_cos();
+        [w / 2.0 + a * co + b * s, h / 2.0 + a * s - b * co]
     }
 
     /// Visible extent (bounding box when rotated) for a `w` x `h` viewport.
@@ -453,6 +530,42 @@ mod tests {
     fn extent_unrotated() {
         let v = View::new([0.0, 0.0], 1.0);
         assert_eq!(v.calculate_extent(100.0, 50.0), [-50.0, -25.0, 50.0, 25.0]);
+    }
+
+    #[test]
+    fn coordinate_pixel_roundtrip() {
+        let mut v = View::new([100.0, 200.0], 10.0);
+        v.set_rotation(0.7);
+        let c = [345.0, -120.0];
+        let p = v.coordinate_to_pixel(c, 800.0, 600.0);
+        let b = v.pixel_to_coordinate(p[0], p[1], 800.0, 600.0);
+        assert!(close(b[0], c[0]) && close(b[1], c[1]));
+        let u = View::new([0.0, 0.0], 2.0);
+        assert_eq!(u.coordinate_to_pixel([10.0, 10.0], 100.0, 100.0), [55.0, 45.0]);
+    }
+
+    #[test]
+    fn zoom_limits_and_snapping() {
+        let mut v = View::default();
+        v.set_min_zoom(2.0);
+        v.set_max_zoom(5.0);
+        v.set_zoom(0.0);
+        assert!(close(v.zoom(), 2.0));
+        v.set_zoom(9.0);
+        assert!(close(v.zoom(), 5.0));
+        v.set_constrain_resolution(true);
+        v.set_zoom(3.4);
+        assert!(close(v.zoom(), 3.0));
+        v.set_resolution_dir(v.resolution() / 1.001, -1);
+        assert!(close(v.zoom(), 4.0));
+        v.set_resolution_dir(v.resolution() * 1.001, 1);
+        assert!(close(v.zoom(), 3.0));
+        v.set_constrain_resolution(false);
+        v.set_zoom(3.4);
+        assert!(close(v.zoom(), 3.4));
+        v.set_min_zoom(0.0);
+        v.set_max_zoom(28.0);
+        assert!(v.resolution_constraint.is_none());
     }
 
     #[test]
