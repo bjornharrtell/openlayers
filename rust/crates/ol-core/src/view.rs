@@ -138,11 +138,16 @@ impl View {
     }
 
     pub fn set_center(&mut self, c: Coordinate) {
+        self.center = self.constrained_center(c);
+    }
+
+    /// The center `set_center` would store for `c`, without changing the view.
+    pub fn constrained_center(&self, c: Coordinate) -> Coordinate {
         let c = match self.extent {
             Some(e) => [c[0].clamp(e[0], e[2]), c[1].clamp(e[1], e[3])],
             None => c,
         };
-        self.center = match &self.center_constraint {
+        match &self.center_constraint {
             Some(f) => f(
                 Some(c),
                 Some(self.resolution),
@@ -152,7 +157,7 @@ impl View {
             )
             .unwrap_or(c),
             None => c,
-        };
+        }
     }
 
     pub fn set_resolution(&mut self, r: f64) {
@@ -166,11 +171,54 @@ impl View {
     }
 
     fn apply_resolution(&mut self, r: f64, direction: i32, moving: bool) {
+        self.resolution = self.constrain_resolution_value(r, direction, moving);
+    }
+
+    fn constrain_resolution_value(&self, r: f64, direction: i32, moving: bool) -> f64 {
         let r = r.clamp(self.min_resolution, self.max_resolution);
-        self.resolution = match &self.resolution_constraint {
+        match &self.resolution_constraint {
             Some(f) => f(Some(r), direction, self.viewport_size, moving).unwrap_or(r),
             None => r,
+        }
+    }
+
+    /// The resolution `set_resolution_dir` would store, without changing the view.
+    pub fn constrained_resolution(&self, r: f64, direction: i32) -> f64 {
+        self.constrain_resolution_value(r, direction, false)
+    }
+
+    /// Zoom level after applying the resolution constraint to `z`.
+    pub fn constrained_zoom(&self, z: f64) -> f64 {
+        let r = self.constrained_resolution(self.resolution_for_zoom(z), 0);
+        (self.max_resolution / r).log2()
+    }
+
+    /// Set the resolution while interacting: clamps to limits but does not
+    /// snap (like OpenLayers' `isMoving` constraint mode).
+    pub fn set_resolution_moving(&mut self, r: f64) {
+        self.apply_resolution(r, 0, true);
+    }
+
+    /// The rotation `set_rotation` would store, without changing the view.
+    pub fn constrained_rotation(&self, r: f64) -> f64 {
+        match &self.rotation_constraint {
+            Some(f) => f(Some(r), false).unwrap_or(r),
+            None => r,
+        }
+    }
+
+    /// Set the rotation while interacting: the constraint runs in its
+    /// `is_moving` mode (no snapping).
+    pub fn set_rotation_moving(&mut self, r: f64) {
+        self.rotation = match &self.rotation_constraint {
+            Some(f) => f(Some(r), true).unwrap_or(r),
+            None => r,
         };
+    }
+
+    /// Whether rotation is disabled by the rotation constraint.
+    pub fn rotation_disabled(&self) -> bool {
+        self.rotation_constraint.is_some() && self.constrained_rotation(1.0) == 0.0
     }
 
     pub fn min_zoom(&self) -> f64 {
@@ -226,10 +274,7 @@ impl View {
     }
 
     pub fn set_rotation(&mut self, r: f64) {
-        self.rotation = match &self.rotation_constraint {
-            Some(f) => f(Some(r), false).unwrap_or(r),
-            None => r,
-        };
+        self.rotation = self.constrained_rotation(r);
     }
 
     /// Resolution for a zoom level (base 2 from `max_resolution`).
