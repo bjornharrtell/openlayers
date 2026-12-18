@@ -18,7 +18,9 @@
       document.body.textContent = 'WebGPU is required (no fallback renderer).';
     } else {
       await init();
-      new Map({
+      console.log('ol: wasm initialised');
+      // Keep a reference: a garbage-collected Map would free the Rust side.
+      window.map = new Map({
         target: 'map',
         layers: [
           new TileLayer({source: new XYZ({url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxZoom: 19})}),

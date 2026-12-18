@@ -208,6 +208,7 @@ impl Map {
     /// request) continues asynchronously; errors are logged to the console.
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> Result<Map, JsValue> {
+        web_sys::console::log_1(&JsValue::from_str("ol: Map constructor"));
         let (target, layers, view) = parse(options).map_err(|e| JsValue::from_str(&e))?;
         let handle = Rc::new(RefCell::new(None));
         let h = handle.clone();

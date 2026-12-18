@@ -52,6 +52,10 @@ impl MapHandle {
     }
 }
 
+fn log(msg: &str) {
+    web_sys::console::log_1(&JsValue::from_str(msg));
+}
+
 fn win() -> web_sys::Window {
     web_sys::window().expect("window")
 }
@@ -141,7 +145,9 @@ pub async fn create_map(
     let _ = style.set_property("touch-action", "none");
     target.append_child(&canvas).map_err(|_| "append")?;
 
+    log("ol: canvas created, requesting WebGPU adapter/device");
     let renderer = Renderer::new(canvas.clone()).await?;
+    log("ol: WebGPU renderer ready");
     let mut xyz_url = None;
     let mut grid = TileGrid::xyz(19);
     let mut geojson = Vec::new();
@@ -260,6 +266,12 @@ pub async fn create_map(
     // (Phase 0 has no Map.dispose()).
     std::mem::forget(raf);
 
+    // Phase 0 has no Map.dispose(): leak the listeners so they survive the JS
+    // Map wrapper being garbage-collected.
+    for c in closures.drain(..) {
+        c.forget();
+    }
+    log("ol: map started");
     Ok(MapHandle {
         state,
         _closures: closures,
