@@ -563,6 +563,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ol-controls"
+version = "0.0.0"
+dependencies = [
+ "js-sys",
+ "ol-core",
+ "ol-proj",
+ "ol-web",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "ol-core"
 version = "0.0.0"
 
