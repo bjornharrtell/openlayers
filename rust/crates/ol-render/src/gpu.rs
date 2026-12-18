@@ -58,7 +58,7 @@ struct Overlay {
 impl Renderer {
     pub async fn new(canvas: web_sys::HtmlCanvasElement) -> Result<Self, String> {
         let (w, h) = (canvas.width().max(1), canvas.height().max(1));
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
             backends: wgpu::Backends::BROWSER_WEBGPU,
             ..Default::default()
         });
@@ -174,7 +174,7 @@ impl Renderer {
                 layout: Some(&pl),
                 vertex: wgpu::VertexState {
                     module: &shader,
-                    entry_point: "vs",
+                    entry_point: Some("vs"),
                     compilation_options: Default::default(),
                     buffers: &[wgpu::VertexBufferLayout {
                         array_stride: std::mem::size_of::<Vertex>() as u64,
@@ -184,7 +184,7 @@ impl Renderer {
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
-                    entry_point: fs,
+                    entry_point: Some(fs),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
@@ -347,14 +347,14 @@ impl Renderer {
         }
         if let Some(o) = &self.overlay {
             self.queue.write_texture(
-                wgpu::ImageCopyTexture {
+                wgpu::TexelCopyTextureInfo {
                     texture: &o.tex,
                     mip_level: 0,
                     origin: wgpu::Origin3d::ZERO,
                     aspect: wgpu::TextureAspect::All,
                 },
                 pm.data(), // premultiplied RGBA8
-                wgpu::ImageDataLayout {
+                wgpu::TexelCopyBufferLayout {
                     offset: 0,
                     bytes_per_row: Some(4 * w),
                     rows_per_image: Some(h),
@@ -398,12 +398,12 @@ impl Renderer {
             view_formats: &[],
         });
         self.queue.copy_external_image_to_texture(
-            &wgpu::ImageCopyExternalImage {
+            &wgpu::CopyExternalImageSourceInfo {
                 source: wgpu::ExternalImageSource::ImageBitmap(bitmap),
                 origin: wgpu::Origin2d::ZERO,
                 flip_y: false,
             },
-            wgpu::ImageCopyTextureTagged {
+            wgpu::CopyExternalImageDestInfo {
                 texture: &tex,
                 mip_level: 0,
                 origin: wgpu::Origin3d::ZERO,
@@ -509,7 +509,7 @@ impl Renderer {
             pass.set_pipeline(&self.tex_pipe);
             pass.set_bind_group(0, &self.uniform_bind, &[]);
             for (b, bind) in &tile_draws {
-                pass.set_bind_group(1, bind, &[]);
+                pass.set_bind_group(1, *bind, &[]);
                 pass.set_vertex_buffer(0, b.slice(..));
                 pass.draw(0..6, 0..1);
             }
