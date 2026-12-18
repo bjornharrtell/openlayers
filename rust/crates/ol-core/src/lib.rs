@@ -1,4 +1,7 @@
 //! Platform-independent core. No web dependencies.
+pub mod events;
+pub mod object;
+pub mod collection;
 pub mod extent;
 pub mod math;
 pub mod easing;
