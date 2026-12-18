@@ -10,6 +10,7 @@ pub mod easing;
 pub mod coordinate;
 pub mod color;
 pub mod tilegrid;
+pub mod tilequeue;
 pub mod view;
 
 pub type Coordinate = [f64; 2];
