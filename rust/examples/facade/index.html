@@ -14,7 +14,7 @@
   <div id="map"></div>
   <script type="module">
     // Built by: ./build.sh  (wasm-bindgen --target web -> ./pkg)
-    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay, DragPan, MouseWheelZoom, DragRotate, DoubleClickZoom} from './pkg/ol_wasm.js';
+    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay, DragPan, MouseWheelZoom, DragRotate, DoubleClickZoom, Style, Fill, Stroke, Circle, RegularShape, VectorSource, Feature, Point} from './pkg/ol_wasm.js';
 
     const diag = {
       build: 'diag-1',
@@ -32,12 +32,38 @@
     } else {
       await init();
       console.log('ol: wasm initialised');
+      // Per-feature style function: polygons by kind, lines dashed.
+      const hovered = new Set();
+      const areaStyle = (f, res) => {
+        const hot = hovered.has(f.getId());
+        if (f.get('kind') === 'route') {
+          return new Style({stroke: new Stroke({color: hot ? '#e0301e' : '#1a5fb4', width: hot ? 5 : 3, lineDash: [10, 6], lineCap: 'butt'})});
+        }
+        return new Style({
+          fill: new Fill({color: hot ? 'rgba(224,48,30,0.5)' : 'rgba(26,95,180,0.25)'}),
+          stroke: new Stroke({color: '#1a5fb4', width: 2}),
+        });
+      };
+      // Point layer: Circle for cities, RegularShape (triangle / star) otherwise.
+      const pointStyle = (f) => {
+        const hot = hovered.has(f.getId());
+        const fill = new Fill({color: hot ? '#ffd400' : '#e66100'});
+        const stroke = new Stroke({color: '#222', width: 1.5});
+        switch (f.get('kind')) {
+          case 'capital': return new Style({zIndex: 2, image: new RegularShape({points: 5, radius: 12, radius2: 5, fill, stroke})});
+          case 'peaks': return new Style({image: new RegularShape({points: 3, radius: 9, rotation: 0, fill, stroke})});
+          default: return new Style({image: new Circle({radius: hot ? 9 : 7, fill, stroke})});
+        }
+      };
+      const areaLayer = new VectorLayer({source: new VectorSource({url: './data.geojson'}), style: areaStyle});
+      const pointLayer = new VectorLayer({source: new VectorSource({url: './data2.geojson'}), style: pointStyle, zIndex: 5});
       // Keep a reference: a garbage-collected Map would free the Rust side.
       const map = window.map = new Map({
         target: 'map',
         layers: [
           new TileLayer({source: new XYZ({url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxZoom: 19, attributions: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'})}),
-          new VectorLayer({url: './data.geojson'}),
+          areaLayer,
+          pointLayer,
         ],
         view: new View({center: fromLonLat([10, 50]), zoom: 4}),
         // Omit `controls` for the defaults (Zoom, Rotate, Attribution); [] disables.
@@ -60,6 +86,35 @@
       document.body.appendChild(log);
       const say = (s) => { log.textContent = (s + '\n' + log.textContent).slice(0, 2000); };
       map.on('click', (e) => say('click ' + e.coordinate.map(Math.round) + ' px ' + e.pixel.map(Math.round)));
+      // Hit detection: click reports features per layer; hover highlights.
+      map.on('click', (e) => {
+        map.forEachFeatureAtPixel(e.pixel, (f, layer) => {
+          say('hit ' + f.getId() + ' (' + f.get('name') + ') layer z=' + layer.getZIndex());
+          return false; // keep going: report every feature
+        }, {hitTolerance: 3});
+        say('hasFeatureAtPixel ' + map.hasFeatureAtPixel(e.pixel));
+      });
+      map.on('pointermove', (e) => {
+        const hits = map.getFeaturesAtPixel(e.pixel, {hitTolerance: 2});
+        const ids = new Set(hits.map((f) => f.getId()));
+        const same = ids.size === hovered.size && [...ids].every((i) => hovered.has(i));
+        if (!same) {
+          hovered.clear();
+          ids.forEach((i) => hovered.add(i));
+          // Style functions are re-evaluated for changed features only.
+          for (const f of [...areaLayer.getSource().getFeatures(), ...pointLayer.getSource().getFeatures()]) {
+            const hot = hovered.has(f.getId());
+            if (f.get('hover') !== hot) f.set('hover', hot);
+          }
+        }
+      });
+      // Features can also be built in code (coordinates in EPSG:3857).
+      const drawn = new VectorSource({});
+      drawn.on('addfeature', (ev) => say('addfeature ' + ev.feature.getId()));
+      const marker = new Feature({geometry: new Point(fromLonLat([13.4, 52.5])), name: 'marker', kind: 'city'});
+      marker.setId('marker');
+      drawn.addFeature(marker);
+      map.addLayer(new VectorLayer({source: drawn, style: pointStyle, zIndex: 6}));
       map.on('movestart', () => say('movestart'));
       map.on('moveend', () => say('moveend ' + map.getView().getZoom().toFixed(2)));
       // Animate once on load: fly to Berlin, zoom 8, slight rotation.
@@ -80,7 +135,7 @@
       let extra = null;
       btn('add/remove 2nd vector', () => {
         if (extra) { map.removeLayer(extra); extra = null; }
-        else { extra = new VectorLayer({url: './data.geojson', opacity: 0.5}); map.addLayer(extra); }
+        else { extra = new VectorLayer({url: './data.geojson', opacity: 0.5}); map.addLayer(extra); } // url sugar, default style
         say('layers: ' + map.getLayers().getLength());
       });
       btn('fit Europe', () => map.getView().fit(

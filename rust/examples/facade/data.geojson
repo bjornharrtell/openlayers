@@ -1,4 +1,4 @@
 {"type":"FeatureCollection","features":[
-{"type":"Feature","properties":{},"geometry":{"type":"Polygon","coordinates":[[[5,45],[15,45],[15,55],[5,55],[5,45]]]}},
-{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-5,40],[10,48],[25,42]]}}
+{"type":"Feature","id":"poly","properties":{"name":"Box","kind":"area"},"geometry":{"type":"Polygon","coordinates":[[[5,45],[15,45],[15,55],[5,55],[5,45]]]}},
+{"type":"Feature","id":"line","properties":{"name":"Route","kind":"route"},"geometry":{"type":"LineString","coordinates":[[-5,40],[10,48],[25,42]]}}
 ]}

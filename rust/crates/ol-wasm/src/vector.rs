@@ -1,0 +1,807 @@
+//! Vector facade: Feature, geometry classes, VectorSource and the style
+//! classes. The state lives in `ol_web::vector` / `ol_web::style_spec`
+//! (native tested); this file only converts JS values.
+use super::{coord_arg, extent_arg, get};
+use js_sys::{Array, Function, Object, Reflect};
+use ol_geom::feature::Id;
+use ol_geom::{Feature as CoreFeature, Geometry};
+use ol_render::style::{
+    CircleStyle, FeatureStyle, Fill as RFill, ImageStyle, RegularShape as RRegularShape,
+    Stroke as RStroke,
+};
+use ol_web::geomjson::{coordinates, from_geojson, from_kind_coords, type_name};
+use ol_web::style_spec::{self, RegularShapeOpts, StrokeOpts};
+use ol_web::vector::{FeatureCell, SourceCell, StyleDef};
+use serde_json::Value;
+use std::any::Any;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::rc::{Rc, Weak};
+use wasm_bindgen::prelude::*;
+
+fn err(s: impl Into<String>) -> JsValue {
+    JsValue::from_str(&s.into())
+}
+
+// ---- JS <-> JSON ----
+
+pub(crate) fn js_to_json(v: &JsValue) -> Value {
+    if v.is_undefined() {
+        return Value::Null;
+    }
+    js_sys::JSON::stringify(v)
+        .ok()
+        .and_then(|s| s.as_string())
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or(Value::Null)
+}
+
+pub(crate) fn json_to_js(v: &Value) -> JsValue {
+    js_sys::JSON::parse(&v.to_string()).unwrap_or(JsValue::UNDEFINED)
+}
+
+// ---- typed registry: JS object `_id` -> shared Rust state ----
+
+thread_local! {
+    static REG: RefCell<HashMap<u32, Weak<dyn Any>>> = RefCell::new(HashMap::new());
+    #[allow(clippy::type_complexity)]
+    static FNS: RefCell<Vec<(u64, u32, String, Function)>> = const { RefCell::new(Vec::new()) };
+    static LAYER_STYLES: RefCell<HashMap<usize, JsValue>> = RefCell::new(HashMap::new());
+}
+
+/// Shared state of a JS wrapper. The `_id` is assigned lazily, so wrappers
+/// that are only handed to JS callbacks never enter the registry.
+pub(crate) struct Reg<T: 'static> {
+    rc: Rc<T>,
+    id: Cell<u32>,
+}
+
+impl<T: 'static> Reg<T> {
+    pub(crate) fn new(rc: Rc<T>) -> Self {
+        Self {
+            rc,
+            id: Cell::new(0),
+        }
+    }
+    pub(crate) fn id(&self) -> u32 {
+        if self.id.get() == 0 {
+            let id = super::next_id();
+            let rc: Rc<dyn Any> = self.rc.clone();
+            let w: Weak<dyn Any> = Rc::downgrade(&rc);
+            REG.with(|r| r.borrow_mut().insert(id, w));
+            self.id.set(id);
+        }
+        self.id.get()
+    }
+}
+
+impl<T: 'static> Drop for Reg<T> {
+    fn drop(&mut self) {
+        if self.id.get() != 0 {
+            REG.with(|r| r.borrow_mut().remove(&self.id.get()));
+        }
+    }
+}
+
+/// The shared state behind a JS wrapper object of type `T`.
+pub(crate) fn lookup<T: 'static>(o: &JsValue) -> Option<Rc<T>> {
+    if !o.is_object() {
+        return None;
+    }
+    let id = get(o, "_id").as_f64()? as u32;
+    let rc = REG.with(|r| r.borrow().get(&id).and_then(Weak::upgrade))?;
+    rc.downcast::<T>().ok()
+}
+
+// ---- geometry ----
+
+pub(crate) struct GeomHandle {
+    geom: RefCell<Geometry>,
+    owner: RefCell<Option<Weak<FeatureCell>>>,
+}
+
+impl GeomHandle {
+    fn rc(g: Geometry, owner: Option<Weak<FeatureCell>>) -> Rc<Self> {
+        Rc::new(Self {
+            geom: RefCell::new(g),
+            owner: RefCell::new(owner),
+        })
+    }
+    fn set_coordinates(&self, c: &JsValue) -> Result<(), JsValue> {
+        let kind = type_name(&self.geom.borrow());
+        let g = from_kind_coords(kind, &js_to_json(c)).map_err(err)?;
+        *self.geom.borrow_mut() = g.clone();
+        let owner = self.owner.borrow().as_ref().and_then(Weak::upgrade);
+        if let Some(f) = owner {
+            f.set_geometry(Some(g));
+        }
+        Ok(())
+    }
+}
+
+macro_rules! geometry_class {
+    ($rust:ident, $js:ident, $kind:literal) => {
+        #[wasm_bindgen(js_name = $js)]
+        pub struct $rust {
+            h: Reg<GeomHandle>,
+        }
+
+        #[wasm_bindgen(js_class = $js)]
+        impl $rust {
+            /// Coordinates in the map projection (EPSG:3857 by default).
+            #[wasm_bindgen(constructor)]
+            pub fn new(coordinates: &JsValue) -> Result<$rust, JsValue> {
+                let g = from_kind_coords($kind, &js_to_json(coordinates)).map_err(err)?;
+                Ok($rust {
+                    h: Reg::new(GeomHandle::rc(g, None)),
+                })
+            }
+            #[wasm_bindgen(getter, js_name = _id)]
+            pub fn id(&self) -> u32 {
+                self.h.id()
+            }
+            #[wasm_bindgen(js_name = getType)]
+            pub fn get_type(&self) -> String {
+                $kind.to_string()
+            }
+            #[wasm_bindgen(js_name = getCoordinates)]
+            pub fn get_coordinates(&self) -> JsValue {
+                json_to_js(&coordinates(&self.h.rc.geom.borrow()))
+            }
+            /// Replaces the coordinates; a geometry obtained from a feature
+            /// updates that feature (index and redraw).
+            #[wasm_bindgen(js_name = setCoordinates)]
+            pub fn set_coordinates(&self, c: &JsValue) -> Result<(), JsValue> {
+                self.h.rc.set_coordinates(c)
+            }
+            #[wasm_bindgen(js_name = getExtent)]
+            pub fn get_extent(&self) -> Vec<f64> {
+                self.h.rc.geom.borrow().extent().to_vec()
+            }
+        }
+    };
+}
+
+geometry_class!(PointGeom, Point, "Point");
+geometry_class!(LineStringGeom, LineString, "LineString");
+geometry_class!(PolygonGeom, Polygon, "Polygon");
+geometry_class!(MultiPointGeom, MultiPoint, "MultiPoint");
+geometry_class!(MultiLineStringGeom, MultiLineString, "MultiLineString");
+geometry_class!(MultiPolygonGeom, MultiPolygon, "MultiPolygon");
+
+fn wrap_geometry(g: Geometry, owner: Option<Weak<FeatureCell>>) -> JsValue {
+    let kind = type_name(&g);
+    let h = Reg::new(GeomHandle::rc(g, owner));
+    match kind {
+        "Point" => PointGeom { h }.into(),
+        "LineString" => LineStringGeom { h }.into(),
+        "Polygon" => PolygonGeom { h }.into(),
+        "MultiPoint" => MultiPointGeom { h }.into(),
+        "MultiLineString" => MultiLineStringGeom { h }.into(),
+        "MultiPolygon" => MultiPolygonGeom { h }.into(),
+        // GeometryCollection: not exposed as a class.
+        _ => JsValue::UNDEFINED,
+    }
+}
+
+/// A geometry class instance or a GeoJSON-like `{type, coordinates}`.
+fn geometry_arg(v: &JsValue) -> Result<Option<Geometry>, JsValue> {
+    if v.is_null() || v.is_undefined() {
+        return Ok(None);
+    }
+    if let Some(h) = lookup::<GeomHandle>(v) {
+        return Ok(Some(h.geom.borrow().clone()));
+    }
+    if get(v, "type").as_string().is_some() {
+        return from_geojson(&js_to_json(v)).map(Some).map_err(err);
+    }
+    Err(err("geometry must be a geometry object or GeoJSON-like"))
+}
+
+// ---- Feature ----
+
+fn id_to_js(id: Option<Id>) -> JsValue {
+    match id {
+        Some(Id::String(s)) => JsValue::from_str(&s),
+        Some(Id::Number(n)) => JsValue::from_f64(n),
+        None => JsValue::UNDEFINED,
+    }
+}
+
+fn id_arg(v: &JsValue) -> Option<Id> {
+    v.as_string()
+        .map(Id::String)
+        .or_else(|| v.as_f64().map(Id::Number))
+}
+
+#[wasm_bindgen(js_name = Feature)]
+pub struct Feature {
+    c: Reg<FeatureCell>,
+}
+
+impl Feature {
+    pub(crate) fn from_cell(c: Rc<FeatureCell>) -> Feature {
+        Feature { c: Reg::new(c) }
+    }
+}
+
+#[wasm_bindgen(js_class = Feature)]
+impl Feature {
+    /// `new Feature({geometry, ...properties})` or `new Feature(geometry)`.
+    /// The geometry is a geometry class instance or GeoJSON-like object in
+    /// map coordinates.
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Result<Feature, JsValue> {
+        let mut f = CoreFeature::new();
+        if lookup::<GeomHandle>(options).is_some() {
+            f.geometry = geometry_arg(options)?;
+        } else if options.is_object() {
+            for k in Object::keys(options.unchecked_ref::<Object>()).iter() {
+                let key = k.as_string().unwrap_or_default();
+                let v = get(options, &key);
+                if key == "geometry" {
+                    f.geometry = geometry_arg(&v)?;
+                } else {
+                    f.set(&key, js_to_json(&v));
+                }
+            }
+        }
+        Ok(Feature::from_cell(FeatureCell::new(f)))
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.c.id()
+    }
+    #[wasm_bindgen(js_name = getId)]
+    pub fn get_id(&self) -> JsValue {
+        id_to_js(self.c.rc.id())
+    }
+    #[wasm_bindgen(js_name = setId)]
+    pub fn set_id(&self, id: &JsValue) {
+        self.c.rc.set_id(id_arg(id));
+    }
+    pub fn get(&self, key: &str) -> JsValue {
+        if key == "geometry" {
+            return self.get_geometry();
+        }
+        self.c
+            .rc
+            .get(key)
+            .map_or(JsValue::UNDEFINED, |v| json_to_js(&v))
+    }
+    pub fn set(&self, key: &str, value: &JsValue) -> Result<(), JsValue> {
+        if key == "geometry" {
+            return self.set_geometry(value);
+        }
+        self.c.rc.set(key, js_to_json(value));
+        Ok(())
+    }
+    pub fn unset(&self, key: &str) {
+        self.c.rc.unset(key);
+    }
+    #[wasm_bindgen(js_name = getProperties)]
+    pub fn get_properties(&self) -> JsValue {
+        json_to_js(&Value::Object(self.c.rc.properties()))
+    }
+    #[wasm_bindgen(js_name = setProperties)]
+    pub fn set_properties(&self, props: &JsValue) {
+        if let Value::Object(m) = js_to_json(props) {
+            for (k, v) in m {
+                self.c.rc.set(&k, v);
+            }
+        }
+    }
+    /// A geometry object linked to this feature: editing it with
+    /// `setCoordinates` updates the feature. (A new wrapper each call.)
+    #[wasm_bindgen(js_name = getGeometry)]
+    pub fn get_geometry(&self) -> JsValue {
+        match self.c.rc.geometry() {
+            Some(g) => wrap_geometry(g, Some(Rc::downgrade(&self.c.rc))),
+            None => JsValue::UNDEFINED,
+        }
+    }
+    #[wasm_bindgen(js_name = setGeometry)]
+    pub fn set_geometry(&self, g: &JsValue) -> Result<(), JsValue> {
+        self.c.rc.set_geometry(geometry_arg(g)?);
+        Ok(())
+    }
+    /// A Style, an array of Styles, a function (feature, resolution) ->
+    /// Style | Style[] | null, or null (feature is hidden). Overrides the
+    /// layer style for this feature.
+    #[wasm_bindgen(js_name = setStyle)]
+    pub fn set_style(&self, style: &JsValue) -> Result<(), JsValue> {
+        let def = if style.is_undefined() {
+            None
+        } else {
+            Some(style_def_arg(style)?)
+        };
+        self.c.rc.set_own_style(def);
+        Ok(())
+    }
+}
+
+pub(crate) fn feature_cell_arg(v: &JsValue) -> Result<Rc<FeatureCell>, JsValue> {
+    lookup::<FeatureCell>(v).ok_or_else(|| err("not a Feature"))
+}
+
+// ---- styles ----
+
+fn color_arg(v: &JsValue) -> Result<Option<String>, JsValue> {
+    if v.is_undefined() || v.is_null() {
+        return Ok(None);
+    }
+    if let Some(s) = v.as_string() {
+        return Ok(Some(s));
+    }
+    if Array::is_array(v) {
+        let a = Array::from(v);
+        let n = |i| a.get(i).as_f64();
+        if let (Some(r), Some(g), Some(b)) = (n(0), n(1), n(2)) {
+            return Ok(Some(format!("rgba({r},{g},{b},{})", n(3).unwrap_or(1.0))));
+        }
+    }
+    Err(err("color must be a CSS string or [r, g, b, a]"))
+}
+
+fn num(o: &JsValue, k: &str) -> Option<f64> {
+    get(o, k).as_f64()
+}
+
+fn fill_arg(v: &JsValue) -> Result<Option<RFill>, JsValue> {
+    if v.is_undefined() || v.is_null() {
+        return Ok(None);
+    }
+    if let Some(f) = lookup::<RFill>(v) {
+        return Ok(Some((*f).clone()));
+    }
+    Err(err("fill must be a Fill"))
+}
+
+fn stroke_arg(v: &JsValue) -> Result<Option<RStroke>, JsValue> {
+    if v.is_undefined() || v.is_null() {
+        return Ok(None);
+    }
+    if let Some(s) = lookup::<RStroke>(v) {
+        return Ok(Some((*s).clone()));
+    }
+    Err(err("stroke must be a Stroke"))
+}
+
+#[wasm_bindgen(js_name = Fill)]
+pub struct JsFill {
+    r: Reg<RFill>,
+}
+
+#[wasm_bindgen(js_class = Fill)]
+impl JsFill {
+    /// `new Fill({color})`; color is a CSS string or `[r, g, b, a]`.
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Result<JsFill, JsValue> {
+        let c = color_arg(&get(options, "color"))?;
+        let f = style_spec::fill(c.as_deref()).map_err(err)?;
+        Ok(JsFill {
+            r: Reg::new(Rc::new(f)),
+        })
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.r.id()
+    }
+}
+
+#[wasm_bindgen(js_name = Stroke)]
+pub struct JsStroke {
+    r: Reg<RStroke>,
+}
+
+#[wasm_bindgen(js_class = Stroke)]
+impl JsStroke {
+    /// `new Stroke({color, width, lineCap, lineJoin, lineDash,
+    /// lineDashOffset, miterLimit})`.
+    #[wasm_bindgen(constructor)]
+    pub fn new(o: &JsValue) -> Result<JsStroke, JsValue> {
+        let dash = get(o, "lineDash");
+        let opts = StrokeOpts {
+            color: color_arg(&get(o, "color"))?,
+            width: num(o, "width"),
+            line_cap: get(o, "lineCap").as_string(),
+            line_join: get(o, "lineJoin").as_string(),
+            line_dash: Array::is_array(&dash).then(|| {
+                Array::from(&dash)
+                    .iter()
+                    .filter_map(|x| x.as_f64())
+                    .collect()
+            }),
+            line_dash_offset: num(o, "lineDashOffset"),
+            miter_limit: num(o, "miterLimit"),
+        };
+        Ok(JsStroke {
+            r: Reg::new(Rc::new(style_spec::stroke(&opts).map_err(err)?)),
+        })
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.r.id()
+    }
+}
+
+#[wasm_bindgen(js_name = Circle)]
+pub struct JsCircle {
+    r: Reg<CircleStyle>,
+}
+
+#[wasm_bindgen(js_class = Circle)]
+impl JsCircle {
+    /// `new Circle({radius, fill, stroke})` (radius in pixels).
+    #[wasm_bindgen(constructor)]
+    pub fn new(o: &JsValue) -> Result<JsCircle, JsValue> {
+        let c = style_spec::circle(
+            num(o, "radius"),
+            fill_arg(&get(o, "fill"))?,
+            stroke_arg(&get(o, "stroke"))?,
+        )
+        .map_err(err)?;
+        Ok(JsCircle {
+            r: Reg::new(Rc::new(c)),
+        })
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.r.id()
+    }
+}
+
+#[wasm_bindgen(js_name = RegularShape)]
+pub struct JsRegularShape {
+    r: Reg<RRegularShape>,
+}
+
+#[wasm_bindgen(js_class = RegularShape)]
+impl JsRegularShape {
+    /// `new RegularShape({points, radius, radius2, angle, rotation, fill,
+    /// stroke})`; `radius2` makes a star.
+    #[wasm_bindgen(constructor)]
+    pub fn new(o: &JsValue) -> Result<JsRegularShape, JsValue> {
+        let opts = RegularShapeOpts {
+            points: num(o, "points"),
+            radius: num(o, "radius"),
+            radius2: num(o, "radius2"),
+            angle: num(o, "angle"),
+            rotation: num(o, "rotation"),
+            fill: fill_arg(&get(o, "fill"))?,
+            stroke: stroke_arg(&get(o, "stroke"))?,
+        };
+        Ok(JsRegularShape {
+            r: Reg::new(Rc::new(style_spec::regular_shape(&opts).map_err(err)?)),
+        })
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.r.id()
+    }
+}
+
+fn image_arg(v: &JsValue) -> Result<Option<ImageStyle>, JsValue> {
+    if v.is_undefined() || v.is_null() {
+        return Ok(None);
+    }
+    if let Some(c) = lookup::<CircleStyle>(v) {
+        return Ok(Some(ImageStyle::Circle((*c).clone())));
+    }
+    if let Some(r) = lookup::<RRegularShape>(v) {
+        return Ok(Some(ImageStyle::RegularShape((*r).clone())));
+    }
+    Err(err("image must be a Circle or RegularShape"))
+}
+
+#[wasm_bindgen(js_name = Style)]
+pub struct JsStyle {
+    r: Reg<FeatureStyle>,
+}
+
+#[wasm_bindgen(js_class = Style)]
+impl JsStyle {
+    /// `new Style({fill, stroke, image, zIndex})`.
+    #[wasm_bindgen(constructor)]
+    pub fn new(o: &JsValue) -> Result<JsStyle, JsValue> {
+        let s = FeatureStyle {
+            fill: fill_arg(&get(o, "fill"))?,
+            stroke: stroke_arg(&get(o, "stroke"))?,
+            image: image_arg(&get(o, "image"))?,
+            z_index: num(o, "zIndex").map(|z| z as i32),
+            geometry: None,
+        };
+        Ok(JsStyle {
+            r: Reg::new(Rc::new(s)),
+        })
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.r.id()
+    }
+    #[wasm_bindgen(js_name = getZIndex)]
+    pub fn get_z_index(&self) -> Option<i32> {
+        self.r.rc.z_index
+    }
+}
+
+/// A Style, an array of Styles.
+fn styles_arg(v: &JsValue) -> Result<Vec<FeatureStyle>, JsValue> {
+    if Array::is_array(v) {
+        return Array::from(v).iter().map(|s| one_style(&s)).collect();
+    }
+    Ok(vec![one_style(v)?])
+}
+
+fn one_style(v: &JsValue) -> Result<FeatureStyle, JsValue> {
+    lookup::<FeatureStyle>(v)
+        .map(|s| (*s).clone())
+        .ok_or_else(|| err("expected a Style"))
+}
+
+/// Style, Style[], function or null (not drawn).
+pub(crate) fn style_def_arg(v: &JsValue) -> Result<StyleDef, JsValue> {
+    if v.is_null() {
+        return Ok(StyleDef::Static(Vec::new()));
+    }
+    if let Some(f) = v.dyn_ref::<Function>() {
+        let f = f.clone();
+        return Ok(StyleDef::Func(Rc::new(move |cell, res| {
+            let feature = Feature::from_cell(cell.clone());
+            let out = match f.call2(&JsValue::NULL, &feature.into(), &JsValue::from_f64(res)) {
+                Ok(v) => v,
+                Err(e) => {
+                    web_sys::console::error_1(&e);
+                    return None;
+                }
+            };
+            if out.is_null() || out.is_undefined() {
+                return None;
+            }
+            match styles_arg(&out) {
+                Ok(s) => Some(s),
+                Err(e) => {
+                    web_sys::console::error_1(&e);
+                    None
+                }
+            }
+        })));
+    }
+    styles_arg(v).map(StyleDef::Static)
+}
+
+pub(crate) fn remember_layer_style(layer: usize, v: &JsValue) {
+    LAYER_STYLES.with(|m| m.borrow_mut().insert(layer, v.clone()));
+}
+
+pub(crate) fn remembered_layer_style(layer: usize) -> JsValue {
+    LAYER_STYLES.with(|m| {
+        m.borrow()
+            .get(&layer)
+            .cloned()
+            .unwrap_or(JsValue::UNDEFINED)
+    })
+}
+
+// ---- VectorSource ----
+
+#[wasm_bindgen(js_name = VectorSource)]
+pub struct VectorSource {
+    s: Reg<SourceCell>,
+}
+
+pub(crate) fn source_arg(v: &JsValue) -> Option<Rc<SourceCell>> {
+    lookup::<SourceCell>(v)
+}
+
+impl VectorSource {
+    pub(crate) fn from_cell(c: Rc<SourceCell>) -> VectorSource {
+        VectorSource { s: Reg::new(c) }
+    }
+
+    fn add_listener(&self, typ: &str, f: &Function, once: bool) -> Result<JsValue, JsValue> {
+        if ![
+            "addfeature",
+            "removefeature",
+            "changefeature",
+            "clear",
+            "change",
+        ]
+        .contains(&typ)
+        {
+            return Err(err(format!("unsupported event type: {typ}")));
+        }
+        let key = Rc::new(Cell::new(0u32));
+        let (weak, f2, kc) = (Rc::downgrade(&self.s.rc), f.clone(), key.clone());
+        let listener = Rc::new(move |t: &str, cell: Option<Rc<FeatureCell>>| {
+            if once {
+                if let Some(s) = weak.upgrade() {
+                    s.un(kc.get());
+                    forget_fn(s.id(), kc.get());
+                }
+            }
+            let ev = Object::new();
+            let _ = Reflect::set(&ev, &"type".into(), &JsValue::from_str(t));
+            if let Some(c) = cell {
+                let _ = Reflect::set(&ev, &"feature".into(), &Feature::from_cell(c).into());
+            }
+            if let Err(e) = f2.call1(&JsValue::NULL, &ev) {
+                web_sys::console::error_1(&e);
+            }
+        });
+        let k = self.s.rc.on(typ, listener);
+        key.set(k);
+        FNS.with(|l| {
+            l.borrow_mut()
+                .push((self.s.rc.id(), k, typ.to_string(), f.clone()))
+        });
+        let o = Object::new();
+        let set = |k: &str, v: &JsValue| {
+            let _ = Reflect::set(&o, &JsValue::from_str(k), v);
+        };
+        set("type", &JsValue::from_str(typ));
+        set("listener", f);
+        set("key", &JsValue::from_f64(k as f64));
+        Ok(o.into())
+    }
+}
+
+fn forget_fn(src: u64, key: u32) {
+    FNS.with(|l| l.borrow_mut().retain(|e| !(e.0 == src && e.1 == key)));
+}
+
+fn cells_to_js(cells: Vec<Rc<FeatureCell>>) -> Array {
+    cells
+        .into_iter()
+        .map(|c| JsValue::from(Feature::from_cell(c)))
+        .collect()
+}
+
+#[wasm_bindgen(js_class = VectorSource)]
+impl VectorSource {
+    /// `new VectorSource({features, url, format})`. `url` loads GeoJSON;
+    /// coordinates are read as EPSG:4326 and converted to EPSG:3857 unless
+    /// `format: {dataProjection, featureProjection}` (or those keys on the
+    /// options) say otherwise. Features given in `features` are used as
+    /// they are (map projection).
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Result<VectorSource, JsValue> {
+        let s = SourceCell::new();
+        let format = get(options, "format");
+        let proj = |k: &str| {
+            get(&format, k)
+                .as_string()
+                .or_else(|| get(options, k).as_string())
+        };
+        let (d, f) = s.projections();
+        s.set_projections(
+            &proj("dataProjection").unwrap_or(d),
+            &proj("featureProjection").unwrap_or(f),
+        );
+        if let Some(u) = get(options, "url").as_string() {
+            s.set_url(&u);
+        }
+        let fs = get(options, "features");
+        if Array::is_array(&fs) {
+            let cells = Array::from(&fs)
+                .iter()
+                .map(|f| feature_cell_arg(&f))
+                .collect::<Result<Vec<_>, _>>()?;
+            s.add_features(&cells);
+        }
+        Ok(VectorSource::from_cell(s))
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.s.id()
+    }
+    #[wasm_bindgen(js_name = getUrl)]
+    pub fn get_url(&self) -> String {
+        self.s.rc.url()
+    }
+    /// Changes the url; an attached map reloads the data.
+    #[wasm_bindgen(js_name = setUrl)]
+    pub fn set_url(&self, u: &str) {
+        self.s.rc.set_url(u);
+    }
+    #[wasm_bindgen(js_name = addFeature)]
+    pub fn add_feature(&self, f: &JsValue) -> Result<(), JsValue> {
+        self.s.rc.add_feature(&feature_cell_arg(f)?);
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = addFeatures)]
+    pub fn add_features(&self, fs: &JsValue) -> Result<(), JsValue> {
+        let cells = Array::from(fs)
+            .iter()
+            .map(|f| feature_cell_arg(&f))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.s.rc.add_features(&cells);
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = removeFeature)]
+    pub fn remove_feature(&self, f: &JsValue) -> Result<(), JsValue> {
+        self.s.rc.remove_feature(&feature_cell_arg(f)?);
+        Ok(())
+    }
+    pub fn clear(&self) {
+        self.s.rc.clear();
+    }
+    #[wasm_bindgen(js_name = getFeatures)]
+    pub fn get_features(&self) -> Array {
+        cells_to_js(self.s.rc.features())
+    }
+    #[wasm_bindgen(js_name = getFeatureById)]
+    pub fn get_feature_by_id(&self, id: &JsValue) -> JsValue {
+        id_arg(id)
+            .and_then(|i| self.s.rc.feature_by_id(&i))
+            .map_or(JsValue::UNDEFINED, |c| Feature::from_cell(c).into())
+    }
+    #[wasm_bindgen(js_name = getFeaturesInExtent)]
+    pub fn get_features_in_extent(&self, extent: &JsValue) -> Result<Array, JsValue> {
+        let e = extent_arg(extent).ok_or_else(|| err("extent must be [minX, minY, maxX, maxY]"))?;
+        Ok(cells_to_js(self.s.rc.features_in_extent(e)))
+    }
+    /// The closest feature to `coordinate`; `filter(feature)` may reject
+    /// features.
+    #[wasm_bindgen(js_name = getClosestFeatureToCoordinate)]
+    pub fn get_closest_feature_to_coordinate(
+        &self,
+        coordinate: &JsValue,
+        filter: &JsValue,
+    ) -> JsValue {
+        let Some(c) = coord_arg(coordinate) else {
+            return JsValue::UNDEFINED;
+        };
+        let found = match filter.dyn_ref::<Function>() {
+            Some(f) => self.s.rc.closest_feature_filtered(c, &|cell| {
+                let feature = Feature::from_cell(cell.clone());
+                match f.call1(&JsValue::NULL, &feature.into()) {
+                    Ok(v) => v.is_truthy(),
+                    Err(e) => {
+                        web_sys::console::error_1(&e);
+                        false
+                    }
+                }
+            }),
+            None => self.s.rc.closest_feature(c),
+        };
+        found.map_or(JsValue::UNDEFINED, |c| Feature::from_cell(c).into())
+    }
+    /// Extent of the features, or `[Infinity, Infinity, -Infinity,
+    /// -Infinity]` when empty.
+    #[wasm_bindgen(js_name = getExtent)]
+    pub fn get_extent(&self) -> Vec<f64> {
+        self.s.rc.extent().to_vec()
+    }
+    /// Events: addfeature, removefeature, changefeature, clear, change. The
+    /// listener gets `{type, feature}` (feature only for the first three).
+    /// Returns a key `{type, listener, key}`.
+    pub fn on(&self, typ: &str, f: &Function) -> Result<JsValue, JsValue> {
+        self.add_listener(typ, f, false)
+    }
+    pub fn once(&self, typ: &str, f: &Function) -> Result<JsValue, JsValue> {
+        self.add_listener(typ, f, true)
+    }
+    /// `un(key)` or `un(type, listener)`.
+    pub fn un(&self, typ: &JsValue, f: &JsValue) {
+        if let Some(k) = get(typ, "key").as_f64() {
+            self.s.rc.un(k as u32);
+            forget_fn(self.s.rc.id(), k as u32);
+            return;
+        }
+        let Some(name) = typ.as_string() else {
+            return;
+        };
+        let id = self.s.rc.id();
+        let key = FNS.with(|l| {
+            l.borrow()
+                .iter()
+                .find(|e| e.0 == id && e.2 == name && **e.3 == *f)
+                .map(|e| e.1)
+        });
+        if let Some(k) = key {
+            self.s.rc.un(k);
+            forget_fn(id, k);
+        }
+    }
+}

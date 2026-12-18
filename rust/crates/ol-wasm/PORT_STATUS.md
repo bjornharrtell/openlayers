@@ -9,8 +9,9 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
 
 - `fromLonLat([lon, lat])`
 - `XYZ({url, maxZoom})`
-- `TileLayer({source, visible, opacity, zIndex})`, `VectorLayer({url, visible,
-  opacity, zIndex})` (GeoJSON by URL): `setVisible/getVisible`,
+- `TileLayer({source, visible, opacity, zIndex})`, `VectorLayer({source, style,
+  url, visible, opacity, zIndex})`: see "Vector layers" below (`VectorLayer({url})`
+  still works as sugar). Common: `setVisible/getVisible`,
   `setOpacity/getOpacity`, `getZIndex/setZIndex`, `getUrl/setUrl`;
   `TileLayer.getSource()` (snapshot XYZ) / `setSource({url})`. Layers may be
   in `layers` or added later; state is shared with the map.
@@ -43,15 +44,13 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
   is known `getPixelFromCoordinate`, `getCoordinateFromPixel`,
   `getExtent` return undefined; `View.fit` is queued (latest wins) and
   applied when the size is known.
-- Layer drawing: all vector layers are drawn (merged, in zIndex order, ties
-  in list order). ol-render has one tile cache keyed by tile coordinate
-  only and a single vector set/style, so: only ONE tile layer is drawn (the
+- Layer drawing: each vector layer is its own renderer slot (own opacity,
+  zIndex order, ties in list order; see "Vector layers"). ol-render has one tile cache keyed by tile coordinate
+  only, so: only ONE tile layer is drawn (the
   topmost visible XYZ layer at first render; it is latched once its first
   tile loads, so later `setUrl`/`setSource`, adding a higher tile layer or
   swapping visibility does not change the source; hiding/removing it just
-  hides tiles); all vector layers share one style whose opacity is that of
-  the topmost visible vector layer. zIndex orders vector layers among
-  themselves and picks the tile layer; tiles are always below vectors.
+  hides tiles). Tiles are always below vectors.
   Multi-tile needs ol-render changes (source-keyed tiles, per-layer draws).
 - `getLayers()` elements and `removeLayer` results are new JS wrappers
   sharing the layer state (no `===` identity); `remove(layer)` matches by
@@ -83,7 +82,7 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
   when the Rust handle drops. Using the map after dispose is a no-op.
 - Controls and overlays: see `ol-controls/PORT_STATUS.md` (`addControl`,
   `addOverlay`, default Zoom/Rotate/Attribution, `XYZ({attributions})`).
-- Not implemented: layer events, `getSource` on VectorLayer, other
+- Not implemented: layer events, other
   interaction classes (Draw, Select, ...; see ol-core INTERACTIONS_STATUS.md).
 - Interactions (phase 5): the map's input runs through ol-core's
   `Interactions` (`default_interactions()` unless `interactions: [...]` is
@@ -113,6 +112,85 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
   this (no browser); only the pure translation (modifiers, button,
   deltaMode, coordinates, time) and the interaction set are native tested.
 - An unattached `View` cannot animate until a map uses it.
+
+## Vector layers, features, styles, hit detection (phase 4, step 4)
+
+State lives in `ol-web/src/vector.rs` (`SourceCell`, `FeatureCell`,
+`LayerRender`), `style_spec.rs`, `geomjson.rs` (all native tested); the
+JS classes are in `ol-wasm/src/vector.rs`.
+
+- `Feature({geometry, ...props})` or `Feature(geometry)`: `getId/setId`,
+  `get/set/unset`, `getProperties/setProperties`, `getGeometry/setGeometry`,
+  `setStyle` (Style, Style[], function or null; overrides the layer style).
+  `get('geometry')`/`set('geometry', g)` work. Geometry is a class
+  instance or a GeoJSON-like `{type, coordinates}` in map coordinates
+  (EPSG:3857). Properties are JSON values (functions, DOM objects are not
+  kept; `undefined` becomes null).
+- `Point, LineString, Polygon, MultiPoint, MultiLineString, MultiPolygon`
+  (`new Point(coords)`): `getType`, `getCoordinates`, `setCoordinates`,
+  `getExtent`. `feature.getGeometry()` returns a new wrapper linked to the
+  feature: `setCoordinates` on it updates the feature (re-index + redraw).
+  Mutating the array returned by `getCoordinates` does nothing.
+  GeometryCollection is not exposed (`getGeometry` returns undefined).
+- `VectorSource({features, url, format})`: `addFeature(s)`, `removeFeature`,
+  `clear`, `getFeatures`, `getFeatureById`, `getFeaturesInExtent`,
+  `getClosestFeatureToCoordinate(coord, filter)`, `getExtent`, `getUrl`,
+  `setUrl`, `on/once/un` for `addfeature`, `removefeature`, `changefeature`,
+  `clear`, `change` (listener gets `{type, feature}`; events are delivered
+  after the operation, not during it). `url` loads GeoJSON with
+  `fetch` (in ol-web) when a map renders a layer using the source; data
+  projection EPSG:4326 to EPSG:3857 via ol-proj unless
+  `format: {dataProjection, featureProjection}` (or those keys directly)
+  say otherwise. Features are shared with the source by cell, so
+  `feature.set/setGeometry` goes through `update_feature` (re-index, source
+  revision, `changefeature`) and the layer restyles that feature. Wrappers
+  returned by queries are new JS objects for the same feature (no `===`).
+  An added `Feature` object is the live feature; removing/clearing detaches
+  it with its data. A reload (`setUrl`) detaches the old features.
+  Adding a feature whose id exists is silently rejected (as in the source).
+- `Style({fill, stroke, image, zIndex})`, `Fill({color})`,
+  `Stroke({color, width, lineCap, lineJoin, lineDash, lineDashOffset,
+  miterLimit})`, `Circle({radius, fill, stroke})`, `RegularShape({points,
+  radius, radius2, angle, rotation, fill, stroke})`. Colors: CSS string or
+  `[r,g,b,a]`. Sizes are in css px (not multiplied by devicePixelRatio
+  here). Not implemented: Text, Icon, `geometry` option, `renderer`.
+- `VectorLayer({source, style, opacity, visible, zIndex})`; `style` is a
+  Style, an array, or a function `(feature, resolution) -> Style | Style[] |
+  null` (null = not drawn); default = OpenLayers default style.
+  `setStyle/getStyle` (returns what was set), `getSource/setSource`.
+  `VectorLayer({url})` builds a source with that url (and `setUrl` sets it).
+- Rendering: `Renderer::set_vector_layers` with one slot per visible vector
+  layer in z order. Features are converted from the source directly
+  (already EPSG:3857) to `RenderFeature`s and cached per feature by
+  source revision. Style functions run again only for features whose
+  revision changed, when the layer style changes, or when the resolution
+  changed (never on a plain pan frame). A style function that reads other
+  state (e.g. a hover set) is not re-run by itself: touch the feature
+  (`feature.set(...)`) or call `layer.setStyle` to refresh. Whole-layer
+  re-push recreates the renderer slots (all layer textures).
+- Hit detection: `map.forEachFeatureAtPixel(pixel, cb(feature, layer),
+  {layerFilter, hitTolerance})` (stops at a truthy return and returns it),
+  `getFeaturesAtPixel`, `hasFeatureAtPixel`. Layers topmost first, within
+  a layer by reverse style z-order (feature z, style z, source order). Uses
+  the source R-tree, then `ol_geom` distance queries in map units with
+  `(symbol radius | half stroke width + hitTolerance) * resolution`. Points
+  need an `image`; lines need a stroke; polygons hit inside when filled,
+  and on the outline when stroked (or only the outline when not filled).
+  This is geometric, not pixel-exact (no alpha test, no rotation of the
+  map is needed since the pixel is unprojected first); a polygon whose
+  style has fill hits its whole interior even with a transparent fill.
+  Click events: unchanged (`{type, coordinate, pixel}`); call the hit
+  methods with `e.pixel`. Style functions may be evaluated by a hit test
+  if the layer is stale.
+- Small additive changes in other crates: ol-source
+  `get_closest_feature_with_uid`, `get_uids`, `feature_revision`;
+  ol-render `shapes::flatten_with/flatten_map` (Rect/Triangle/Line now
+  flattened too) and re-exports of `LineCap/LineJoin`.
+- Unverified at runtime (no browser): everything JS-facing in this
+  section, the GeoJSON fetch + load path, the per-layer compositing of
+  several slots, hover behaviour in the example, and JS style function
+  re-entrancy (a style function that mutates features or the source
+  during evaluation).
 
 ## Verification
 

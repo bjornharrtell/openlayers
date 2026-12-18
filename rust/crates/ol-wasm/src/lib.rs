@@ -8,6 +8,7 @@
 #![cfg(target_arch = "wasm32")]
 mod controls;
 mod interactions;
+mod vector;
 use interactions::{initial_interactions, InteractionCollection};
 use js_sys::{Array, Function, Object, Reflect};
 use ol_controls::MapHost;
@@ -16,10 +17,12 @@ use ol_web::logic::{
     FitRequest, InteractionSet, LayerCell, LayerKind, LayerProps, LayerSet, ListenerSet,
     MapEventType, ViewCell,
 };
+use ol_web::vector::SourceCell;
 use ol_web::{EventSink, MapEvent, MapHandle};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
+pub use vector::*;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
@@ -236,30 +239,51 @@ impl Drop for TileLayer {
     }
 }
 
-/// Phase 0 simplification: `new VectorLayer({url})` loads GeoJSON from a URL.
+/// A vector layer: `new VectorLayer({source, style, opacity, visible,
+/// zIndex})`, or the sugar `new VectorLayer({url})` which builds a
+/// `VectorSource` with that url (GeoJSON, EPSG:4326 data).
 #[wasm_bindgen(js_name = VectorLayer)]
 pub struct VectorLayer {
     cell: Rc<LayerCell>,
     id: u32,
 }
 
+fn layer_key(c: &Rc<LayerCell>) -> usize {
+    Rc::as_ptr(c) as usize
+}
+
 #[wasm_bindgen(js_class = VectorLayer)]
 impl VectorLayer {
     #[wasm_bindgen(constructor)]
-    pub fn new(options: &JsValue) -> VectorLayer {
+    pub fn new(options: &JsValue) -> Result<VectorLayer, JsValue> {
         let cell = Rc::new(LayerCell::new(
             LayerKind::GeoJson,
             layer_props(options),
-            get(options, "url").as_string().unwrap_or_default(),
+            String::new(),
             0,
         ));
+        let src = get(options, "source");
+        if !src.is_undefined() && !src.is_null() {
+            let s = source_arg(&src)
+                .ok_or_else(|| JsValue::from_str("source must be a VectorSource"))?;
+            cell.set_source(Some(s));
+        } else if let Some(u) = get(options, "url").as_string() {
+            let s = SourceCell::new();
+            s.set_url(&u);
+            cell.set_source(Some(s));
+        }
+        let style = get(options, "style");
+        if !style.is_undefined() {
+            cell.set_style(style_def_arg(&style)?);
+            remember_layer_style(layer_key(&cell), &style);
+        }
         if let Some(z) = get(options, "zIndex").as_f64() {
             cell.set_z_index(z as i32);
         }
-        VectorLayer {
+        Ok(VectorLayer {
             id: register_layer(&cell),
             cell,
-        }
+        })
     }
     #[wasm_bindgen(getter)]
     pub fn kind(&self) -> String {
@@ -267,16 +291,63 @@ impl VectorLayer {
     }
     #[wasm_bindgen(getter)]
     pub fn url(&self) -> String {
-        self.cell.url()
+        self.get_url()
     }
+    /// Url of the source (sugar; empty without a source).
     #[wasm_bindgen(js_name = getUrl)]
     pub fn get_url(&self) -> String {
-        self.cell.url()
+        self.cell.source().map(|s| s.url()).unwrap_or_default()
     }
-    /// Changes the GeoJSON url; an attached map reloads the data.
+    /// Changes the source's GeoJSON url; an attached map reloads the data.
+    /// Creates a source when the layer has none.
     #[wasm_bindgen(js_name = setUrl)]
     pub fn set_url(&self, u: &str) {
-        self.cell.set_url(u);
+        match self.cell.source() {
+            Some(s) => s.set_url(u),
+            None => {
+                let s = SourceCell::new();
+                s.set_url(u);
+                self.cell.set_source(Some(s));
+            }
+        }
+    }
+    #[wasm_bindgen(js_name = getSource)]
+    pub fn get_source(&self) -> JsValue {
+        self.cell
+            .source()
+            .map_or(JsValue::NULL, |s| VectorSource::from_cell(s).into())
+    }
+    #[wasm_bindgen(js_name = setSource)]
+    pub fn set_source(&self, source: &JsValue) -> Result<(), JsValue> {
+        if source.is_null() || source.is_undefined() {
+            self.cell.set_source(None);
+            return Ok(());
+        }
+        let s =
+            source_arg(source).ok_or_else(|| JsValue::from_str("source must be a VectorSource"))?;
+        self.cell.set_source(Some(s));
+        Ok(())
+    }
+    /// A Style, an array of Styles, a function (feature, resolution) ->
+    /// Style | Style[] | null, or null (nothing drawn); undefined resets
+    /// to the default style.
+    #[wasm_bindgen(js_name = setStyle)]
+    pub fn set_style(&self, style: &JsValue) -> Result<(), JsValue> {
+        if style.is_undefined() {
+            self.cell.set_style(ol_web::vector::StyleDef::Static(
+                ol_web::style_spec::default_style(),
+            ));
+        } else {
+            self.cell.set_style(style_def_arg(style)?);
+        }
+        remember_layer_style(layer_key(&self.cell), style);
+        Ok(())
+    }
+    /// The value given to the constructor or `setStyle` (undefined = the
+    /// default style).
+    #[wasm_bindgen(js_name = getStyle)]
+    pub fn get_style(&self) -> JsValue {
+        remembered_layer_style(layer_key(&self.cell))
     }
     #[wasm_bindgen(js_name = getZIndex)]
     pub fn get_z_index(&self) -> i32 {
@@ -913,6 +984,26 @@ fn event_type(typ: &str) -> Result<MapEventType, JsValue> {
 }
 
 impl Map {
+    fn hits(
+        &self,
+        pixel: &JsValue,
+        options: &JsValue,
+    ) -> Vec<(Rc<ol_web::vector::FeatureCell>, Rc<LayerCell>)> {
+        let Some(p) = coord_arg(pixel) else {
+            return Vec::new();
+        };
+        let tol = get(options, "hitTolerance").as_f64().unwrap_or(0.0);
+        let filter = get(options, "layerFilter");
+        let accept = |l: &Rc<LayerCell>| match filter.dyn_ref::<Function>() {
+            Some(f) => f
+                .call1(&JsValue::NULL, &wrap_layer(l.clone()))
+                .map(|v| v.is_truthy())
+                .unwrap_or(false),
+            None => true,
+        };
+        ol_web::logic::hit_layers(&self.layers, &self.view, p, tol, &accept)
+    }
+
     fn add_listener(&self, typ: &str, f: &Function, once: bool) -> Result<JsValue, JsValue> {
         let t = event_type(typ)?;
         let key = self.listeners.borrow_mut().add(t, f.clone(), once);
@@ -929,6 +1020,55 @@ impl Map {
 
 #[wasm_bindgen(js_class = Map)]
 impl Map {
+    /// Calls `callback(feature, layer)` for each feature at the css `pixel`,
+    /// topmost first (layers by zIndex, features by style z-order), until it
+    /// returns a truthy value, which is returned. `options`:
+    /// `{layerFilter(layer), hitTolerance}` (px). Hit areas follow the
+    /// style (symbol radius, stroke width, fill) plus the tolerance.
+    #[wasm_bindgen(js_name = forEachFeatureAtPixel)]
+    pub fn for_each_feature_at_pixel(
+        &self,
+        pixel: &JsValue,
+        callback: &Function,
+        options: &JsValue,
+    ) -> JsValue {
+        for (f, l) in self.hits(pixel, options) {
+            let r = callback.call2(
+                &JsValue::NULL,
+                &Feature::from_cell(f).into(),
+                &wrap_layer(l),
+            );
+            match r {
+                Ok(v) if v.is_truthy() => return v,
+                Ok(_) => {}
+                Err(e) => {
+                    web_sys::console::error_1(&e);
+                    break;
+                }
+            }
+        }
+        JsValue::UNDEFINED
+    }
+
+    /// All features at `pixel`, topmost first (same options).
+    #[wasm_bindgen(js_name = getFeaturesAtPixel)]
+    pub fn get_features_at_pixel(&self, pixel: &JsValue, options: &JsValue) -> Array {
+        let mut seen: Vec<*const ol_web::vector::FeatureCell> = Vec::new();
+        let out = Array::new();
+        for (f, _) in self.hits(pixel, options) {
+            if !seen.contains(&Rc::as_ptr(&f)) {
+                seen.push(Rc::as_ptr(&f));
+                out.push(&Feature::from_cell(f).into());
+            }
+        }
+        out
+    }
+
+    #[wasm_bindgen(js_name = hasFeatureAtPixel)]
+    pub fn has_feature_at_pixel(&self, pixel: &JsValue, options: &JsValue) -> bool {
+        !self.hits(pixel, options).is_empty()
+    }
+
     /// Stops the frame loop, removes DOM and map listeners and the canvas.
     /// Idempotent. The Rust closures are freed in a microtask so disposing
     /// from inside an event callback is safe.
