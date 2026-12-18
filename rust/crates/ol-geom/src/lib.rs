@@ -1,77 +1,122 @@
-//! Geometry helpers on top of geo-types. Phase 0: GeoJSON to projected shapes.
-use geo_types::{Geometry, LineString, Polygon};
-use std::str::FromStr;
+//! Geometry types and algorithms on top of `geo-types`.
 
-pub type Ring = Vec<[f64; 2]>;
+pub mod extent;
+pub mod feature;
+pub mod flat;
+pub mod simplify;
 
-/// Polygon = exterior ring followed by holes.
-#[derive(Default, Debug, Clone)]
-pub struct Shapes {
-    pub polygons: Vec<Vec<Ring>>,
-    pub lines: Vec<Ring>,
+pub use feature::Feature;
+pub use geo_types;
+use geo_types::{Coord, Geometry as G, LineString, Polygon};
+
+/// Coordinate layout (as in ol/geom/Geometry). Z and M values are not
+/// stored by geo-types; the layout records what the source had.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Layout {
+    #[default]
+    XY,
+    XYZ,
+    XYM,
+    XYZM,
 }
 
-fn ring(l: &LineString<f64>) -> Ring {
-    l.0.iter()
-        .map(|c| ol_proj::lonlat_to_3857([c.x, c.y]))
-        .collect()
-}
-
-fn poly(p: &Polygon<f64>) -> Vec<Ring> {
-    let mut v = vec![ring(p.exterior())];
-    v.extend(p.interiors().iter().map(ring));
-    v
-}
-
-pub fn flatten(g: &Geometry<f64>, out: &mut Shapes) {
-    match g {
-        Geometry::LineString(l) => out.lines.push(ring(l)),
-        Geometry::MultiLineString(m) => out.lines.extend(m.0.iter().map(ring)),
-        Geometry::Polygon(p) => out.polygons.push(poly(p)),
-        Geometry::MultiPolygon(m) => out.polygons.extend(m.0.iter().map(poly)),
-        Geometry::GeometryCollection(c) => c.0.iter().for_each(|g| flatten(g, out)),
-        _ => {} // points: not rendered in Phase 0
-    }
-}
-
-/// Parse GeoJSON (lon/lat) into EPSG:3857 shapes.
-pub fn parse_geojson(text: &str) -> Result<Shapes, String> {
-    let gj = geojson::GeoJson::from_str(text).map_err(|e| e.to_string())?;
-    let mut geoms: Vec<geojson::Geometry> = Vec::new();
-    match gj {
-        geojson::GeoJson::Geometry(g) => geoms.push(g),
-        geojson::GeoJson::Feature(f) => geoms.extend(f.geometry),
-        geojson::GeoJson::FeatureCollection(fc) => {
-            geoms.extend(fc.features.into_iter().filter_map(|f| f.geometry))
+impl Layout {
+    pub fn stride(self) -> usize {
+        match self {
+            Layout::XY => 2,
+            Layout::XYZ | Layout::XYM => 3,
+            Layout::XYZM => 4,
         }
     }
-    let mut out = Shapes::default();
-    for g in geoms {
-        let g: Geometry<f64> = g.try_into().map_err(|e: geojson::Error| e.to_string())?;
-        flatten(&g, &mut out);
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Geometry {
+    pub geom: G<f64>,
+    pub layout: Layout,
+}
+
+impl Geometry {
+    pub fn new(geom: G<f64>) -> Self {
+        Self { geom, layout: Layout::XY }
     }
-    Ok(out)
+    pub fn with_layout(geom: G<f64>, layout: Layout) -> Self {
+        Self { geom, layout }
+    }
+    pub fn extent(&self) -> [f64; 4] {
+        extent::geometry_extent(&self.geom)
+    }
+    pub fn intersects_extent(&self, e: &[f64; 4]) -> bool {
+        extent::intersects_extent(&self.geom, e)
+    }
+    pub fn closest_point(&self, p: [f64; 2]) -> Option<[f64; 2]> {
+        extent::closest_point(&self.geom, p)
+    }
+    pub fn transform<F: FnMut(Coord<f64>) -> Coord<f64>>(&self, f: F) -> Geometry {
+        Geometry { geom: transform(&self.geom, f), layout: self.layout }
+    }
+    pub fn simplify(&self, tolerance: f64) -> Geometry {
+        Geometry { geom: simplify::simplify_geometry(&self.geom, tolerance), layout: self.layout }
+    }
+}
+
+impl From<G<f64>> for Geometry {
+    fn from(g: G<f64>) -> Self {
+        Geometry::new(g)
+    }
+}
+
+fn map_ls<F: FnMut(Coord<f64>) -> Coord<f64>>(l: &LineString<f64>, f: &mut F) -> LineString<f64> {
+    LineString(l.0.iter().map(|c| f(*c)).collect())
+}
+
+fn map_poly<F: FnMut(Coord<f64>) -> Coord<f64>>(p: &Polygon<f64>, f: &mut F) -> Polygon<f64> {
+    Polygon::new(map_ls(p.exterior(), f), p.interiors().iter().map(|r| map_ls(r, f)).collect())
+}
+
+/// Apply a coordinate function to every vertex.
+pub fn transform<F: FnMut(Coord<f64>) -> Coord<f64>>(g: &G<f64>, mut f: F) -> G<f64> {
+    transform_dyn(g, &mut f)
+}
+
+fn transform_dyn<F: FnMut(Coord<f64>) -> Coord<f64>>(g: &G<f64>, f: &mut F) -> G<f64> {
+    use geo_types::*;
+    match g {
+        G::Point(p) => G::Point(Point(f(p.0))),
+        G::Line(l) => G::Line(Line::new(f(l.start), f(l.end))),
+        G::LineString(l) => G::LineString(map_ls(l, f)),
+        G::Polygon(p) => G::Polygon(map_poly(p, f)),
+        G::MultiPoint(m) => G::MultiPoint(MultiPoint(m.0.iter().map(|p| Point(f(p.0))).collect())),
+        G::MultiLineString(m) => G::MultiLineString(MultiLineString(m.0.iter().map(|l| map_ls(l, f)).collect())),
+        G::MultiPolygon(m) => G::MultiPolygon(MultiPolygon(m.0.iter().map(|p| map_poly(p, f)).collect())),
+        G::GeometryCollection(c) => {
+            G::GeometryCollection(GeometryCollection(c.0.iter().map(|g| transform_dyn(g, f)).collect()))
+        }
+        G::Rect(r) => {
+            let a = f(r.min());
+            let b = f(r.max());
+            G::Rect(Rect::new(a, b))
+        }
+        G::Triangle(t) => G::Triangle(Triangle::new(f(t.v1()), f(t.v2()), f(t.v3()))),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
+    use geo_types::Point;
     #[test]
-    fn parses_collection() {
-        let s = parse_geojson(
-            r#"{"type":"FeatureCollection","features":[
-            {"type":"Feature","properties":{},"geometry":{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,0]]]}},
-            {"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[0,0],[1,1]]}}]}"#,
-        )
-        .unwrap();
-        assert_eq!(s.polygons.len(), 1);
-        assert_eq!(s.lines.len(), 1);
-        assert_eq!(s.polygons[0][0].len(), 4);
+    fn transform_and_layout() {
+        let g = Geometry::with_layout(G::Point(Point::new(1.0, 2.0)), Layout::XYZ);
+        let t = g.transform(|c| Coord { x: c.x * 2.0, y: c.y + 1.0 });
+        assert_eq!(t.geom, G::Point(Point::new(2.0, 3.0)));
+        assert_eq!(t.layout.stride(), 3);
+        assert_eq!(t.extent(), [2.0, 3.0, 2.0, 3.0]);
     }
-
     #[test]
-    fn rejects_garbage() {
-        assert!(parse_geojson("nope").is_err());
+    fn feature_props() {
+        let mut f = Feature::with_geometry(Geometry::new(G::Point(Point::new(0.0, 0.0))));
+        f.set("a", serde_json::json!(1));
+        assert_eq!(f.get("a"), Some(&serde_json::json!(1)));
     }
 }

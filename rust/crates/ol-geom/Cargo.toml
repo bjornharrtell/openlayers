@@ -7,5 +7,4 @@ publish.workspace = true
 
 [dependencies]
 geo-types.workspace = true
-geojson.workspace = true
-ol-proj = { path = "../ol-proj" }
+serde_json.workspace = true
