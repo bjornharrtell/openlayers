@@ -1,6 +1,8 @@
-//! Platform-independent core: extent, view model, tile grid.
+//! Platform-independent core. No web dependencies.
 pub mod extent;
+pub mod math;
 pub mod tilegrid;
 pub mod view;
 
 pub type Coordinate = [f64; 2];
+pub type Size = [f64; 2];
