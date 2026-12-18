@@ -1,7 +1,9 @@
 //! wgpu renderer (WebGPU only). Draws XYZ tiles then vector fill/stroke.
 //! NOTE: written against wgpu 22 without a toolchain in the authoring
 //! environment; it has not been compiled or run. See PHASE0_REPORT.md.
+pub mod raster;
 pub mod tess;
+pub mod tri;
 
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use ol_core::view::View;
