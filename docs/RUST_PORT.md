@@ -49,9 +49,8 @@ Phases 4 and 5 can partly overlap once Phase 3 stabilizes. Do not commit beyond 
 1. Location: new top-level rust/ directory alongside the JS until parity. JS is not modified.
 2. JS subclassing of core classes: dropped for now; re-evaluate after the first pre-release.
 3. Text stack: rendered inside wgpu (glyph atlas, cosmic-text/glyphon). No Canvas2D text.
-4. No fallback renderer: no Canvas2D backend. Interpretation to confirm: wgpu WebGL2 backend is also not a supported target (WebGPU only).
+4. No fallback renderer: no Canvas2D and no WebGL2 backend. Target is WebGPU only (confirmed).
 5. Initial pre-release drops: GeoTIFF/DataTile, rare formats (IGC, OSMXML, EsriJSON, and other XML/niche formats beyond what the first release needs), and style-integration packages. Remaining formats for pre-release: GeoJSON, WKT, MVT (others deferred).
 
 ## Open decisions
-1. Confirm item 4 interpretation (WebGPU only vs. wgpu WebGL2 allowed).
-2. Approve delegating the Phase 0 spike (in rust/).
+1. Approve delegating the Phase 0 spike (in rust/).
