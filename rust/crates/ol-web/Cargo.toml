@@ -20,5 +20,5 @@ features = [
   "PointerEvent", "WheelEvent", "MouseEvent", "Event", "EventTarget",
   "DomRect", "Response", "Request", "Blob", "ImageBitmap", "console",
   "ImageBitmapOptions", "PremultiplyAlpha", "ColorSpaceConversion",
-  "CssStyleDeclaration",
+  "CssStyleDeclaration", "KeyboardEvent", "Performance",
 ]

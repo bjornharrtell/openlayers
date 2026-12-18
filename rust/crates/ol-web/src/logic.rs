@@ -1,4 +1,10 @@
 //! Pure (native-testable) logic shared by the web glue and the JS facade.
+use ol_core::interaction::*;
+use ol_core::view::View;
+use ol_core::Size;
+use std::any::Any;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// Map event names supported by `map.on` / `map.un`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,6 +128,26 @@ impl ViewCell {
     }
     pub fn rev(&self) -> u64 {
         self.rev.get()
+    }
+    /// Like `update`, but the revision is bumped only when the view's
+    /// center, resolution, rotation or animating state changed. Used for
+    /// interaction dispatch and ticks, which mostly leave the view alone
+    /// (no redraw per frame).
+    pub fn update_if_changed<R>(&self, f: impl FnOnce(&mut ol_core::view::View) -> R) -> R {
+        let snap = |v: &ol_core::view::View| {
+            let c = v.center();
+            [c[0], c[1], v.resolution(), v.rotation()]
+        };
+        let mut work = self.view.borrow().clone();
+        let (before, was) = (snap(&work), work.is_animating());
+        let r = f(&mut work);
+        // A restarted animation can leave the snapshot equal; the new state
+        // is always kept, only the redraw signal is conditional.
+        if snap(&work) != before || work.is_animating() != was {
+            self.rev.set(self.rev.get() + 1);
+        }
+        *self.view.borrow_mut() = work;
+        r
     }
 }
 
@@ -412,6 +438,280 @@ impl MoveTracker {
     }
 }
 
+/// DOM modifier flags as interaction modifiers.
+pub fn modifiers(alt: bool, shift: bool, ctrl: bool, meta: bool) -> Modifiers {
+    Modifiers {
+        alt,
+        shift,
+        ctrl,
+        meta,
+    }
+}
+
+/// `WheelEvent.deltaMode` (0 pixel, 1 line, 2 page); unknown is pixel.
+pub fn wheel_mode(delta_mode: u32) -> WheelMode {
+    match delta_mode {
+        1 => WheelMode::Line,
+        2 => WheelMode::Page,
+        _ => WheelMode::Pixel,
+    }
+}
+
+/// Button that changed for a pointer event. `button` is -1 on moves; then
+/// the `buttons` bit mask is used (1 left, 2 right, 4 middle). No button
+/// pressed maps to 0 (main).
+pub fn pointer_button(button: i32, buttons: u32) -> i32 {
+    if button >= 0 {
+        return button;
+    }
+    if buttons & 1 != 0 {
+        0
+    } else if buttons & 4 != 0 {
+        1
+    } else if buttons & 2 != 0 {
+        2
+    } else {
+        0
+    }
+}
+
+/// Position relative to the element whose bounding rect origin is `origin`.
+pub fn relative_pos(client: [f64; 2], origin: [f64; 2]) -> [f64; 2] {
+    [client[0] - origin[0], client[1] - origin[1]]
+}
+
+/// Event time in ms: `event.timeStamp`, or `fallback` (performance.now)
+/// when it is missing (0, negative or not finite).
+pub fn event_time(time_stamp: f64, fallback: f64) -> f64 {
+    if time_stamp.is_finite() && time_stamp > 0.0 {
+        time_stamp
+    } else {
+        fallback
+    }
+}
+
+/// Whether a key event target takes text input.
+pub fn is_editable_target(tag: &str, content_editable: bool) -> bool {
+    content_editable
+        || ["input", "textarea", "select"]
+            .iter()
+            .any(|t| tag.eq_ignore_ascii_case(t))
+}
+
+/// A DOM pointer event as plain data.
+#[derive(Clone, Debug)]
+pub struct DomPointer {
+    pub id: i32,
+    pub pointer_type: String,
+    pub is_primary: bool,
+    pub button: i32,
+    pub buttons: u32,
+    pub client: [f64; 2],
+    pub mods: Modifiers,
+    pub time: f64,
+}
+
+/// Translate a DOM pointer event; `origin` is the element's client origin.
+pub fn pointer_event(p: &DomPointer, origin: [f64; 2]) -> PointerEvent {
+    PointerEvent {
+        id: p.id as i64,
+        pos: relative_pos(p.client, origin),
+        time: p.time,
+        button: pointer_button(p.button, p.buttons),
+        is_primary: p.is_primary,
+        is_mouse: p.pointer_type == "mouse",
+        mods: p.mods,
+    }
+}
+
+/// Kind of an interaction, for the JS wrapper class.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InteractionKind {
+    DragPan,
+    MouseWheelZoom,
+    DoubleClickZoom,
+    PinchZoom,
+    PinchRotate,
+    KeyboardPan,
+    KeyboardZoom,
+    DragRotate,
+    DragZoom,
+}
+
+fn kind_of(i: &dyn Interaction) -> Option<InteractionKind> {
+    let a = i.as_any();
+    Some(if a.is::<DragPan>() {
+        InteractionKind::DragPan
+    } else if a.is::<MouseWheelZoom>() {
+        InteractionKind::MouseWheelZoom
+    } else if a.is::<DoubleClickZoom>() {
+        InteractionKind::DoubleClickZoom
+    } else if a.is::<PinchZoom>() {
+        InteractionKind::PinchZoom
+    } else if a.is::<PinchRotate>() {
+        InteractionKind::PinchRotate
+    } else if a.is::<KeyboardPan>() {
+        InteractionKind::KeyboardPan
+    } else if a.is::<KeyboardZoom>() {
+        InteractionKind::KeyboardZoom
+    } else if a.is::<DragRotate>() {
+        InteractionKind::DragRotate
+    } else if a.is::<DragZoom>() {
+        InteractionKind::DragZoom
+    } else {
+        return None;
+    })
+}
+
+/// An interaction shared between a JS object and the map using it.
+pub struct InteractionCell {
+    id: u32,
+    kind: InteractionKind,
+    inner: RefCell<Box<dyn Interaction>>,
+}
+
+impl InteractionCell {
+    pub fn new(id: u32, kind: InteractionKind, i: Box<dyn Interaction>) -> Self {
+        Self {
+            id,
+            kind,
+            inner: RefCell::new(i),
+        }
+    }
+    pub fn id(&self) -> u32 {
+        self.id
+    }
+    pub fn kind(&self) -> InteractionKind {
+        self.kind
+    }
+    pub fn is_active(&self) -> bool {
+        self.inner.borrow().is_active()
+    }
+    pub fn set_active(&self, a: bool) {
+        self.inner.borrow_mut().set_active(a);
+    }
+    /// Run `f` on the concrete interaction (e.g. `MouseWheelZoom`).
+    pub fn with<T: 'static, R>(&self, f: impl FnOnce(&mut T) -> R) -> Option<R> {
+        self.inner
+            .borrow_mut()
+            .as_any_mut()
+            .downcast_mut::<T>()
+            .map(f)
+    }
+}
+
+/// Adapter putting a shared cell into the core collection.
+struct Shared(Rc<InteractionCell>);
+
+impl Interaction for Shared {
+    fn is_active(&self) -> bool {
+        self.0.is_active()
+    }
+    fn set_active(&mut self, active: bool) {
+        self.0.set_active(active);
+    }
+    fn handle_event(&mut self, ev: &InputEvent, ctx: &mut Ctx) -> Flow {
+        self.0.inner.borrow_mut().handle_event(ev, ctx)
+    }
+    fn tick(&mut self, now: f64, view: &mut View, size: Size) {
+        self.0.inner.borrow_mut().tick(now, view, size);
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}
+
+/// The ordered interaction list of a map (`map.getInteractions()`): the
+/// core dispatcher plus the shared cells it runs, in the same order.
+pub struct InteractionSet {
+    core: RefCell<Interactions>,
+    cells: RefCell<Vec<Rc<InteractionCell>>>,
+}
+
+impl Default for InteractionSet {
+    fn default() -> Self {
+        Self {
+            core: RefCell::new(Interactions::new()),
+            cells: RefCell::new(Vec::new()),
+        }
+    }
+}
+
+impl InteractionSet {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// The OpenLayers default set; `next_id` allocates cell ids.
+    pub fn defaults(next_id: impl FnMut() -> u32) -> Self {
+        Self::with_defaults(&DefaultOptions::default(), next_id)
+    }
+    /// `defaults(options)`: the default set minus the disabled entries.
+    pub fn with_defaults(o: &DefaultOptions, mut next_id: impl FnMut() -> u32) -> Self {
+        let s = Self::new();
+        for i in default_interactions_with(o).into_vec() {
+            if let Some(kind) = kind_of(i.as_ref()) {
+                s.push(Rc::new(InteractionCell::new(next_id(), kind, i)));
+            }
+        }
+        s
+    }
+    pub fn len(&self) -> usize {
+        self.cells.borrow().len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.cells.borrow().is_empty()
+    }
+    pub fn get(&self, i: usize) -> Option<Rc<InteractionCell>> {
+        self.cells.borrow().get(i).cloned()
+    }
+    pub fn position(&self, c: &Rc<InteractionCell>) -> Option<usize> {
+        self.cells.borrow().iter().position(|x| Rc::ptr_eq(x, c))
+    }
+    /// Insert at `index` (clamped); false if already present.
+    pub fn insert(&self, index: usize, c: Rc<InteractionCell>) -> bool {
+        if self.position(&c).is_some() {
+            return false;
+        }
+        let at = index.min(self.len());
+        self.core
+            .borrow_mut()
+            .insert(at, Box::new(Shared(c.clone())));
+        self.cells.borrow_mut().insert(at, c);
+        true
+    }
+    pub fn push(&self, c: Rc<InteractionCell>) -> bool {
+        self.insert(usize::MAX, c)
+    }
+    pub fn remove_at(&self, i: usize) -> Option<Rc<InteractionCell>> {
+        if i >= self.len() {
+            return None;
+        }
+        self.core.borrow_mut().remove(i);
+        Some(self.cells.borrow_mut().remove(i))
+    }
+    pub fn remove(&self, c: &Rc<InteractionCell>) -> bool {
+        match self.position(c) {
+            Some(i) => self.remove_at(i).is_some(),
+            None => false,
+        }
+    }
+    /// Number of pointers currently pressed.
+    pub fn pointer_count(&self) -> usize {
+        self.core.borrow().pointers().len()
+    }
+    /// Dispatch to the active interactions; true if one stopped propagation.
+    pub fn handle_event(&self, ev: &InputEvent, view: &mut View, size: Size) -> bool {
+        self.core.borrow_mut().handle_event(ev, view, size)
+    }
+    /// Fire elapsed interaction timeouts.
+    pub fn tick(&self, now: f64, view: &mut View, size: Size) {
+        self.core.borrow_mut().tick(now, view, size);
+    }
+}
+
 /// A pointer press/release pair is a click when it moved at most 5 css px.
 pub fn is_click(down: (f64, f64), up: (f64, f64)) -> bool {
     (up.0 - down.0).hypot(up.1 - down.1) <= 5.0
@@ -590,5 +890,79 @@ mod tests {
     fn click_threshold() {
         assert!(is_click((10.0, 10.0), (12.0, 11.0)));
         assert!(!is_click((10.0, 10.0), (30.0, 10.0)));
+    }
+
+    #[test]
+    fn dom_translation() {
+        assert_eq!(wheel_mode(0), WheelMode::Pixel);
+        assert_eq!(wheel_mode(1), WheelMode::Line);
+        assert_eq!(wheel_mode(2), WheelMode::Page);
+        assert_eq!(wheel_mode(9), WheelMode::Pixel);
+        assert_eq!(pointer_button(2, 2), 2);
+        assert_eq!(pointer_button(-1, 1), 0);
+        assert_eq!(pointer_button(-1, 4), 1);
+        assert_eq!(pointer_button(-1, 2), 2);
+        assert_eq!(pointer_button(-1, 0), 0);
+        assert_eq!(relative_pos([15.0, 30.0], [10.0, 5.0]), [5.0, 25.0]);
+        assert_eq!(event_time(12.5, 99.0), 12.5);
+        assert_eq!(event_time(0.0, 99.0), 99.0);
+        assert_eq!(event_time(f64::NAN, 99.0), 99.0);
+        assert!(is_editable_target("INPUT", false));
+        assert!(is_editable_target("div", true));
+        assert!(!is_editable_target("canvas", false));
+        let m = modifiers(true, false, true, false);
+        assert!(m.alt && m.ctrl && !m.shift && !m.meta);
+        let p = pointer_event(
+            &DomPointer {
+                id: 7,
+                pointer_type: "touch".into(),
+                is_primary: false,
+                button: -1,
+                buttons: 1,
+                client: [110.0, 60.0],
+                mods: Modifiers::SHIFT,
+                time: 5.0,
+            },
+            [100.0, 50.0],
+        );
+        assert_eq!((p.id, p.pos, p.button), (7, [10.0, 10.0], 0));
+        assert!(!p.is_mouse && !p.is_primary && p.mods.shift);
+    }
+
+    #[test]
+    fn interaction_set_defaults_and_dispatch() {
+        let mut n = 0;
+        let s = InteractionSet::defaults(|| {
+            n += 1;
+            n
+        });
+        assert_eq!(s.len(), 9);
+        assert_eq!(s.get(0).unwrap().kind(), InteractionKind::DragRotate);
+        let pan = s.get(2).unwrap();
+        assert_eq!(pan.kind(), InteractionKind::DragPan);
+        let mut v = ol_core::view::View::new([0.0, 0.0], 1.0);
+        let size = [200.0, 100.0];
+        let ptr = |x: f64, t: f64| PointerEvent::mouse(1, [x, 50.0], t);
+        s.handle_event(&InputEvent::PointerDown(ptr(100.0, 0.0)), &mut v, size);
+        s.handle_event(&InputEvent::PointerMove(ptr(100.0, 1.0)), &mut v, size);
+        s.handle_event(&InputEvent::PointerMove(ptr(90.0, 2.0)), &mut v, size);
+        s.handle_event(&InputEvent::PointerUp(ptr(90.0, 3.0)), &mut v, size);
+        assert!(v.center()[0] > 5.0);
+        // an inactive DragPan no longer pans
+        pan.set_active(false);
+        let c = v.center();
+        s.handle_event(&InputEvent::PointerDown(ptr(100.0, 1000.0)), &mut v, size);
+        s.handle_event(&InputEvent::PointerMove(ptr(100.0, 1001.0)), &mut v, size);
+        s.handle_event(&InputEvent::PointerMove(ptr(50.0, 1002.0)), &mut v, size);
+        assert_eq!(v.center(), c);
+        // list management
+        assert!(!s.insert(0, pan.clone()));
+        assert!(s.remove(&pan));
+        assert!(!s.remove(&pan));
+        assert_eq!(s.len(), 8);
+        assert!(s.insert(0, pan.clone()));
+        assert_eq!(s.position(&pan), Some(0));
+        assert_eq!(pan.with::<DragPan, _>(|d| d.kinetic.is_some()), Some(true));
+        assert!(s.remove_at(99).is_none());
     }
 }

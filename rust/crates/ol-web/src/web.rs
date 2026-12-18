@@ -1,8 +1,10 @@
 //! Web glue: map target, pointer/wheel events, tile fetching, frame loop.
 use crate::logic::{
-    is_click, scale_alpha, LayerCell, LayerKind, LayerSet, MapEventType, MoveChange, MoveTracker,
-    ViewCell,
+    event_time, is_click, is_editable_target, modifiers, pointer_event, scale_alpha, wheel_mode,
+    DomPointer, InteractionSet, LayerCell, LayerKind, LayerSet, MapEventType, MoveChange,
+    MoveTracker, ViewCell,
 };
+use ol_core::interaction::{DblClickEvent, InputEvent, KeyEvent, Modifiers, WheelEvent};
 use ol_core::tilegrid::{expand_url, TileCoord, TileGrid};
 use ol_render::shapes::Shapes;
 use ol_render::{Renderer, Style};
@@ -55,7 +57,8 @@ struct State {
     dirty: bool,
     css_w: f64,
     css_h: f64,
-    drag: Option<(f64, f64)>,
+    /// A pointer is pressed (per the interaction set's pointer tracking).
+    drag: bool,
     down: Option<(f64, f64)>,
     seen_view_rev: u64,
     tracker: MoveTracker,
@@ -121,7 +124,7 @@ impl MapHandle {
         }
         self.canvas.remove();
         let mut s = self.state.borrow_mut();
-        s.drag = None;
+        s.drag = false;
         s.down = None;
     }
 }
@@ -355,11 +358,65 @@ fn emit_pointer(st: &Shared, sink: &EventSink, typ: MapEventType, x: f64, y: f64
     });
 }
 
+fn now_ms() -> f64 {
+    win().performance().map_or(0.0, |p| p.now())
+}
+
+/// Event time in ms on the performance.now timeline (the frame loop's).
+fn dom_time(time_stamp: f64) -> f64 {
+    event_time(time_stamp, now_ms())
+}
+
+/// Css position relative to the canvas (the map element).
+fn client_pos(cv: &web_sys::HtmlCanvasElement, x: i32, y: i32) -> [f64; 2] {
+    let r = cv.get_bounding_client_rect();
+    crate::logic::relative_pos([x as f64, y as f64], [r.left(), r.top()])
+}
+
+fn dom_pointer(
+    cv: &web_sys::HtmlCanvasElement,
+    p: &web_sys::PointerEvent,
+) -> ol_core::interaction::PointerEvent {
+    let r = cv.get_bounding_client_rect();
+    pointer_event(
+        &DomPointer {
+            id: p.pointer_id(),
+            pointer_type: p.pointer_type(),
+            is_primary: p.is_primary(),
+            button: p.button() as i32,
+            buttons: p.buttons() as u32,
+            client: [p.client_x() as f64, p.client_y() as f64],
+            mods: Modifiers {
+                alt: p.alt_key(),
+                shift: p.shift_key(),
+                ctrl: p.ctrl_key(),
+                meta: p.meta_key(),
+            },
+            time: dom_time(p.time_stamp()),
+        },
+        [r.left(), r.top()],
+    )
+}
+
+/// Feed an event to the interaction set with no state borrow held; returns
+/// whether an interaction consumed it. Keeps `State::drag` in sync with
+/// the set's pointer tracking.
+fn dispatch(st: &Shared, set: &InteractionSet, ev: &InputEvent) -> bool {
+    let (view, size) = {
+        let s = st.borrow();
+        (s.view.clone(), [s.css_w, s.css_h])
+    };
+    let stopped = view.update_if_changed(|v| set.handle_event(ev, v, size));
+    st.borrow_mut().drag = set.pointer_count() > 0;
+    stopped
+}
+
 /// Create a map on `target` (an element; a canvas is appended to it).
 pub async fn create_map(
     target: Option<web_sys::HtmlElement>,
     layers: Rc<LayerSet>,
     view: Rc<ViewCell>,
+    interactions: Rc<InteractionSet>,
     sink: EventSink,
 ) -> Result<MapHandle, String> {
     let doc = win().document().ok_or("no document")?;
@@ -381,6 +438,9 @@ pub async fn create_map(
     let _ = style.set_property("width", "100%");
     let _ = style.set_property("height", "100%");
     let _ = style.set_property("touch-action", "none");
+    // Focusable so keydown reaches the map; the focus ring is not wanted.
+    let _ = canvas.set_attribute("tabindex", "0");
+    let _ = style.set_property("outline", "none");
     if let Some(t) = &target {
         t.append_child(&canvas).map_err(|_| "append")?;
     }
@@ -403,7 +463,7 @@ pub async fn create_map(
         dirty: true,
         css_w: cw,
         css_h: ch,
-        drag: None,
+        drag: false,
         down: None,
         tracker: MoveTracker::default(),
     }));
@@ -415,96 +475,120 @@ pub async fn create_map(
         let _ = canvas.add_event_listener_with_callback(name, c.as_ref().unchecked_ref());
         listeners.push((name, c));
     };
-    let (st, cv) = (state.clone(), canvas.clone());
+    let (st, cv, is) = (state.clone(), canvas.clone(), interactions.clone());
     listen(
         "pointerdown",
         Box::new(move |e| {
             let p: web_sys::PointerEvent = e.unchecked_into();
             let _ = cv.set_pointer_capture(p.pointer_id());
-            let pos = (p.offset_x() as f64, p.offset_y() as f64);
+            // Keyboard interactions need focus on the map.
+            let _ = cv.focus();
+            let pe = dom_pointer(&cv, &p);
+            dispatch(&st, &is, &InputEvent::PointerDown(pe));
             let mut s = st.borrow_mut();
-            s.view.update(|v| v.cancel_animations());
-            s.drag = Some(pos);
-            s.down = Some(pos);
+            // A click is a single primary press; a second finger voids it.
+            s.down = (is.pointer_count() == 1 && pe.is_primary && pe.button == 0)
+                .then_some((pe.pos[0], pe.pos[1]));
         }),
     );
-    let (st, sk) = (state.clone(), sink.clone());
+    let (st, sk, cv, is) = (
+        state.clone(),
+        sink.clone(),
+        canvas.clone(),
+        interactions.clone(),
+    );
     listen(
         "pointermove",
         Box::new(move |e| {
             let p: web_sys::PointerEvent = e.unchecked_into();
-            let (x, y) = (p.offset_x() as f64, p.offset_y() as f64);
-            let dragging = {
-                let mut s = st.borrow_mut();
-                match s.drag {
-                    Some((lx, ly)) => {
-                        s.view.update(|v| v.pan_pixels(x - lx, y - ly));
-                        s.drag = Some((x, y));
-                        true
-                    }
-                    None => false,
-                }
-            };
-            if !dragging {
-                emit_pointer(&st, &sk, MapEventType::PointerMove, x, y);
+            let pe = dom_pointer(&cv, &p);
+            dispatch(&st, &is, &InputEvent::PointerMove(pe));
+            // Hover only: no pointermove event while a pointer is pressed.
+            if !st.borrow().drag {
+                emit_pointer(&st, &sk, MapEventType::PointerMove, pe.pos[0], pe.pos[1]);
             }
         }),
     );
-    let (st, sk) = (state.clone(), sink.clone());
+    let (st, sk, cv, is) = (
+        state.clone(),
+        sink.clone(),
+        canvas.clone(),
+        interactions.clone(),
+    );
     listen(
         "pointerup",
         Box::new(move |e| {
             let p: web_sys::PointerEvent = e.unchecked_into();
-            let up = (p.offset_x() as f64, p.offset_y() as f64);
-            let down = {
-                let mut s = st.borrow_mut();
-                s.drag = None;
-                s.down.take()
-            };
+            let pe = dom_pointer(&cv, &p);
+            dispatch(&st, &is, &InputEvent::PointerUp(pe));
+            let down = st.borrow_mut().down.take();
+            let up = (pe.pos[0], pe.pos[1]);
             if down.is_some_and(|d| is_click(d, up)) {
                 emit_pointer(&st, &sk, MapEventType::Click, up.0, up.1);
             }
         }),
     );
-    let st = state.clone();
+    let (st, cv, is) = (state.clone(), canvas.clone(), interactions.clone());
     listen(
         "pointercancel",
-        Box::new(move |_| {
-            let mut s = st.borrow_mut();
-            s.drag = None;
-            s.down = None;
+        Box::new(move |e| {
+            let p: web_sys::PointerEvent = e.unchecked_into();
+            // A cancel ends the pointer like an up, without a click.
+            dispatch(&st, &is, &InputEvent::PointerUp(dom_pointer(&cv, &p)));
+            st.borrow_mut().down = None;
         }),
     );
-    let st = state.clone();
-    let last_wheel = Rc::new(Cell::new(0.0f64));
+    let (st, cv, is) = (state.clone(), canvas.clone(), interactions.clone());
+    listen(
+        "dblclick",
+        Box::new(move |e| {
+            let m: web_sys::MouseEvent = e.unchecked_into();
+            let ev = InputEvent::DblClick(DblClickEvent {
+                pos: client_pos(&cv, m.client_x(), m.client_y()),
+                time: dom_time(m.time_stamp()),
+                mods: modifiers(m.alt_key(), m.shift_key(), m.ctrl_key(), m.meta_key()),
+            });
+            if dispatch(&st, &is, &ev) {
+                m.prevent_default();
+            }
+        }),
+    );
+    let (st, is) = (state.clone(), interactions.clone());
+    listen(
+        "keydown",
+        Box::new(move |e| {
+            let k: web_sys::KeyboardEvent = e.unchecked_into();
+            let editable = k
+                .target()
+                .and_then(|t| t.dyn_into::<web_sys::HtmlElement>().ok())
+                .is_some_and(|el| is_editable_target(&el.tag_name(), el.is_content_editable()));
+            let ev = InputEvent::KeyDown(KeyEvent {
+                key: k.key(),
+                mods: modifiers(k.alt_key(), k.shift_key(), k.ctrl_key(), k.meta_key()),
+                target_editable: editable,
+            });
+            // Consumed keys (arrows, +/-) must not scroll the page.
+            if dispatch(&st, &is, &ev) {
+                k.prevent_default();
+            }
+        }),
+    );
+    let (st, cv, is) = (state.clone(), canvas.clone(), interactions.clone());
     listen(
         "wheel",
         Box::new(move |e| {
+            // The page must not scroll while the map is wheeled over.
             e.prevent_default();
             let w: web_sys::WheelEvent = e.unchecked_into();
-            let s = st.borrow();
-            let (cw, ch) = (s.css_w, s.css_h);
-            let (x, y) = (w.offset_x() as f64, w.offset_y() as f64);
-            if s.view.read(|v| v.constrain_resolution()) {
-                // Snapped resolutions: one level per wheel gesture (250 ms).
-                let now = js_sys::Date::now();
-                if now - last_wheel.get() < 250.0 || w.delta_y() == 0.0 {
-                    return;
-                }
-                last_wheel.set(now);
-                let zoom_in = w.delta_y() < 0.0;
-                let (factor, dir) = if zoom_in { (2.0, -1) } else { (0.5, 1) };
-                s.view.update(|v| {
-                    v.cancel_animations();
-                    v.zoom_at_dir(factor, x, y, cw, ch, dir)
-                });
-                return;
-            }
-            let factor = (-w.delta_y() * 0.0015).exp();
-            s.view.update(|v| {
-                v.cancel_animations();
-                v.zoom_at(factor, x, y, cw, ch)
+            let ev = InputEvent::Wheel(WheelEvent {
+                pos: client_pos(&cv, w.client_x(), w.client_y()),
+                time: dom_time(w.time_stamp()),
+                delta_x: w.delta_x(),
+                delta_y: w.delta_y(),
+                mode: wheel_mode(w.delta_mode()),
+                mods: modifiers(w.alt_key(), w.shift_key(), w.ctrl_key(), w.meta_key()),
             });
+            dispatch(&st, &is, &ev);
         }),
     );
 
@@ -516,12 +600,13 @@ pub async fn create_map(
     let raf_id = Rc::new(Cell::new(0));
     let raf: RafSlot = Rc::new(RefCell::new(None));
     let weak_raf: Weak<RefCell<Option<RafClosure>>> = Rc::downgrade(&raf);
-    let (st, tc, cancel, rid, sk) = (
+    let (st, tc, cancel, rid, sk, is_tick) = (
         state.clone(),
         target_cell.clone(),
         cancelled.clone(),
         raf_id.clone(),
         sink,
+        interactions.clone(),
     );
     *raf.borrow_mut() = Some(RafClosure::wrap(Box::new(move |now: f64| {
         if cancel.get() {
@@ -534,6 +619,15 @@ pub async fn create_map(
         measure(&st, &tc.borrow());
         sync_layers(&st);
         request_tiles(&st);
+        // Fire interaction deadlines (wheel zoom timeout) before advancing
+        // animations they may start.
+        {
+            let (view, size) = {
+                let s = st.borrow();
+                (s.view.clone(), [s.css_w, s.css_h])
+            };
+            view.update_if_changed(|v| is_tick.tick(now, v, size));
+        }
         let (change, render_needed) = {
             let mut s = st.borrow_mut();
             if s.view.read(|v| v.is_animating()) {
@@ -548,7 +642,7 @@ pub async fn create_map(
                 let c = v.center();
                 [c[0], c[1], v.resolution(), v.rotation()]
             });
-            let busy = s.drag.is_some() || s.view.read(|v| v.is_animating());
+            let busy = s.drag || s.view.read(|v| v.is_animating());
             // A pending overlay re-raster (view settled) needs a render even
             // when nothing else changed, or the overlay never re-sharpens.
             let overlay_pending = s.renderer.overlay_pending();

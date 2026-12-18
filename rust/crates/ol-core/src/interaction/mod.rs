@@ -252,6 +252,22 @@ impl Interactions {
         self.items.len()
     }
 
+    /// Take the interactions out of the collection, in order.
+    pub fn into_vec(self) -> Vec<Box<dyn Interaction>> {
+        self.items
+    }
+
+    /// Insert at `index` (clamped to the length).
+    pub fn insert(&mut self, index: usize, i: Box<dyn Interaction>) {
+        let at = index.min(self.items.len());
+        self.items.insert(at, i);
+    }
+
+    /// Remove and return the interaction at `index`.
+    pub fn remove(&mut self, index: usize) -> Option<Box<dyn Interaction>> {
+        (index < self.items.len()).then(|| self.items.remove(index))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
     }
