@@ -1,9 +1,14 @@
 //! Geometry types and algorithms on top of `geo-types`.
 
+pub mod circle;
 pub mod extent;
 pub mod feature;
 pub mod flat;
+pub mod query;
 pub mod simplify;
+
+pub use circle::Circle;
+pub use query::{SegmentHit, VertexCandidate};
 
 pub use feature::Feature;
 pub use geo_types;
@@ -60,6 +65,51 @@ impl Geometry {
             geom: transform(&self.geom, f),
             layout: self.layout,
         }
+    }
+    pub fn distance_to_point(&self, p: [f64; 2]) -> Option<f64> {
+        query::distance_to_point(&self.geom, p)
+    }
+    pub fn contains_xy(&self, x: f64, y: f64) -> bool {
+        query::contains_xy(&self.geom, x, y)
+    }
+    pub fn intersects_coordinate_with_tolerance(&self, c: [f64; 2], tolerance: f64) -> bool {
+        query::intersects_coordinate_with_tolerance(&self.geom, c, tolerance)
+    }
+    pub fn closest_segment_point(&self, p: [f64; 2]) -> Option<SegmentHit> {
+        query::closest_segment_point(&self.geom, p)
+    }
+    pub fn vertex_candidates(&self) -> Vec<VertexCandidate> {
+        query::vertex_candidates(&self.geom)
+    }
+    pub fn length(&self) -> f64 {
+        query::length(&self.geom)
+    }
+    pub fn area(&self) -> f64 {
+        query::area(&self.geom)
+    }
+    pub fn translate(&self, dx: f64, dy: f64) -> Geometry {
+        self.transform(|c| Coord {
+            x: c.x + dx,
+            y: c.y + dy,
+        })
+    }
+    /// Rotate counter-clockwise by `angle` radians about `anchor`.
+    pub fn rotate(&self, angle: f64, anchor: [f64; 2]) -> Geometry {
+        let (s, co) = angle.sin_cos();
+        self.transform(|c| {
+            let dx = c.x - anchor[0];
+            let dy = c.y - anchor[1];
+            Coord {
+                x: anchor[0] + dx * co - dy * s,
+                y: anchor[1] + dx * s + dy * co,
+            }
+        })
+    }
+    pub fn scale(&self, sx: f64, sy: f64, anchor: [f64; 2]) -> Geometry {
+        self.transform(|c| Coord {
+            x: anchor[0] + (c.x - anchor[0]) * sx,
+            y: anchor[1] + (c.y - anchor[1]) * sy,
+        })
     }
     pub fn simplify(&self, tolerance: f64) -> Geometry {
         Geometry {

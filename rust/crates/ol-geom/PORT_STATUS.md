@@ -8,7 +8,12 @@ Ported:
 - flat-coordinate helpers (flatten/deflatten, length, ring orientation)
 - Feature (id, geometry, serde_json properties)
 
-Skipped: Circle, interpolate/layout-aware ops, simplifyTransformed, textpath/flat helpers, geometry-change events, polygon fromCircle/fromExtent, Z/M storage, Rect-as-OL-extent distinctions.
+Skipped: interpolate/layout-aware ops, simplifyTransformed, textpath/flat helpers, geometry-change events, Z/M storage, Rect-as-OL-extent distinctions. Circle is a standalone type (not a `Geometry` variant).
 
-Tests: 8 native unit tests (extent, flat, simplify, transform, feature). Not ported verbatim from JS.
-Known gap: polygon-inside-hole edge case for intersects-extent is approximate.
+Phase 4 step 3 additions:
+- `query` module: distance_to_point, contains_xy (holes, multi), intersects_coordinate_with_tolerance, closest_segment_point (path + segment index + projected point), vertex_candidates (path indices), length, area; all also methods on `Geometry`
+- `Geometry::translate/rotate/scale` about an anchor
+- `circle` module: `Circle` (extent, contains_xy, intersects_extent, transform, translate), `from_circle`, `polygon_from_extent`
+
+Tests: native unit tests incl. holes, multipolygon, zero-length segments, degenerate rings, tolerance 0. Written from the JS semantics, not ported verbatim.
+Known gaps: polygon-inside-hole edge case for intersects-extent is approximate; contains_xy boundary results are unspecified (distance_to_point/tolerance covers boundary hits); length of polygons is perimeter.
