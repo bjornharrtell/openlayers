@@ -88,6 +88,7 @@ pub struct VectorSource {
     order: Vec<Uid>,
     ids: HashMap<String, Uid>,
     tree: RTree<Entry>,
+    feature_revs: HashMap<Uid, u64>,
     next_uid: Uid,
     revision: u64,
     events: EventTarget<VectorEvent>,
@@ -106,6 +107,7 @@ impl VectorSource {
             order: Vec::new(),
             ids: HashMap::new(),
             tree: RTree::new(),
+            feature_revs: HashMap::new(),
             next_uid: 1,
             revision: 0,
             events: EventTarget::new(),
@@ -133,6 +135,12 @@ impl VectorSource {
     /// Incremented on every change; renderers compare it to cache state.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// Revision at which the feature was added or last updated (compare
+    /// with a remembered value to detect per-feature changes).
+    pub fn feature_revision(&self, uid: Uid) -> Option<u64> {
+        self.feature_revs.get(&uid).copied()
     }
 
     fn changed(&mut self) {
@@ -182,6 +190,7 @@ impl VectorSource {
             self.tree.insert(e);
         }
         let snap = f.clone();
+        self.feature_revs.insert(uid, self.revision + 1);
         self.features.insert(uid, f);
         self.order.push(uid);
         self.emit(ADD_FEATURE, uid, Some(snap));
@@ -197,6 +206,7 @@ impl VectorSource {
 
     fn detach(&mut self, uid: Uid) -> Option<Feature> {
         let f = self.features.remove(&uid)?;
+        self.feature_revs.remove(&uid);
         self.order.retain(|u| *u != uid);
         if let Some(id) = &f.id {
             self.ids.remove(&id_key(id));
@@ -211,6 +221,7 @@ impl VectorSource {
         self.features.clear();
         self.order.clear();
         self.ids.clear();
+        self.feature_revs.clear();
         self.tree = RTree::new();
         self.events.dispatch(CLEAR, VectorEvent::default());
         self.changed();
@@ -227,6 +238,7 @@ impl VectorSource {
         let new_id = feat.id.clone();
         let new_entry = entry_for(uid, feat);
         let snap = feat.clone();
+        self.feature_revs.insert(uid, self.revision + 1);
         if old_entry.as_ref().map(|e| e.env) != new_entry.as_ref().map(|e| e.env) {
             if let Some(e) = old_entry {
                 self.tree.remove(&e);
@@ -263,6 +275,10 @@ impl VectorSource {
     pub fn get_feature_by_id(&self, id: &Id) -> Option<(Uid, &Feature)> {
         let uid = *self.ids.get(&id_key(id))?;
         self.features.get(&uid).map(|f| (uid, f))
+    }
+
+    pub fn get_uids(&self) -> Vec<Uid> {
+        self.order.clone()
     }
 
     pub fn get_features(&self) -> Vec<&Feature> {
@@ -333,6 +349,16 @@ impl VectorSource {
         coord: [f64; 2],
         filter: impl Fn(&Feature) -> bool,
     ) -> Option<(Uid, &Feature)> {
+        self.get_closest_feature_with_uid(coord, |_, f| filter(f))
+    }
+
+    /// Like [`Self::get_closest_feature_to_coordinate`], but the filter also
+    /// receives the feature's uid.
+    pub fn get_closest_feature_with_uid(
+        &self,
+        coord: [f64; 2],
+        filter: impl Fn(Uid, &Feature) -> bool,
+    ) -> Option<(Uid, &Feature)> {
         let mut best: Option<(Uid, f64)> = None;
         // Entries come ordered by envelope distance, a lower bound on the
         // geometry distance, so we can stop early.
@@ -341,7 +367,7 @@ impl VectorSource {
                 break;
             }
             let f = &self.features[&entry.uid];
-            if !filter(f) {
+            if !filter(entry.uid, f) {
                 continue;
             }
             let Some(c) = f.geometry.as_ref().and_then(|g| g.closest_point(coord)) else {

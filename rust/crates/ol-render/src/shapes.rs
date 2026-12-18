@@ -12,30 +12,49 @@ pub struct Shapes {
     pub points: Vec<[f64; 2]>,
 }
 
-fn ring(l: &LineString<f64>) -> Ring {
-    l.0.iter()
-        .map(|c| ol_proj::lonlat_to_3857([c.x, c.y]))
-        .collect()
+fn ring_with(l: &LineString<f64>, f: &dyn Fn([f64; 2]) -> [f64; 2]) -> Ring {
+    l.0.iter().map(|c| f([c.x, c.y])).collect()
 }
 
-fn poly(p: &Polygon<f64>) -> Vec<Ring> {
-    let mut v = vec![ring(p.exterior())];
-    v.extend(p.interiors().iter().map(ring));
+fn poly_with(p: &Polygon<f64>, f: &dyn Fn([f64; 2]) -> [f64; 2]) -> Vec<Ring> {
+    let mut v = vec![ring_with(p.exterior(), f)];
+    v.extend(p.interiors().iter().map(|r| ring_with(r, f)));
     v
 }
 
+fn lonlat(c: [f64; 2]) -> [f64; 2] {
+    ol_proj::lonlat_to_3857(c)
+}
+
+fn identity(c: [f64; 2]) -> [f64; 2] {
+    c
+}
+
+/// Flatten a geometry whose coordinates are lon/lat into EPSG:3857 shapes.
 pub fn flatten(g: &Geometry<f64>, out: &mut Shapes) {
+    flatten_with(g, out, &lonlat);
+}
+
+/// Flatten a geometry that is already in map coordinates (no conversion).
+pub fn flatten_map(g: &Geometry<f64>, out: &mut Shapes) {
+    flatten_with(g, out, &identity);
+}
+
+/// Flatten, mapping every vertex through `f`.
+pub fn flatten_with(g: &Geometry<f64>, out: &mut Shapes, f: &dyn Fn([f64; 2]) -> [f64; 2]) {
     match g {
-        Geometry::LineString(l) => out.lines.push(ring(l)),
-        Geometry::MultiLineString(m) => out.lines.extend(m.0.iter().map(ring)),
-        Geometry::Polygon(p) => out.polygons.push(poly(p)),
-        Geometry::MultiPolygon(m) => out.polygons.extend(m.0.iter().map(poly)),
-        Geometry::GeometryCollection(c) => c.0.iter().for_each(|g| flatten(g, out)),
-        Geometry::Point(p) => out.points.push(ol_proj::lonlat_to_3857([p.x(), p.y()])),
-        Geometry::MultiPoint(m) => out
-            .points
-            .extend(m.0.iter().map(|p| ol_proj::lonlat_to_3857([p.x(), p.y()]))),
-        _ => {} // Line/Rect/Triangle: not produced by the GeoJSON reader
+        Geometry::LineString(l) => out.lines.push(ring_with(l, f)),
+        Geometry::MultiLineString(m) => out.lines.extend(m.0.iter().map(|l| ring_with(l, f))),
+        Geometry::Polygon(p) => out.polygons.push(poly_with(p, f)),
+        Geometry::MultiPolygon(m) => out.polygons.extend(m.0.iter().map(|p| poly_with(p, f))),
+        Geometry::GeometryCollection(c) => c.0.iter().for_each(|g| flatten_with(g, out, f)),
+        Geometry::Point(p) => out.points.push(f([p.x(), p.y()])),
+        Geometry::MultiPoint(m) => out.points.extend(m.0.iter().map(|p| f([p.x(), p.y()]))),
+        Geometry::Rect(r) => out.polygons.push(poly_with(&r.to_polygon(), f)),
+        Geometry::Triangle(t) => out.polygons.push(poly_with(&t.to_polygon(), f)),
+        Geometry::Line(l) => out
+            .lines
+            .push(vec![f([l.start.x, l.start.y]), f([l.end.x, l.end.y])]),
     }
 }
 
