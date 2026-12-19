@@ -33,7 +33,7 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
   `on/once/un`, `dispose`.
 - `on`/`once` return a key `{type, listener, key}`; `un(key)` and
   `un(type, fn)` both work.
-- Events `movestart`, `moveend`, `click`, `pointermove`, `postrender`: the
+- Events `movestart`, `moveend`, `click`, `pointermove`, `postrender` (more in the last section): the
   listener gets `{type, coordinate, pixel}` (coordinate/pixel on click and
   pointermove only; css pixels relative to the map element).
 
@@ -66,14 +66,14 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
 - Opacity: vector fill/stroke alpha and tile opacity (via `Renderer::set_tile_opacity`) are applied; unverified at runtime. (Old note: ol-render had no
   per-layer tile opacity, so TileLayer opacity was stored but had no
   visual effect.) Visibility works for both.
-- `animate` easing is a name string, not a function; no callback argument;
+- `animate` easing is a name or a function; no callback argument;
   animation runs only while attached to a running map (it is advanced by the
   map's frame loop).
 - `moveend` is derived from per-frame view change (no change and no drag or
   animation), not from an interaction end signal. `click` = pointer
   down/up within 5 px. `pointermove` is not emitted while dragging.
 - Events are plain objects, not `MapBrowserEvent`; no `preventDefault`, no
-  `map` / `frameState` fields. Only the five event types above; others
+  `map` / `frameState` fields. Only the event types listed here; others
   throw. The key is a plain object, not an `EventsKey`.
 - A `View` shared by two maps works at the state level but is untested; its
   recorded size is that of the last map to measure.
@@ -285,3 +285,73 @@ immediate, animated). wasm32 `check`/`clippy` cover the facade and web glue.
 Unverified at runtime (no browser): all JS-facing behaviour, GeoJSON
 reload, layer add/remove redraw, wheel snapping, `fit` end to end, the
 example page.
+
+## Phase 6, step 3: helper modules, sources, GeoJSON, geometry, events
+
+Native tested (ol-core, ol-web): `ol-core/src/sphere.rs`,
+`ol-core/src/view.rs` custom easing, `ol-core/src/tilegrid.rs`
+(`{-y}`, `{a-c}` in `expand_url`), `ol-web/src/condition.rs`,
+`tile_presets.rs`, `geomjson.rs` (format/sphere/transform helpers) and the
+event trackers in `logic.rs`. The JS-facing glue is **unverified at runtime**
+(no browser, no wasm-bindgen CLI).
+
+- Helper functions (`helpers.rs`): exported as `<module>_<name>`
+  (`extent_getCenter`, `coordinate_toStringXY`, `math_clamp`,
+  `sphere_getDistance`, `proj_transform`, `easing_linear`, ...);
+  `rust/site/exports.json` maps the OpenLayers module paths to them.
+  `ol/proj`: `fromLonLat/toLonLat(coord, projection)`, `transform`,
+  `transformExtent(extent, src, dst, stops)`, `get` (read-only
+  `ProjectionInfo`: `getCode/getUnits/getExtent/getWorldExtent/
+  getMetersPerUnit/isGlobal/getPointResolution`), `getPointResolution`,
+  `addProjection(get(code))`, and `addProj4Definition(code, proj4def,
+  {extent, worldExtent, global, axisOrientation})`, the Rust replacement of
+  `proj4.defs()` + `register(proj4)` (ol-proj uses proj4rs). `register`,
+  `proj4` and `ol/proj/Projection` are not mapped; `useGeographic` is
+  unsupported because `View` has no `projection` option (the view is
+  EPSG:3857). Extent and coordinate functions mutate their argument like
+  OpenLayers where it does; `dest` arguments are honoured.
+- `ol/events/condition` (`site/alias/condition.js`): functions
+  `event -> boolean` on `{type, originalEvent}`; each carries a
+  `_condName` that `Select/Draw/Modify/Translate` use to select the native
+  condition. Map events now carry `originalEvent: {shiftKey, altKey,
+  ctrlKey, metaKey, button, pointerType, isPrimary}` (pointer events).
+  `unByKey(key | key[])` works on keys from `map/source/interaction .on`.
+- Easing: `animate({easing})` accepts a name or a function `t -> number`
+  (also the `ol/easing` functions); the function runs in the frame loop and
+  must not call into the view.
+- Sources: real `OSM`, `XYZ`, `ImageTile`, `StadiaMaps` classes. XYZ-like
+  options: `url` (`{z}/{x}/{y}`, `{-y}`, `{a-c}`), `minZoom`, `maxZoom`,
+  `tileSize` (number or square `[w, h]`; non-square throws), `attributions`,
+  `wrapX` (stored; the renderer always wraps), `tilePixelRatio` (stored only;
+  `@2x` Stadia tiles are drawn into 256 px grid tiles). `crossOrigin`,
+  `projection`, `tileGrid`, `tileLoadFunction`, `ImageTile.loader` are
+  ignored or throw. The tile layer still latches one source (see Gaps).
+  `tileSize` 512 makes the grid use 512 px tiles. `TileDebug` is not done.
+- `GeoJSON({dataProjection = 'EPSG:4326', featureProjection})`:
+  `readFeatures/readFeature/readGeometry` (string or object source),
+  `writeFeatures/writeFeature/writeGeometry` (JSON strings) and
+  `write*Object`. Without `featureProjection` there is no conversion. Used
+  as `VectorSource({url, format})` it keeps working (the source reads the
+  format's projections, default feature projection EPSG:3857).
+- Geometry methods on the six classes: `clone`, `getClosestPoint`,
+  `intersectsCoordinate`, `intersectsExtent`, `transform`, `translate`,
+  `rotate`, `scale`, `simplify`, `getFirst/LastCoordinate`, `getLength`,
+  `getArea` (planar). Methods that mutate do so in place and update the
+  owning feature. `CircleGeometry` (`ol/geom/Circle`; the name `Circle` is
+  the style) has center/radius, `clone`, `transform`, `translate`,
+  `toPolygon`; as a feature geometry it is stored as a 64-gon.
+  GeometryCollection is not done.
+- Controls: `ZoomToExtent({extent, label, tipLabel, duration})`;
+  `ol/control/defaults` and `ol/interaction/defaults` return arrays with a
+  Collection-like `extend`; `map.getControls()` / `map.getOverlays()` are
+  live lists (`getArray/getLength/item/push/remove/clear/extend`, no
+  events); `map.getEventPixel(event)` / `getEventCoordinate(event)`.
+  `ZoomSlider` is not done.
+- Map events added: `singleclick` (250 ms after a click unless a second
+  click or a DOM `dblclick` came), `dblclick`, `pointerdrag` (pointer moves
+  while pressed), `rendercomplete` (first frame after a render with no
+  animation, drag, pending tile or overlay re-raster; an approximation: it
+  does not wait for vector sources still loading), `loadstart`/`loadend`
+  (pending tile requests go from 0 to some, and back). Additive hooks in
+  ol-web: `MapEvent.detail` (`PointerDetail`), `MapEvent::bare`, the
+  trackers in `logic.rs`, `LayerCell` tile options.
