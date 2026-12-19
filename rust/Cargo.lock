@@ -578,6 +578,15 @@ name = "ol-core"
 version = "0.0.0"
 
 [[package]]
+name = "ol-edit-draw"
+version = "0.0.0"
+dependencies = [
+ "ol-core",
+ "ol-geom",
+ "ol-source",
+]
+
+[[package]]
 name = "ol-edit-select"
 version = "0.0.0"
 dependencies = [
