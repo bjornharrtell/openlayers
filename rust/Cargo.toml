@@ -24,7 +24,7 @@ publish = false
 proj4rs = "0.1"
 geo-types = "0.7"
 geojson = "1.0.0"
-wkt = "0.12"
+wkt = "0.15.0"
 rstar = "0.12"
 prost = { version = "0.13", default-features = false, features = ["std", "derive"] }
 serde_json = "1"
