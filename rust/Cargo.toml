@@ -21,7 +21,10 @@ license = "BSD-2-Clause"
 publish = false
 
 [workspace.dependencies]
-proj4rs = "0.1"
+# Pinned to the head of 3liz/proj4rs#67 (default `wasm-js` feature gating the
+# crate's own wasm-bindgen exports, which collide with the ol-wasm `Point`).
+# Switch back to a crates.io release once #67 is merged and released.
+proj4rs = { git = "https://github.com/antocreadev/proj4rs", rev = "1538ae95e682008d1350957cd81ec77d69caa58f", default-features = false }
 geo-types = "0.7"
 geojson = "1.0.0"
 wkt = "0.15.0"
@@ -43,6 +46,3 @@ opt-level = "z"
 lto = true
 codegen-units = 1
 panic = "abort"
-
-[patch.crates-io]
-proj4rs = { path = "vendor/proj4rs" }
