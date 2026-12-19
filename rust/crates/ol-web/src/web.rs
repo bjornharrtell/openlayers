@@ -56,6 +56,10 @@ struct State {
     down: Option<(f64, f64)>,
     seen_view_rev: u64,
     tracker: MoveTracker,
+    /// Edit interactions of the map (selection styles, sketch overlay).
+    edit: Rc<crate::edit::EditEnv>,
+    /// The last vector push included the sketch slot (always the last).
+    sketch_slot: bool,
 }
 
 type Shared = Rc<RefCell<State>>;
@@ -272,17 +276,29 @@ fn sync_vectors(state: &Shared) {
         }
     }
     let mut s = state.borrow_mut();
+    let edit = s.edit.clone();
+    let want_sketch = edit.wants_sketch();
     // Pointers identify layers; versions count style/render recomputations
     // (a hit test may have refreshed a layer since the last push).
     let sig: Vec<(usize, u64)> = cells
         .iter()
         .map(|c| (Rc::as_ptr(c) as usize, c.render_version()))
         .collect();
-    if s.vectors_dirty || s.vectors_sig != sig {
+    if s.vectors_dirty || s.vectors_sig != sig || s.sketch_slot != want_sketch {
         s.vectors_dirty = false;
         s.vectors_sig = sig;
-        let data = cells.iter().map(|c| c.render_data()).collect();
+        let mut data: Vec<_> = cells.iter().map(|c| c.render_data()).collect();
+        if want_sketch {
+            // The sketch overlay is the topmost slot.
+            edit.take_sketch_dirty();
+            data.push(edit.sketch_data());
+        }
+        s.sketch_slot = want_sketch;
         s.renderer.set_vector_layers(data);
+        s.dirty = true;
+    } else if want_sketch && edit.take_sketch_dirty() {
+        s.renderer
+            .update_vector_layer(cells.len(), edit.sketch_data());
         s.dirty = true;
     }
 }
@@ -374,6 +390,9 @@ fn dispatch(st: &Shared, set: &InteractionSet, ev: &InputEvent) -> bool {
     };
     let stopped = view.update_if_changed(|v| set.handle_event(ev, v, size));
     st.borrow_mut().drag = set.pointer_count() > 0;
+    // Listener calls queued by edit interactions run with nothing borrowed.
+    set.run_deferred();
+    set.sync_edit();
     stopped
 }
 
@@ -415,6 +434,9 @@ pub async fn create_map(
     let renderer = Renderer::new(canvas.clone()).await?;
     log("ol: WebGPU renderer ready");
     view.set_size([cw, ch]);
+    interactions
+        .edit_env()
+        .set_context(Some(layers.clone()), Some(view.clone()));
     let state = Rc::new(RefCell::new(State {
         seen_view_rev: view.rev(),
         view,
@@ -433,6 +455,8 @@ pub async fn create_map(
         drag: false,
         down: None,
         tracker: MoveTracker::default(),
+        edit: interactions.edit_env().clone(),
+        sketch_slot: false,
     }));
     sync_layers(&state);
     sync_vectors(&state);
@@ -501,6 +525,8 @@ pub async fn create_map(
         "pointercancel",
         Box::new(move |e| {
             let p: web_sys::PointerEvent = e.unchecked_into();
+            // Abort translate drags and drawings before the pointer ends.
+            is.cancel_pointer();
             // A cancel ends the pointer like an up, without a click.
             dispatch(&st, &is, &InputEvent::PointerUp(dom_pointer(&cv, &p)));
             st.borrow_mut().down = None;
@@ -568,6 +594,8 @@ pub async fn create_map(
     let raf_id = Rc::new(Cell::new(0));
     let raf: RafSlot = Rc::new(RefCell::new(None));
     let weak_raf: Weak<RefCell<Option<RafClosure>>> = Rc::downgrade(&raf);
+    let canvas_tick = canvas.clone();
+    let last_cursor = Cell::new(crate::edit::Cursor::Default);
     let (st, tc, cancel, rid, sk, is_tick) = (
         state.clone(),
         target_cell.clone(),
@@ -596,6 +624,14 @@ pub async fn create_map(
                 (s.view.clone(), [s.css_w, s.css_h])
             };
             view.update_if_changed(|v| is_tick.tick(now, v, size));
+            // singleClick selections fire from tick; run their listeners.
+            is_tick.run_deferred();
+            is_tick.sync_edit();
+            let cur = is_tick.cursor();
+            if cur != last_cursor.get() {
+                last_cursor.set(cur);
+                let _ = canvas_tick.style().set_property("cursor", cur.css());
+            }
         }
         let (change, render_needed) = {
             let mut s = st.borrow_mut();

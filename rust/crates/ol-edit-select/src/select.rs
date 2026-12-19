@@ -147,6 +147,11 @@ impl<H: FeatureHit> Select<H> {
         self.set_selection(Vec::new());
     }
 
+    /// Whether a singleClick is waiting for its delay to elapse.
+    pub fn has_pending(&self) -> bool {
+        self.pending.is_some()
+    }
+
     /// Drain queued select events.
     pub fn take_events(&mut self) -> Vec<SelectEvent> {
         std::mem::take(&mut self.events)

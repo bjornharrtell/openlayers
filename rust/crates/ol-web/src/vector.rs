@@ -264,6 +264,12 @@ impl SourceCell {
         l.len() != n
     }
 
+    /// Deliver events queued by direct edits of `src` (the edit
+    /// interactions mutate the source in place). No borrow may be held.
+    pub fn flush_events(&self) {
+        self.flush(&[]);
+    }
+
     /// Deliver queued source events to listeners (no borrow is held).
     /// `hold` supplies cells of features that are no longer in the source.
     fn flush(&self, hold: &[(Uid, Rc<FeatureCell>)]) {
@@ -455,10 +461,17 @@ impl SourceCell {
 
 // ---- render conversion cache ----
 
+/// Selection style overrides: feature uid -> style used instead of the
+/// feature's own or the layer style.
+pub type Highlights = HashMap<Uid, StyleDef>;
+
 struct Entry {
     frev: u64,
     res: f64,
     uses_fn: bool,
+    /// Highlight generation the entry was computed with (None = not
+    /// highlighted).
+    hl: Option<u64>,
     feature: Option<RenderFeature>,
 }
 
@@ -477,6 +490,7 @@ pub struct LayerRender {
     resolution: f64,
     any_fn: bool,
     max_px: f32,
+    hl_gen: u64,
 }
 
 fn style_extent_px(st: &FeatureStyle) -> f32 {
@@ -484,10 +498,19 @@ fn style_extent_px(st: &FeatureStyle) -> f32 {
     half.max(st.image.as_ref().map_or(0.0, symbol_radius_px))
 }
 
-fn compute(source: &SourceCell, uid: Uid, layer_style: &StyleDef, res: f64) -> Entry {
+fn compute(
+    source: &SourceCell,
+    uid: Uid,
+    layer_style: &StyleDef,
+    res: f64,
+    hl: Option<(&StyleDef, u64)>,
+) -> Entry {
     let existing = source.existing_cell(uid);
     let own = existing.as_ref().and_then(|c| c.own_style());
-    let style = own.unwrap_or_else(|| layer_style.clone());
+    let style = match hl {
+        Some((h, _)) => h.clone(),
+        None => own.unwrap_or_else(|| layer_style.clone()),
+    };
     let uses_fn = style.is_fn();
     let styles = match &style {
         StyleDef::Static(v) => Some(v.clone()),
@@ -518,6 +541,7 @@ fn compute(source: &SourceCell, uid: Uid, layer_style: &StyleDef, res: f64) -> E
         frev: source.feature_revision(uid).unwrap_or(0),
         res,
         uses_fn,
+        hl: hl.map(|h| h.1),
         feature,
     }
 }
@@ -531,10 +555,23 @@ impl LayerRender {
         style_gen: u64,
         resolution: f64,
     ) -> bool {
+        self.needs_update_hl(source, style_gen, resolution, 0)
+    }
+
+    /// [`Self::needs_update`] with the highlight generation (a change of
+    /// the selection style set invalidates the cache).
+    pub fn needs_update_hl(
+        &self,
+        source: Option<&SourceCell>,
+        style_gen: u64,
+        resolution: f64,
+        hl_gen: u64,
+    ) -> bool {
         let (id, rev) = source.map_or((0, None), |s| (s.id(), Some(s.revision())));
         self.src_id != id
             || self.src_rev != rev
             || self.style_gen != style_gen
+            || self.hl_gen != hl_gen
             || (self.any_fn && self.resolution != resolution)
     }
 
@@ -547,6 +584,28 @@ impl LayerRender {
         style_gen: u64,
         resolution: f64,
     ) {
+        self.update_hl(
+            source,
+            layer_style,
+            style_gen,
+            resolution,
+            &Highlights::new(),
+            0,
+        );
+    }
+
+    /// [`Self::update`] with selection style overrides. Entries are reused
+    /// unless their highlight state or the generation changed; the features'
+    /// own styles are never modified.
+    pub fn update_hl(
+        &mut self,
+        source: &SourceCell,
+        layer_style: &StyleDef,
+        style_gen: u64,
+        resolution: f64,
+        highlights: &Highlights,
+        hl_gen: u64,
+    ) {
         let valid = self.src_id == source.id() && self.style_gen == style_gen;
         let mut old = std::mem::take(&mut self.entries);
         let mut entries = HashMap::new();
@@ -556,10 +615,22 @@ impl LayerRender {
             let Some(frev) = source.feature_revision(uid) else {
                 continue;
             };
-            let reuse = old
-                .remove(&uid)
-                .filter(|e| valid && e.frev == frev && (!e.uses_fn || e.res == resolution));
-            let e = reuse.unwrap_or_else(|| compute(source, uid, layer_style, resolution));
+            let hl = highlights.get(&uid);
+            let reuse = old.remove(&uid).filter(|e| {
+                valid
+                    && e.frev == frev
+                    && (!e.uses_fn || e.res == resolution)
+                    && e.hl == hl.map(|_| hl_gen)
+            });
+            let e = reuse.unwrap_or_else(|| {
+                compute(
+                    source,
+                    uid,
+                    layer_style,
+                    resolution,
+                    hl.map(|h| (h, hl_gen)),
+                )
+            });
             any_fn |= e.uses_fn;
             if let Some(f) = &e.feature {
                 for st in &f.style {
@@ -584,6 +655,7 @@ impl LayerRender {
             resolution,
             any_fn,
             max_px,
+            hl_gen,
         };
     }
 

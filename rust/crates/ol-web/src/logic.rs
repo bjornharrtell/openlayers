@@ -1,4 +1,5 @@
 //! Pure (native-testable) logic shared by the web glue and the JS facade.
+use crate::edit::{Cursor, EditEnv, EditHandle};
 use crate::vector::{FeatureCell, LayerRender, SourceCell, StyleDef};
 use ol_core::interaction::*;
 use ol_core::view::View;
@@ -225,6 +226,7 @@ pub enum LayerKind {
 /// Layer state shared between a JS layer object and the map rendering it.
 /// Setters bump a revision the frame loop polls.
 pub struct LayerCell {
+    uid: u32,
     kind: LayerKind,
     props: std::cell::Cell<LayerProps>,
     url: std::cell::RefCell<String>,
@@ -238,11 +240,16 @@ pub struct LayerCell {
     style_gen: std::cell::Cell<u64>,
     render: RefCell<LayerRender>,
     render_ver: std::cell::Cell<u64>,
+    /// Selection style overrides (see `set_highlights`).
+    highlights: RefCell<crate::vector::Highlights>,
+    hl_gen: std::cell::Cell<u64>,
 }
 
 impl LayerCell {
     pub fn new(kind: LayerKind, props: LayerProps, url: String, max_zoom: u32) -> Self {
+        static NEXT_LAYER_UID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
         Self {
+            uid: NEXT_LAYER_UID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             kind,
             props: std::cell::Cell::new(LayerProps {
                 visible: props.visible,
@@ -258,7 +265,30 @@ impl LayerCell {
             style_gen: std::cell::Cell::new(0),
             render: RefCell::new(LayerRender::default()),
             render_ver: std::cell::Cell::new(0),
+            highlights: RefCell::new(Default::default()),
+            hl_gen: std::cell::Cell::new(0),
         }
+    }
+    /// Replace the per-feature style overrides applied at render time (the
+    /// selection style). Feature styles are not touched; the cache is
+    /// invalidated through a generation counter. Returns whether the set
+    /// of overridden uids or a style changed (`changed` forces it).
+    pub fn set_highlights(&self, h: crate::vector::Highlights, changed: bool) {
+        let same_keys = {
+            let cur = self.highlights.borrow();
+            if cur.is_empty() && h.is_empty() {
+                return;
+            }
+            cur.len() == h.len() && h.keys().all(|k| cur.contains_key(k))
+        };
+        if same_keys && !changed {
+            return;
+        }
+        *self.highlights.borrow_mut() = h;
+        self.hl_gen.set(self.hl_gen.get() + 1);
+    }
+    pub fn highlight_gen(&self) -> u64 {
+        self.hl_gen.get()
     }
     pub fn source(&self) -> Option<Rc<SourceCell>> {
         self.source.borrow().clone()
@@ -280,9 +310,12 @@ impl LayerCell {
     /// revision, style, or resolution with a style function).
     pub fn needs_refresh(&self, resolution: f64) -> bool {
         let src = self.source();
-        self.render
-            .borrow()
-            .needs_update(src.as_deref(), self.style_gen.get(), resolution)
+        self.render.borrow().needs_update_hl(
+            src.as_deref(),
+            self.style_gen.get(),
+            resolution,
+            self.hl_gen.get(),
+        )
     }
     /// Re-evaluate styles when stale; returns whether anything was
     /// recomputed. JS style functions run here with no cell borrowed.
@@ -300,7 +333,15 @@ impl LayerCell {
         }
         let mut lr = std::mem::take(&mut *self.render.borrow_mut());
         let style = self.style();
-        lr.update(&src, &style, self.style_gen.get(), resolution);
+        let hl = self.highlights.borrow().clone();
+        lr.update_hl(
+            &src,
+            &style,
+            self.style_gen.get(),
+            resolution,
+            &hl,
+            self.hl_gen.get(),
+        );
         *self.render.borrow_mut() = lr;
         self.render_ver.set(self.render_ver.get() + 1);
         true
@@ -318,17 +359,29 @@ impl LayerCell {
             opacity: self.props().opacity as f32,
         }
     }
+    /// Process-unique layer id (the `layer` of edit-interaction hits).
+    pub fn uid(&self) -> u32 {
+        self.uid
+    }
     /// Features hit at `coord` (topmost first); refreshes styles first.
     pub fn hit(&self, coord: [f64; 2], resolution: f64, tolerance_px: f64) -> Vec<Rc<FeatureCell>> {
         let Some(src) = self.source() else {
             return Vec::new();
         };
+        self.hit_uids(coord, resolution, tolerance_px)
+            .into_iter()
+            .map(|u| src.cell(u))
+            .collect()
+    }
+    /// Source uids hit at `coord` (topmost first); refreshes styles first.
+    pub fn hit_uids(&self, coord: [f64; 2], resolution: f64, tolerance_px: f64) -> Vec<u64> {
+        let Some(src) = self.source() else {
+            return Vec::new();
+        };
         self.refresh(resolution);
-        let uids = self
-            .render
+        self.render
             .borrow()
-            .hit(&src, coord, resolution, tolerance_px);
-        uids.into_iter().map(|u| src.cell(u)).collect()
+            .hit(&src, coord, resolution, tolerance_px)
     }
     /// Attribution text (HTML) of the layer's source; empty for none.
     pub fn attributions(&self) -> String {
@@ -412,6 +465,14 @@ impl LayerSet {
             .borrow()
             .iter()
             .position(|l| std::rc::Rc::ptr_eq(l, c))
+    }
+    /// The layer with `LayerCell::uid` `uid`.
+    pub fn by_uid(&self, uid: u32) -> Option<std::rc::Rc<LayerCell>> {
+        self.layers
+            .borrow()
+            .iter()
+            .find(|l| l.uid() == uid)
+            .cloned()
     }
     /// Insert at `index` (clamped to the length); false if already present.
     pub fn insert(&self, index: usize, c: std::rc::Rc<LayerCell>) -> bool {
@@ -649,6 +710,11 @@ pub enum InteractionKind {
     KeyboardZoom,
     DragRotate,
     DragZoom,
+    Select,
+    Translate,
+    Draw,
+    Modify,
+    Snap,
 }
 
 fn kind_of(i: &dyn Interaction) -> Option<InteractionKind> {
@@ -681,6 +747,7 @@ pub struct InteractionCell {
     id: u32,
     kind: InteractionKind,
     inner: RefCell<Box<dyn Interaction>>,
+    edit: Option<Rc<dyn EditHandle>>,
 }
 
 impl InteractionCell {
@@ -689,7 +756,24 @@ impl InteractionCell {
             id,
             kind,
             inner: RefCell::new(i),
+            edit: None,
         }
+    }
+    /// An editing interaction: `handle` is attached to the map's
+    /// [`EditEnv`] while the cell is in a set.
+    pub fn new_edit(
+        id: u32,
+        kind: InteractionKind,
+        i: Box<dyn Interaction>,
+        handle: Rc<dyn EditHandle>,
+    ) -> Self {
+        Self {
+            edit: Some(handle),
+            ..Self::new(id, kind, i)
+        }
+    }
+    pub fn edit_handle(&self) -> Option<Rc<dyn EditHandle>> {
+        self.edit.clone()
     }
     pub fn id(&self) -> u32 {
         self.id
@@ -742,6 +826,7 @@ impl Interaction for Shared {
 pub struct InteractionSet {
     core: RefCell<Interactions>,
     cells: RefCell<Vec<Rc<InteractionCell>>>,
+    env: Rc<EditEnv>,
 }
 
 impl Default for InteractionSet {
@@ -749,6 +834,7 @@ impl Default for InteractionSet {
         Self {
             core: RefCell::new(Interactions::new()),
             cells: RefCell::new(Vec::new()),
+            env: EditEnv::new(),
         }
     }
 }
@@ -792,6 +878,9 @@ impl InteractionSet {
         self.core
             .borrow_mut()
             .insert(at, Box::new(Shared(c.clone())));
+        if let Some(h) = c.edit_handle() {
+            self.env.attach_handle(h);
+        }
         self.cells.borrow_mut().insert(at, c);
         true
     }
@@ -803,7 +892,11 @@ impl InteractionSet {
             return None;
         }
         self.core.borrow_mut().remove(i);
-        Some(self.cells.borrow_mut().remove(i))
+        let c = self.cells.borrow_mut().remove(i);
+        if let Some(h) = c.edit_handle() {
+            self.env.detach_handle(&h);
+        }
+        Some(c)
     }
     pub fn remove(&self, c: &Rc<InteractionCell>) -> bool {
         match self.position(c) {
@@ -816,12 +909,37 @@ impl InteractionSet {
         self.core.borrow().pointers().len()
     }
     /// Dispatch to the active interactions; true if one stopped propagation.
+    /// Callbacks of editing interactions are queued; call `run_deferred`
+    /// afterwards with no borrow held.
     pub fn handle_event(&self, ev: &InputEvent, view: &mut View, size: Size) -> bool {
         self.core.borrow_mut().handle_event(ev, view, size)
     }
     /// Fire elapsed interaction timeouts.
     pub fn tick(&self, now: f64, view: &mut View, size: Size) {
         self.core.borrow_mut().tick(now, view, size);
+    }
+    /// The shared state of the editing interactions in this set.
+    pub fn edit_env(&self) -> &Rc<EditEnv> {
+        &self.env
+    }
+    /// The layers editing interactions hit-test and edit.
+    pub fn set_layers(&self, layers: Rc<LayerSet>) {
+        self.env.set_layers(Some(layers));
+    }
+    /// A pointer was cancelled: abort drags and drawings.
+    pub fn cancel_pointer(&self) {
+        self.env.cancel();
+    }
+    /// Apply selection styles; call once per frame before drawing.
+    pub fn sync_edit(&self) {
+        self.env.sync();
+    }
+    /// Run queued interaction callbacks (JS listeners).
+    pub fn run_deferred(&self) {
+        self.env.run_deferred();
+    }
+    pub fn cursor(&self) -> Cursor {
+        self.env.cursor()
     }
 }
 

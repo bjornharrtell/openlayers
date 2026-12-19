@@ -10,6 +10,8 @@ ol-core = { path = "../ol-core" }
 ol-geom = { path = "../ol-geom" }
 ol-render = { path = "../ol-render" }
 ol-source = { path = "../ol-source" }
+ol-edit-select = { path = "../ol-edit-select" }
+ol-edit-draw = { path = "../ol-edit-draw" }
 ol-format = { path = "../ol-format" }
 ol-proj = { path = "../ol-proj" }
 serde_json.workspace = true

@@ -256,6 +256,13 @@ impl Draw {
         });
     }
 
+    /// Finish with the vertices placed so far (`finishDrawing`); aborts
+    /// when there are fewer than the minimum.
+    pub fn finish_drawing(&mut self, ctx: &mut EditCtx) {
+        let pts = self.pts.clone();
+        self.finish(ctx, pts);
+    }
+
     /// Remove the last placed vertex; aborts when none are left.
     pub fn remove_last_point(&mut self) {
         if !self.drawing {

@@ -144,6 +144,37 @@ pub fn default_style() -> Vec<FeatureStyle> {
     }]
 }
 
+/// Selection highlight and sketch style (OpenLayers' default select
+/// style): a white 50% fill, a white 5 px outline under a blue 3 px line,
+/// and a blue point with a white rim.
+pub fn default_edit_style() -> Vec<FeatureStyle> {
+    let white = [1.0, 1.0, 1.0, 1.0];
+    let blue = [0.0, 0.6, 1.0, 1.0];
+    let line = |color, width| Stroke {
+        color,
+        width,
+        ..Default::default()
+    };
+    vec![
+        FeatureStyle {
+            fill: Some(Fill {
+                color: [1.0, 1.0, 1.0, 0.5],
+            }),
+            stroke: Some(line(white, 5.0)),
+            image: Some(ImageStyle::Circle(CircleStyle {
+                radius: 6.0,
+                fill: Some(Fill { color: blue }),
+                stroke: Some(line(white, 1.5)),
+            })),
+            ..Default::default()
+        },
+        FeatureStyle {
+            stroke: Some(line(blue, 3.0)),
+            ..Default::default()
+        },
+    ]
+}
+
 /// Largest distance (px) from the center of a point symbol to its edge.
 pub fn symbol_radius_px(img: &ImageStyle) -> f32 {
     let half = |s: &Option<Stroke>| s.as_ref().map_or(0.0, |s| s.width / 2.0);

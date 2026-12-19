@@ -248,6 +248,21 @@ impl Renderer {
         self.rebuild_slots();
     }
 
+    /// Replace one layer set with `set_vector_layers` in place (index among
+    /// those layers), re-rasterizing only that slot. False when out of range.
+    pub fn update_vector_layer(&mut self, index: usize, data: VectorLayerData) -> bool {
+        if index >= self.extra_layers.len() {
+            return false;
+        }
+        let offset = self.slots.len().saturating_sub(self.extra_layers.len());
+        self.extra_layers[index] = data.clone();
+        if let Some(s) = self.slots.get_mut(offset + index) {
+            s.data = data;
+            s.dirty = true;
+        }
+        true
+    }
+
     fn rebuild_slots(&mut self) {
         let mut datas: Vec<(bool, VectorLayerData)> = Vec::new();
         if let Some(shapes) = &self.vector {
