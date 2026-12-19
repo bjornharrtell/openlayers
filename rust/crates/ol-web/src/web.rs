@@ -1,8 +1,8 @@
 //! Web glue: map target, pointer/wheel events, tile fetching, frame loop.
 use crate::logic::{
     event_time, is_click, is_editable_target, modifiers, pointer_event, wheel_mode, DomPointer,
-    InteractionSet, LayerCell, LayerKind, LayerSet, MapEventType, MoveChange, MoveTracker,
-    ViewCell,
+    InteractionSet, LayerCell, LayerKind, LayerSet, LoadTracker, MapEventType, MoveChange,
+    MoveTracker, RenderCompleteTracker, SingleClickTracker, ViewCell,
 };
 use crate::tile_layers::{LayerSource, TileModel, TileRequest};
 use crate::vector::SourceCell;
@@ -23,6 +23,33 @@ pub struct MapEvent {
     pub typ: MapEventType,
     pub pixel: Option<[f64; 2]>,
     pub coordinate: Option<[f64; 2]>,
+    /// Pointer details of the originating DOM event (pointer events only).
+    pub detail: PointerDetail,
+}
+
+impl MapEvent {
+    /// An event without pointer data.
+    pub fn bare(typ: MapEventType) -> Self {
+        Self {
+            typ,
+            pixel: None,
+            coordinate: None,
+            detail: PointerDetail::default(),
+        }
+    }
+}
+
+/// Modifier keys and pointer kind of a pointer-derived map event, for
+/// `ol/events/condition` predicates in JS.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PointerDetail {
+    pub alt: bool,
+    pub shift: bool,
+    pub ctrl: bool,
+    pub meta: bool,
+    pub button: i32,
+    pub pointer_type: String,
+    pub primary: bool,
 }
 
 /// Receives map events. Called with no internal borrows held, so the
@@ -49,6 +76,10 @@ struct State {
     down: Option<(f64, f64)>,
     seen_view_rev: u64,
     tracker: MoveTracker,
+    single: SingleClickTracker,
+    last_click: PointerDetail,
+    load: LoadTracker,
+    complete: RenderCompleteTracker,
     /// Edit interactions of the map (selection styles, sketch overlay).
     edit: Rc<crate::edit::EditEnv>,
     /// The last vector push included the sketch slot (always the last).
@@ -254,12 +285,15 @@ fn sync_layers(state: &Shared) {
         s.renderer.clear_layer_tiles(*id);
     }
     for c in &xyz {
-        let g = s
-            .grids
-            .entry(c.uid())
-            .or_insert_with(|| TileGrid::xyz(c.max_zoom()));
-        if g.max_zoom != c.max_zoom() {
-            *g = TileGrid::xyz(c.max_zoom());
+        let g = s.grids.entry(c.uid()).or_insert_with(|| c.tile_grid());
+        let want = c.tile_grid();
+        if g.max_zoom != want.max_zoom
+            || g.min_zoom != want.min_zoom
+            || g.tile_size != want.tile_size
+        {
+            *g = want;
+            // Tiles of another grid size or zoom range do not fit.
+            s.renderer.clear_layer_tiles(c.uid());
         }
     }
     let specs: Vec<TileLayerSpec> = xyz
@@ -362,7 +396,14 @@ async fn load_geojson(
 
 /// Build and send a pointer-derived event (no state borrow is held while the
 /// sink runs).
-fn emit_pointer(st: &Shared, sink: &EventSink, typ: MapEventType, x: f64, y: f64) {
+fn emit_pointer(
+    st: &Shared,
+    sink: &EventSink,
+    typ: MapEventType,
+    x: f64,
+    y: f64,
+    detail: PointerDetail,
+) {
     let coordinate = {
         let s = st.borrow();
         s.view
@@ -372,7 +413,20 @@ fn emit_pointer(st: &Shared, sink: &EventSink, typ: MapEventType, x: f64, y: f64
         typ,
         pixel: Some([x, y]),
         coordinate: Some(coordinate),
+        detail,
     });
+}
+
+fn detail_of(p: &web_sys::PointerEvent) -> PointerDetail {
+    PointerDetail {
+        alt: p.alt_key(),
+        shift: p.shift_key(),
+        ctrl: p.ctrl_key(),
+        meta: p.meta_key(),
+        button: p.button() as i32,
+        pointer_type: p.pointer_type(),
+        primary: p.is_primary(),
+    }
 }
 
 fn now_ms() -> f64 {
@@ -488,6 +542,10 @@ pub async fn create_map(
         drag: false,
         down: None,
         tracker: MoveTracker::default(),
+        single: SingleClickTracker::default(),
+        last_click: PointerDetail::default(),
+        load: LoadTracker::default(),
+        complete: RenderCompleteTracker::default(),
         edit: interactions.edit_env().clone(),
         sketch_slot: false,
     }));
@@ -529,9 +587,13 @@ pub async fn create_map(
             let pe = dom_pointer(&cv, &p);
             dispatch(&st, &is, &InputEvent::PointerMove(pe));
             // Hover only: no pointermove event while a pointer is pressed.
-            if !st.borrow().drag {
-                emit_pointer(&st, &sk, MapEventType::PointerMove, pe.pos[0], pe.pos[1]);
-            }
+            let dragging = st.borrow().drag;
+            let typ = if dragging {
+                MapEventType::PointerDrag
+            } else {
+                MapEventType::PointerMove
+            };
+            emit_pointer(&st, &sk, typ, pe.pos[0], pe.pos[1], detail_of(&p));
         }),
     );
     let (st, sk, cv, is) = (
@@ -549,7 +611,13 @@ pub async fn create_map(
             let down = st.borrow_mut().down.take();
             let up = (pe.pos[0], pe.pos[1]);
             if down.is_some_and(|d| is_click(d, up)) {
-                emit_pointer(&st, &sk, MapEventType::Click, up.0, up.1);
+                let d = detail_of(&p);
+                {
+                    let mut s = st.borrow_mut();
+                    s.single.click(now_ms(), [up.0, up.1]);
+                    s.last_click = d.clone();
+                }
+                emit_pointer(&st, &sk, MapEventType::Click, up.0, up.1, d);
             }
         }),
     );
@@ -565,11 +633,28 @@ pub async fn create_map(
             st.borrow_mut().down = None;
         }),
     );
-    let (st, cv, is) = (state.clone(), canvas.clone(), interactions.clone());
+    let (st, sk, cv, is) = (
+        state.clone(),
+        sink.clone(),
+        canvas.clone(),
+        interactions.clone(),
+    );
     listen(
         "dblclick",
         Box::new(move |e| {
             let m: web_sys::MouseEvent = e.unchecked_into();
+            let pos = client_pos(&cv, m.client_x(), m.client_y());
+            st.borrow_mut().single.cancel();
+            let d = PointerDetail {
+                alt: m.alt_key(),
+                shift: m.shift_key(),
+                ctrl: m.ctrl_key(),
+                meta: m.meta_key(),
+                button: m.button() as i32,
+                pointer_type: "mouse".into(),
+                primary: true,
+            };
+            emit_pointer(&st, &sk, MapEventType::DblClick, pos[0], pos[1], d);
             let ev = InputEvent::DblClick(DblClickEvent {
                 pos: client_pos(&cv, m.client_x(), m.client_y()),
                 time: dom_time(m.time_stamp()),
@@ -666,7 +751,12 @@ pub async fn create_map(
                 let _ = canvas_tick.style().set_property("cursor", cur.css());
             }
         }
-        let (change, render_needed) = {
+        let due = st.borrow_mut().single.due(now);
+        if let Some(p) = due {
+            let d = st.borrow().last_click.clone();
+            emit_pointer(&st, &sk, MapEventType::SingleClick, p[0], p[1], d);
+        }
+        let (change, render_needed, busy_now) = {
             let mut s = st.borrow_mut();
             if s.view.read(|v| v.is_animating()) {
                 s.view.update(|v| {
@@ -684,17 +774,15 @@ pub async fn create_map(
             // A pending overlay re-raster (view settled) needs a render even
             // when nothing else changed, or the overlay never re-sharpens.
             let overlay_pending = s.renderer.overlay_pending();
+            let busy_now = busy || overlay_pending || s.model.in_flight_total() > 0;
             (
                 s.tracker.update(snap, busy),
                 dirty || s.dirty || overlay_pending,
+                busy_now,
             )
         };
         if change == MoveChange::Start {
-            sk(MapEvent {
-                typ: MapEventType::MoveStart,
-                pixel: None,
-                coordinate: None,
-            });
+            sk(MapEvent::bare(MapEventType::MoveStart));
         }
         if render_needed {
             let mut s = st.borrow_mut();
@@ -706,18 +794,27 @@ pub async fn create_map(
             let view = s.view.read(|v| v.clone());
             s.renderer.render_layers(&view, None, &wanted);
             drop(s);
-            sk(MapEvent {
-                typ: MapEventType::PostRender,
-                pixel: None,
-                coordinate: None,
-            });
+            sk(MapEvent::bare(MapEventType::PostRender));
         }
         if change == MoveChange::End {
-            sk(MapEvent {
-                typ: MapEventType::MoveEnd,
-                pixel: None,
-                coordinate: None,
-            });
+            sk(MapEvent::bare(MapEventType::MoveEnd));
+        }
+        // loadstart/loadend follow the pending tile requests;
+        // rendercomplete is the first idle frame after a render.
+        let (load, complete) = {
+            let mut s = st.borrow_mut();
+            let loading = s.model.in_flight_total() > 0;
+            let busy = busy_now || loading || s.dirty;
+            (
+                s.load.update(loading),
+                s.complete.frame(render_needed, busy),
+            )
+        };
+        for typ in load
+            .into_iter()
+            .chain(complete.then_some(MapEventType::RenderComplete))
+        {
+            sk(MapEvent::bare(typ));
         }
         if !cancel.get() {
             if let Some(c) = slot.borrow().as_ref() {

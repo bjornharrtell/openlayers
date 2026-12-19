@@ -41,6 +41,125 @@ pub fn to_geojson(g: &Geometry) -> Value {
     serde_json::from_str(&ol_format::geojson::write_geometry(g)).unwrap_or(Value::Null)
 }
 
+/// Transform a geometry between registered projection codes.
+pub fn transform_geometry(g: &Geometry, src: &str, dst: &str) -> Result<Geometry, String> {
+    let f = ol_proj::get_transform(src, dst)
+        .ok_or_else(|| format!("unknown projection pair {src} -> {dst}"))?;
+    Ok(g.transform(|c| {
+        let o = f([c.x, c.y]);
+        ol_geom::geo_types::Coord { x: o[0], y: o[1] }
+    }))
+}
+
+/// Parse GeoJSON text into features, reading coordinates in `data` and
+/// returning them in `feature` (no conversion when equal or `None`).
+pub fn read_features(
+    text: &str,
+    data: &str,
+    feature: Option<&str>,
+) -> Result<Vec<ol_geom::Feature>, String> {
+    let mut fs = ol_format::geojson::read_features(text).map_err(|e| e.to_string())?;
+    if let Some(to) = feature.filter(|f| *f != data) {
+        for f in &mut fs {
+            if let Some(g) = &f.geometry {
+                f.geometry = Some(transform_geometry(g, data, to)?);
+            }
+        }
+    }
+    Ok(fs)
+}
+
+/// Serialize features as a GeoJSON FeatureCollection; geometries are
+/// converted from `feature` to `data` first when they differ.
+pub fn write_features(
+    fs: &[ol_geom::Feature],
+    feature: Option<&str>,
+    data: &str,
+) -> Result<String, String> {
+    let mut out = fs.to_vec();
+    if let Some(from) = feature.filter(|f| *f != data) {
+        for f in &mut out {
+            if let Some(g) = &f.geometry {
+                f.geometry = Some(transform_geometry(g, from, data)?);
+            }
+        }
+    }
+    Ok(ol_format::geojson::write_features(&out))
+}
+
+/// Spherical (great circle) length in meters of a geometry in `projection`.
+pub fn sphere_length(g: &Geometry, projection: &str, radius: f64) -> Result<f64, String> {
+    use ol_core::sphere::get_length_of_line;
+    use ol_geom::geo_types::Geometry as G;
+    let g = transform_geometry(g, projection, "EPSG:4326")?;
+    fn ls(l: &ol_geom::geo_types::LineString<f64>, r: f64) -> f64 {
+        let pts: Vec<[f64; 2]> = l.0.iter().map(|c| [c.x, c.y]).collect();
+        get_length_of_line(&pts, r)
+    }
+    fn poly(p: &ol_geom::geo_types::Polygon<f64>, r: f64) -> f64 {
+        ls(p.exterior(), r) + p.interiors().iter().map(|i| ls(i, r)).sum::<f64>()
+    }
+    fn one(g: &G<f64>, r: f64) -> f64 {
+        match g {
+            G::LineString(l) => ls(l, r),
+            G::MultiLineString(m) => m.0.iter().map(|l| ls(l, r)).sum(),
+            G::Polygon(p) => poly(p, r),
+            G::MultiPolygon(m) => m.0.iter().map(|p| poly(p, r)).sum(),
+            G::GeometryCollection(c) => c.0.iter().map(|g| one(g, r)).sum(),
+            G::Line(l) => ls(
+                &ol_geom::geo_types::LineString::from(vec![l.start, l.end]),
+                r,
+            ),
+            G::Rect(x) => poly(&x.to_polygon(), r),
+            G::Triangle(t) => poly(&t.to_polygon(), r),
+            _ => 0.0,
+        }
+    }
+    Ok(one(&g.geom, radius))
+}
+
+/// Spherical area in square meters of a geometry in `projection`.
+pub fn sphere_area(g: &Geometry, projection: &str, radius: f64) -> Result<f64, String> {
+    use ol_core::sphere::get_polygon_area;
+    use ol_geom::geo_types::Geometry as G;
+    let g = transform_geometry(g, projection, "EPSG:4326")?;
+    fn poly(p: &ol_geom::geo_types::Polygon<f64>, r: f64) -> f64 {
+        let ring = |l: &ol_geom::geo_types::LineString<f64>| -> Vec<[f64; 2]> {
+            l.0.iter().map(|c| [c.x, c.y]).collect()
+        };
+        let mut rings = vec![ring(p.exterior())];
+        rings.extend(p.interiors().iter().map(ring));
+        get_polygon_area(&rings, r)
+    }
+    fn one(g: &G<f64>, r: f64) -> f64 {
+        match g {
+            G::Polygon(p) => poly(p, r),
+            G::MultiPolygon(m) => m.0.iter().map(|p| poly(p, r)).sum(),
+            G::GeometryCollection(c) => c.0.iter().map(|g| one(g, r)).sum(),
+            G::Rect(x) => poly(&x.to_polygon(), r),
+            G::Triangle(t) => poly(&t.to_polygon(), r),
+            _ => 0.0,
+        }
+    }
+    Ok(one(&g.geom, radius))
+}
+
+/// First and last coordinate of a geometry (flat vertex order).
+pub fn first_last(g: &Geometry) -> Option<([f64; 2], [f64; 2])> {
+    let flat = flat_coords(g);
+    Some((*flat.first()?, *flat.last()?))
+}
+
+/// All vertices in order.
+pub fn flat_coords(g: &Geometry) -> Vec<[f64; 2]> {
+    let mut out = Vec::new();
+    let _ = g.transform(|c| {
+        out.push([c.x, c.y]);
+        c
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,5 +187,54 @@ mod tests {
             to_geojson(&g)["coordinates"],
             json!([[1.0, 2.0], [3.0, 4.0]])
         );
+    }
+
+    #[test]
+    fn read_and_write_with_projections() {
+        let text = r#"{"type":"FeatureCollection","features":[{"type":"Feature","id":"a",
+            "properties":{"n":1},"geometry":{"type":"Point","coordinates":[180,0]}}]}"#;
+        let fs = read_features(text, "EPSG:4326", Some("EPSG:3857")).unwrap();
+        assert_eq!(fs.len(), 1);
+        let c = coordinates(fs[0].geometry.as_ref().unwrap());
+        assert!((c[0].as_f64().unwrap() - 20037508.342789244).abs() < 1e-6);
+        let out = write_features(&fs, Some("EPSG:3857"), "EPSG:4326").unwrap();
+        let back: Value = serde_json::from_str(&out).unwrap();
+        let x = back["features"][0]["geometry"]["coordinates"][0]
+            .as_f64()
+            .unwrap();
+        assert!((x - 180.0).abs() < 1e-9);
+        assert!(read_features(text, "EPSG:4326", Some("EPSG:nope")).is_err());
+        let same = read_features(text, "EPSG:4326", None).unwrap();
+        assert_eq!(
+            coordinates(same[0].geometry.as_ref().unwrap()),
+            json!([180.0, 0.0])
+        );
+    }
+
+    #[test]
+    fn sphere_metrics_in_mercator() {
+        let a = ol_proj::lonlat_to_3857([0.0, 0.0]);
+        let b = ol_proj::lonlat_to_3857([0.0, 1.0]);
+        let line = from_kind_coords("LineString", &json!([a, b])).unwrap();
+        let l = sphere_length(&line, "EPSG:3857", ol_core::sphere::DEFAULT_RADIUS).unwrap();
+        assert!((l - 111195.0797).abs() < 0.01, "{l}");
+        let p = |x: f64, y: f64| ol_proj::lonlat_to_3857([x, y]);
+        let ring = json!([[
+            p(0.0, 0.0),
+            p(0.0, 1.0),
+            p(1.0, 1.0),
+            p(1.0, 0.0),
+            p(0.0, 0.0)
+        ]]);
+        let poly = from_kind_coords("Polygon", &ring).unwrap();
+        let ar = sphere_area(&poly, "EPSG:3857", ol_core::sphere::DEFAULT_RADIUS).unwrap();
+        assert!((ar / 1e6 - 12364.0).abs() < 10.0, "{ar}");
+        assert_eq!(sphere_area(&line, "EPSG:3857", 1.0).unwrap(), 0.0);
+    }
+
+    #[test]
+    fn first_and_last_coordinates() {
+        let g = from_kind_coords("LineString", &json!([[1, 2], [3, 4], [5, 6]])).unwrap();
+        assert_eq!(first_last(&g), Some(([1.0, 2.0], [5.0, 6.0])));
     }
 }

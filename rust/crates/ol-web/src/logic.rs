@@ -16,6 +16,12 @@ pub enum MapEventType {
     Click,
     PointerMove,
     PostRender,
+    SingleClick,
+    DblClick,
+    PointerDrag,
+    RenderComplete,
+    LoadStart,
+    LoadEnd,
 }
 
 impl MapEventType {
@@ -26,6 +32,12 @@ impl MapEventType {
             "click" => Self::Click,
             "pointermove" => Self::PointerMove,
             "postrender" => Self::PostRender,
+            "singleclick" => Self::SingleClick,
+            "dblclick" => Self::DblClick,
+            "pointerdrag" => Self::PointerDrag,
+            "rendercomplete" => Self::RenderComplete,
+            "loadstart" => Self::LoadStart,
+            "loadend" => Self::LoadEnd,
             _ => return None,
         })
     }
@@ -36,6 +48,12 @@ impl MapEventType {
             Self::Click => "click",
             Self::PointerMove => "pointermove",
             Self::PostRender => "postrender",
+            Self::SingleClick => "singleclick",
+            Self::DblClick => "dblclick",
+            Self::PointerDrag => "pointerdrag",
+            Self::RenderComplete => "rendercomplete",
+            Self::LoadStart => "loadstart",
+            Self::LoadEnd => "loadend",
         }
     }
 }
@@ -231,6 +249,8 @@ pub struct LayerCell {
     props: std::cell::Cell<LayerProps>,
     url: std::cell::RefCell<String>,
     max_zoom: std::cell::Cell<u32>,
+    min_zoom: std::cell::Cell<u32>,
+    tile_size: std::cell::Cell<u32>,
     z_index: std::cell::Cell<i32>,
     attributions: std::cell::RefCell<String>,
     rev: std::cell::Cell<u64>,
@@ -257,6 +277,8 @@ impl LayerCell {
             }),
             url: std::cell::RefCell::new(url),
             max_zoom: std::cell::Cell::new(max_zoom),
+            min_zoom: std::cell::Cell::new(0),
+            tile_size: std::cell::Cell::new(256),
             z_index: std::cell::Cell::new(0),
             attributions: std::cell::RefCell::new(String::new()),
             rev: std::cell::Cell::new(0),
@@ -411,6 +433,27 @@ impl LayerCell {
     }
     pub fn max_zoom(&self) -> u32 {
         self.max_zoom.get()
+    }
+    pub fn min_zoom(&self) -> u32 {
+        self.min_zoom.get()
+    }
+    pub fn tile_size(&self) -> u32 {
+        self.tile_size.get()
+    }
+    /// XYZ grid options (`minZoom`, square `tileSize`).
+    pub fn set_tile_options(&self, min_zoom: u32, tile_size: u32) {
+        self.min_zoom.set(min_zoom.min(self.max_zoom.get()));
+        self.tile_size.set(tile_size.max(1));
+        self.bump();
+    }
+    /// The tile grid described by this layer's options.
+    pub fn tile_grid(&self) -> ol_core::tilegrid::TileGrid {
+        ol_core::tilegrid::TileGrid::create_xyz(ol_core::tilegrid::XyzOptions {
+            max_zoom: self.max_zoom.get(),
+            min_zoom: self.min_zoom.get(),
+            tile_size: self.tile_size.get(),
+            ..Default::default()
+        })
     }
     pub fn z_index(&self) -> i32 {
         self.z_index.get()
@@ -609,6 +652,82 @@ impl MoveTracker {
         } else {
             MoveChange::Nothing
         }
+    }
+}
+
+/// Milliseconds a click waits for a second one before it is a `singleclick`.
+pub const SINGLE_CLICK_DELAY_MS: f64 = 250.0;
+
+/// Derives `singleclick` from `click`: a click is reported once
+/// `SINGLE_CLICK_DELAY_MS` passed without a second click.
+#[derive(Default, Debug)]
+pub struct SingleClickTracker {
+    pending: Option<(f64, [f64; 2])>,
+}
+
+impl SingleClickTracker {
+    /// A click at `pixel` at time `now` (ms). A click within the delay of
+    /// a pending one cancels it (double click) and is itself dropped.
+    pub fn click(&mut self, now: f64, pixel: [f64; 2]) {
+        self.pending = match self.pending {
+            Some((t, _)) if now - t < SINGLE_CLICK_DELAY_MS => None,
+            _ => Some((now, pixel)),
+        };
+    }
+    /// The DOM `dblclick` arrived: nothing is pending any more.
+    pub fn cancel(&mut self) {
+        self.pending = None;
+    }
+    /// The pixel of a click whose delay has elapsed at `now`.
+    pub fn due(&mut self, now: f64) -> Option<[f64; 2]> {
+        match self.pending {
+            Some((t, p)) if now - t >= SINGLE_CLICK_DELAY_MS => {
+                self.pending = None;
+                Some(p)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Edge of a `loading` flag: `loadstart` / `loadend`.
+#[derive(Default, Debug)]
+pub struct LoadTracker {
+    loading: bool,
+}
+
+impl LoadTracker {
+    pub fn update(&mut self, loading: bool) -> Option<MapEventType> {
+        if loading == self.loading {
+            return None;
+        }
+        self.loading = loading;
+        Some(if loading {
+            MapEventType::LoadStart
+        } else {
+            MapEventType::LoadEnd
+        })
+    }
+}
+
+/// `rendercomplete`: fires once on the first frame after a render where
+/// nothing is busy (no animation, drag, pending tile or overlay re-raster).
+/// This approximates OpenLayers, which also waits for sources to be ready.
+#[derive(Default, Debug)]
+pub struct RenderCompleteTracker {
+    armed: bool,
+}
+
+impl RenderCompleteTracker {
+    pub fn frame(&mut self, rendered: bool, busy: bool) -> bool {
+        if rendered {
+            self.armed = true;
+        }
+        if self.armed && !busy {
+            self.armed = false;
+            return true;
+        }
+        false
     }
 }
 
@@ -960,6 +1079,12 @@ mod tests {
             MapEventType::Click,
             MapEventType::PointerMove,
             MapEventType::PostRender,
+            MapEventType::SingleClick,
+            MapEventType::DblClick,
+            MapEventType::PointerDrag,
+            MapEventType::RenderComplete,
+            MapEventType::LoadStart,
+            MapEventType::LoadEnd,
         ] {
             assert_eq!(MapEventType::from_name(t.name()), Some(t));
         }
@@ -1068,6 +1193,56 @@ mod tests {
         assert!(s.insert(0, a.clone()));
         assert_eq!(s.position(&a), Some(0));
         assert!(s.remove_at(9).is_none());
+    }
+
+    #[test]
+    fn tile_options_build_grid() {
+        let c = LayerCell::new(
+            LayerKind::Xyz,
+            LayerProps {
+                visible: true,
+                opacity: 1.0,
+            },
+            String::new(),
+            12,
+        );
+        let g = c.tile_grid();
+        assert_eq!((g.min_zoom, g.max_zoom, g.tile_size), (0, 12, 256));
+        c.set_tile_options(3, 512);
+        let g = c.tile_grid();
+        assert_eq!((g.min_zoom, g.max_zoom, g.tile_size), (3, 12, 512));
+        assert!((g.resolution(0) - 156543.03392804097 / 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn single_click_waits_and_double_cancels() {
+        let mut t = SingleClickTracker::default();
+        t.click(1000.0, [1.0, 2.0]);
+        assert_eq!(t.due(1100.0), None);
+        assert_eq!(t.due(1250.0), Some([1.0, 2.0]));
+        assert_eq!(t.due(1300.0), None);
+        t.click(2000.0, [1.0, 1.0]);
+        t.click(2100.0, [1.0, 1.0]);
+        assert_eq!(t.due(2500.0), None);
+        t.click(3000.0, [3.0, 3.0]);
+        t.cancel();
+        assert_eq!(t.due(4000.0), None);
+    }
+
+    #[test]
+    fn load_and_render_complete_trackers() {
+        let mut l = LoadTracker::default();
+        assert_eq!(l.update(false), None);
+        assert_eq!(l.update(true), Some(MapEventType::LoadStart));
+        assert_eq!(l.update(true), None);
+        assert_eq!(l.update(false), Some(MapEventType::LoadEnd));
+        let mut r = RenderCompleteTracker::default();
+        assert!(!r.frame(false, false));
+        assert!(!r.frame(true, true));
+        assert!(!r.frame(false, true));
+        assert!(r.frame(false, false));
+        assert!(!r.frame(false, false));
+        assert!(r.frame(true, false));
     }
 
     #[test]

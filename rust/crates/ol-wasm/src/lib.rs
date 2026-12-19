@@ -629,7 +629,8 @@ impl View {
             rotation: get(options, "rotation").as_f64(),
             anchor: coord_arg(&get(options, "anchor")),
             duration: get(options, "duration").as_f64().unwrap_or(1000.0),
-            easing: easing_by_name(&get(options, "easing").as_string().unwrap_or_default()),
+            easing: ol_core::easing::in_and_out,
+            custom_easing: None,
         };
         self.cell.update(|v| v.animate(opts));
     }
