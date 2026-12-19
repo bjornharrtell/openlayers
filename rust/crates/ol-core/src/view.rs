@@ -21,6 +21,28 @@ pub struct AnimateOptions {
     /// Duration in milliseconds.
     pub duration: f64,
     pub easing: fn(f64) -> f64,
+    /// When set, used instead of `easing` (for example a JS function).
+    pub custom_easing: Option<CustomEasing>,
+}
+
+/// A shared easing closure `t in [0, 1] -> progress`.
+#[derive(Clone)]
+pub struct CustomEasing(pub std::rc::Rc<dyn Fn(f64) -> f64>);
+
+impl std::fmt::Debug for CustomEasing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CustomEasing")
+    }
+}
+
+impl AnimateOptions {
+    /// Apply the easing (custom one first).
+    pub fn ease(&self, t: f64) -> f64 {
+        match &self.custom_easing {
+            Some(c) => (c.0)(t),
+            None => (self.easing)(t),
+        }
+    }
 }
 
 impl Default for AnimateOptions {
@@ -33,6 +55,7 @@ impl Default for AnimateOptions {
             anchor: None,
             duration: 1000.0,
             easing: easing::in_and_out,
+            custom_easing: None,
         }
     }
 }
@@ -385,7 +408,7 @@ impl View {
             } else {
                 ((now - start) / a.opts.duration).clamp(0.0, 1.0)
             };
-            let f = (a.opts.easing)(progress);
+            let f = a.opts.ease(progress);
             let a = a.clone();
             let mut center = None;
             let mut resolution = None;
@@ -704,6 +727,22 @@ mod tests {
         assert_eq!(v.center(), [100.0, 0.0]);
         assert!(close(v.resolution(), 2.0));
         assert!(!v.is_animating());
+    }
+
+    #[test]
+    fn custom_easing_is_used() {
+        let mut v = View::new([0.0, 0.0], 10.0);
+        v.animate(AnimateOptions {
+            center: Some([100.0, 0.0]),
+            duration: 100.0,
+            custom_easing: Some(CustomEasing(std::rc::Rc::new(|t| t * t))),
+            ..Default::default()
+        });
+        v.advance_animations(0.0);
+        v.advance_animations(50.0);
+        assert!(close(v.center()[0], 25.0));
+        v.advance_animations(100.0);
+        assert_eq!(v.center(), [100.0, 0.0]);
     }
 
     #[test]

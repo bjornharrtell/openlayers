@@ -10,6 +10,7 @@ pub mod extent;
 pub mod interaction;
 pub mod math;
 pub mod object;
+pub mod sphere;
 pub mod tilegrid;
 pub mod tilequeue;
 pub mod view;
