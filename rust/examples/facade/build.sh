@@ -1,6 +1,8 @@
 #!/bin/sh
 # Build the wasm package and report size. Requires rustup (wasm32 target),
 # wasm-bindgen-cli matching the wasm-bindgen crate version; wasm-opt optional.
+# Development: `cargo xtask wasm` and `cargo xtask watch --serve` (from rust/)
+# do the same without shell; see xtask/README.md.
 set -eu
 cd "$(dirname "$0")/../.."
 cargo build -p ol-wasm --release --target wasm32-unknown-unknown

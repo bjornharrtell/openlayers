@@ -1,5 +1,8 @@
 # rust/site: JS examples on the Rust/wasm facade
 
+> Development: `cargo xtask wasm` builds the package and `cargo xtask watch --serve`
+> rebuilds and live-reloads (run from `rust/`; see `xtask/README.md`).
+
 Runs unmodified `examples/<name>.js` against the `ol-wasm` facade by mapping
 `ol/...` and `../src/ol/...` imports to ES module shims. Python 3 (stdlib
 only) is used because node is not assumed; no npm install is needed.
