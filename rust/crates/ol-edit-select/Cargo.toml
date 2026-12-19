@@ -1,0 +1,11 @@
+[package]
+name = "ol-edit-select"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ol-core = { path = "../ol-core" }
+ol-geom = { path = "../ol-geom" }
+ol-source = { path = "../ol-source" }

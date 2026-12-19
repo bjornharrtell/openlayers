@@ -6,6 +6,7 @@ members = [
   "crates/ol-geom",
   "crates/ol-format",
   "crates/ol-source",
+  "crates/ol-edit-select",
   "crates/ol-render",
   "crates/ol-web",
   "crates/ol-controls",
