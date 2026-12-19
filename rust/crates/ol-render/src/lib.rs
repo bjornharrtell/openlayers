@@ -16,4 +16,5 @@ pub use raster::Style;
 pub use style::{
     CircleStyle, FeatureStyle, Fill, ImageStyle, RegularShape, RenderFeature, VectorLayerData,
 };
+pub use tiles::{TileKey, TileLayerSpec, LEGACY_LAYER};
 pub use tiny_skia::{LineCap, LineJoin};

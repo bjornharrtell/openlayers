@@ -6,7 +6,10 @@ use crate::tri;
 
 use crate::shapes::Shapes;
 use crate::style::{FeatureStyle, RenderFeature, VectorLayerData};
-use crate::tiles::{clamp_opacity, find_ancestor, Lru, DEFAULT_MAX_TILES};
+use crate::tiles::{
+    clamp_opacity, draw_order, plan_layer, same_grid, LayerPlan, TileCache, TileKey, TileLayerSpec,
+    LEGACY_LAYER,
+};
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use ol_core::view::View;
 use std::collections::{HashMap, HashSet};
@@ -26,6 +29,14 @@ struct Tile {
     _tex: wgpu::Texture,
 }
 
+/// A tile layer set with `set_tile_layers`, with its own matrix + opacity
+/// uniform.
+struct TileLayerGpu {
+    spec: TileLayerSpec,
+    uniform: wgpu::Buffer,
+    bind: wgpu::BindGroup,
+}
+
 pub struct Renderer {
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -37,11 +48,13 @@ pub struct Renderer {
     uniform_bind: wgpu::BindGroup,
     tex_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
-    tiles: HashMap<TileCoord, Tile>,
-    tile_lru: Lru<TileCoord>,
-    max_tiles: usize,
-    /// Tiles used by the last frame (visible + fallback); never evicted.
-    in_use: HashSet<TileCoord>,
+    /// Tile textures of all layers, keyed by (layer id, tile coordinate).
+    tiles: HashMap<TileKey, Tile>,
+    /// LRU + budgets + keys used by the last frame (never evicted).
+    cache: TileCache,
+    /// Layers set with `set_tile_layers` (ids other than `LEGACY_LAYER`).
+    tile_layers: Vec<TileLayerGpu>,
+    /// Opacity of the legacy layer 0.
     tile_opacity: f32,
     overlay_opacity: f32,
     /// Legacy single overlay (`set_vector`/`set_style`), drawn first.
@@ -220,9 +233,8 @@ impl Renderer {
             tex_layout,
             sampler,
             tiles: HashMap::new(),
-            tile_lru: Lru::default(),
-            max_tiles: DEFAULT_MAX_TILES,
-            in_use: HashSet::new(),
+            cache: TileCache::default(),
+            tile_layers: Vec::new(),
             tile_opacity: 1.0,
             overlay_opacity: 1.0,
             vector: None,
@@ -330,21 +342,104 @@ impl Renderer {
         self.overlay_opacity
     }
 
-    /// Set the tile texture cache limit (at least 1). Tiles of the current
-    /// frame are never evicted, so the cache may temporarily exceed it.
+    /// Set the per-layer tile texture limit (at least 1). Tiles of the
+    /// current frame are never evicted, so a layer may temporarily exceed it.
     pub fn set_max_tiles(&mut self, n: usize) {
-        self.max_tiles = n.max(1);
+        self.cache.max_layer = n.max(1);
         self.evict_tiles();
     }
 
     pub fn max_tiles(&self) -> usize {
-        self.max_tiles
+        self.cache.max_layer
+    }
+
+    /// Set the limit shared by all layers (at least 1).
+    pub fn set_max_total_tiles(&mut self, n: usize) {
+        self.cache.max_total = n.max(1);
+        self.evict_tiles();
     }
 
     fn evict_tiles(&mut self) {
-        for k in self.tile_lru.evict(self.max_tiles, &self.in_use) {
+        for k in self.cache.evict() {
             self.tiles.remove(&k);
         }
+    }
+
+    fn new_uniform(&self) -> (wgpu::Buffer, wgpu::BindGroup) {
+        let uniform = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: 80,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.uniform_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniform.as_entire_binding(),
+            }],
+        });
+        (uniform, bind)
+    }
+
+    /// Replace the tile layers (ids other than `LEGACY_LAYER`, which is
+    /// reserved for the single-layer API; such specs are ignored). Layers
+    /// that disappear lose their tiles; a layer whose grid changed also
+    /// loses them. Existing layers keep their cached tiles, opacity,
+    /// visibility and z are updated in place.
+    pub fn set_tile_layers(&mut self, specs: Vec<TileLayerSpec>) {
+        let mut old = std::mem::take(&mut self.tile_layers);
+        let mut out: Vec<TileLayerGpu> = Vec::new();
+        for spec in specs {
+            if spec.id == LEGACY_LAYER || out.iter().any(|l| l.spec.id == spec.id) {
+                continue;
+            }
+            match old.iter().position(|l| l.spec.id == spec.id) {
+                Some(i) => {
+                    let mut l = old.remove(i);
+                    if !same_grid(&l.spec.grid, &spec.grid) {
+                        self.drop_layer_tiles(spec.id);
+                    }
+                    l.spec = spec;
+                    out.push(l);
+                }
+                None => {
+                    let (uniform, bind) = self.new_uniform();
+                    out.push(TileLayerGpu {
+                        spec,
+                        uniform,
+                        bind,
+                    });
+                }
+            }
+        }
+        for l in old {
+            self.drop_layer_tiles(l.spec.id);
+        }
+        self.tile_layers = out;
+    }
+
+    fn drop_layer_tiles(&mut self, id: u32) {
+        for k in self.cache.remove_layer(id) {
+            self.tiles.remove(&k);
+        }
+    }
+
+    /// Remove a tile layer and free its tiles. Layer 0 only loses its tiles.
+    pub fn remove_layer(&mut self, id: u32) {
+        self.tile_layers.retain(|l| l.spec.id != id);
+        self.drop_layer_tiles(id);
+    }
+
+    /// Drop the cached tiles of a layer (for example after a url change).
+    pub fn clear_layer_tiles(&mut self, id: u32) {
+        self.drop_layer_tiles(id);
+    }
+
+    /// Number of cached tile textures of `layer`.
+    pub fn layer_tile_count(&self, layer: u32) -> usize {
+        self.cache.layer_len(layer)
     }
 
     pub fn set_style(&mut self, style: Style) {
@@ -512,11 +607,26 @@ impl Renderer {
         (self.config.width, self.config.height)
     }
 
+    /// Whether the legacy layer 0 has tile `t`.
     pub fn has_tile(&self, t: &TileCoord) -> bool {
-        self.tiles.contains_key(t)
+        self.has_layer_tile(LEGACY_LAYER, t)
     }
 
+    pub fn has_layer_tile(&self, layer: u32, t: &TileCoord) -> bool {
+        self.tiles.contains_key(&TileKey { layer, coord: *t })
+    }
+
+    /// Add a tile to the legacy layer 0.
     pub fn add_tile(&mut self, t: TileCoord, bitmap: web_sys::ImageBitmap) {
+        self.add_layer_tile(LEGACY_LAYER, t, bitmap);
+    }
+
+    /// Upload a tile for `layer`. The bitmap is dropped when the layer is
+    /// neither layer 0 nor set with `set_tile_layers` (stale response).
+    pub fn add_layer_tile(&mut self, layer: u32, t: TileCoord, bitmap: web_sys::ImageBitmap) {
+        if layer != LEGACY_LAYER && !self.tile_layers.iter().any(|l| l.spec.id == layer) {
+            return;
+        }
         let (w, h) = (bitmap.width(), bitmap.height());
         let size = wgpu::Extent3d {
             width: w,
@@ -567,8 +677,9 @@ impl Renderer {
                 },
             ],
         });
-        self.tiles.insert(t, Tile { bind, _tex: tex });
-        self.tile_lru.touch(t);
+        let key = TileKey { layer, coord: t };
+        self.tiles.insert(key, Tile { bind, _tex: tex });
+        self.cache.insert(key);
         self.evict_tiles();
     }
 
@@ -597,6 +708,34 @@ impl Renderer {
 
     /// Like `render` with an explicit timestamp in milliseconds.
     pub fn render_at(&mut self, view: &View, grid: &TileGrid, tile_ids: &[TileCoord], now_ms: f64) {
+        self.render_layers_at(view, Some((grid, tile_ids)), &[], now_ms);
+    }
+
+    /// Like `render_layers_at`, using the browser clock.
+    pub fn render_layers(
+        &mut self,
+        view: &View,
+        legacy: Option<(&TileGrid, &[TileCoord])>,
+        wanted: &[(u32, Vec<TileCoord>)],
+    ) {
+        let now = web_sys::window()
+            .and_then(|w| w.performance())
+            .map_or(0.0, |p| p.now());
+        self.render_layers_at(view, legacy, wanted, now);
+    }
+
+    /// Draw one frame. Order, bottom to top: the legacy layer 0 (if
+    /// `legacy` is given), the `set_tile_layers` layers by `draw_order`
+    /// (z, then list order), the triangle mesh, the vector slots. `wanted`
+    /// lists the visible tiles per layer id; layers missing from it draw
+    /// nothing.
+    pub fn render_layers_at(
+        &mut self,
+        view: &View,
+        legacy: Option<(&TileGrid, &[TileCoord])>,
+        wanted: &[(u32, Vec<TileCoord>)],
+        now_ms: f64,
+    ) {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f)
             | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
@@ -615,6 +754,15 @@ impl Renderer {
             64,
             bytemuck::cast_slice(&[self.tile_opacity, 0.0, 0.0, 0.0]),
         );
+        for l in &self.tile_layers {
+            self.queue
+                .write_buffer(&l.uniform, 0, bytemuck::cast_slice(&m));
+            self.queue.write_buffer(
+                &l.uniform,
+                64,
+                bytemuck::cast_slice(&[clamp_opacity(l.spec.opacity), 0.0, 0.0, 0.0]),
+            );
+        }
 
         self.update_overlays(view, now_ms);
         let cur = ViewState {
@@ -640,53 +788,74 @@ impl Renderer {
             }
         }
 
-        // Tile quads, one buffer per tile.
-        // Fallback: a missing tile is drawn from its nearest cached ancestor.
-        // Fallbacks are drawn first so real tiles cover them.
-        let mut used: HashSet<TileCoord> = HashSet::new();
-        let mut fallbacks: Vec<(TileCoord, TileCoord, [f32; 4])> = Vec::new();
-        let mut direct: Vec<TileCoord> = Vec::new();
-        for t in tile_ids {
-            if self.tiles.contains_key(t) {
-                used.insert(*t);
-                direct.push(*t);
-            } else if let Some((a, uv)) = find_ancestor(grid, *t, |c| self.tiles.contains_key(c)) {
-                used.insert(a);
-                if !fallbacks.iter().any(|f| f.1 == a && f.0 == *t) {
-                    fallbacks.push((*t, a, uv));
-                }
-            }
+        // Plan each tile layer, bottom first: legacy layer 0, then the
+        // set_tile_layers layers in `draw_order`. Per layer a missing tile
+        // is drawn from its nearest cached ancestor of the same layer;
+        // fallbacks first so real tiles cover them. One quad per wanted
+        // tile, so a layer never blends over itself.
+        // (layer id, grid, plan, uniform bind group index: None = legacy)
+        let mut plans: Vec<(u32, TileGrid, LayerPlan, Option<usize>)> = Vec::new();
+        if let Some((grid, ids)) = legacy {
+            let plan = plan_layer(grid, ids, |c| self.has_layer_tile(LEGACY_LAYER, c));
+            plans.push((LEGACY_LAYER, grid.clone(), plan, None));
         }
-        for k in &used {
-            self.tile_lru.touch(*k);
+        let specs: Vec<TileLayerSpec> = self.tile_layers.iter().map(|l| l.spec.clone()).collect();
+        for i in draw_order(&specs) {
+            let id = specs[i].id;
+            let Some((_, ids)) = wanted.iter().find(|w| w.0 == id) else {
+                continue;
+            };
+            let plan = plan_layer(&specs[i].grid, ids, |c| self.has_layer_tile(id, c));
+            plans.push((id, specs[i].grid.clone(), plan, Some(i)));
         }
-        self.in_use = used;
+        let mut used: HashSet<TileKey> = HashSet::new();
+        for (id, _, plan, _) in &plans {
+            used.extend(
+                plan.used()
+                    .into_iter()
+                    .map(|coord| TileKey { layer: *id, coord }),
+            );
+        }
+        self.cache.begin_frame(used);
         self.evict_tiles();
 
-        let mut tile_draws = Vec::new();
-        let jobs = fallbacks
-            .iter()
-            .map(|(t, a, uv)| (*t, *a, *uv))
-            .chain(direct.iter().map(|t| (*t, *t, [0.0, 0.0, 1.0, 1.0])));
-        for (t, src, uv) in jobs {
-            if let Some(tile) = self.tiles.get(&src) {
-                let e = grid.tile_extent(t);
-                let v = |x: f64, y: f64, u: f32, vv: f32| Vertex {
-                    pos: [x as f32, y as f32],
-                    a: [u, vv, 0.0, 0.0],
-                };
-                let quad = [
-                    v(e[0], e[3], uv[0], uv[1]),
-                    v(e[0], e[1], uv[0], uv[3]),
-                    v(e[2], e[3], uv[2], uv[1]),
-                    v(e[2], e[3], uv[2], uv[1]),
-                    v(e[0], e[1], uv[0], uv[3]),
-                    v(e[2], e[1], uv[2], uv[3]),
-                ];
-                if let Some(b) = self.buf(&quad) {
-                    tile_draws.push((b, &tile.bind));
+        // (uniform bind, [(quad buffer, tile bind)]) per layer, bottom first.
+        let mut layer_draws = Vec::new();
+        for (id, grid, plan, ui) in &plans {
+            let jobs = plan
+                .fallbacks
+                .iter()
+                .map(|(t, a, uv)| (*t, *a, *uv))
+                .chain(plan.direct.iter().map(|t| (*t, *t, [0.0, 0.0, 1.0, 1.0])));
+            let mut draws = Vec::new();
+            for (t, src, uv) in jobs {
+                if let Some(tile) = self.tiles.get(&TileKey {
+                    layer: *id,
+                    coord: src,
+                }) {
+                    let e = grid.tile_extent(t);
+                    let v = |x: f64, y: f64, u: f32, vv: f32| Vertex {
+                        pos: [x as f32, y as f32],
+                        a: [u, vv, 0.0, 0.0],
+                    };
+                    let quad = [
+                        v(e[0], e[3], uv[0], uv[1]),
+                        v(e[0], e[1], uv[0], uv[3]),
+                        v(e[2], e[3], uv[2], uv[1]),
+                        v(e[2], e[3], uv[2], uv[1]),
+                        v(e[0], e[1], uv[0], uv[3]),
+                        v(e[2], e[1], uv[2], uv[3]),
+                    ];
+                    if let Some(b) = self.buf(&quad) {
+                        draws.push((b, &tile.bind));
+                    }
                 }
             }
+            let ub = match ui {
+                None => &self.uniform_bind,
+                Some(i) => &self.tile_layers[*i].bind,
+            };
+            layer_draws.push((ub, draws));
         }
 
         let tv = frame.texture.create_view(&Default::default());
@@ -714,11 +883,13 @@ impl Renderer {
                 multiview_mask: None,
             });
             pass.set_pipeline(&self.tex_pipe);
-            pass.set_bind_group(0, &self.uniform_bind, &[]);
-            for (b, bind) in &tile_draws {
-                pass.set_bind_group(1, *bind, &[]);
-                pass.set_vertex_buffer(0, b.slice(..));
-                pass.draw(0..6, 0..1);
+            for (ub, draws) in &layer_draws {
+                pass.set_bind_group(0, *ub, &[]);
+                for (b, bind) in draws {
+                    pass.set_bind_group(1, *bind, &[]);
+                    pass.set_vertex_buffer(0, b.slice(..));
+                    pass.draw(0..6, 0..1);
+                }
             }
             if let Some((vb, ib, n)) = &self.tris {
                 pass.set_pipeline(&self.color_pipe);

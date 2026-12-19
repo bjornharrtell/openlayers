@@ -89,3 +89,43 @@
 - Points without `image` are not drawn by `rasterize_features`; line
   caps/joins and miter_limit pass to tiny-skia unchecked against canvas.
 - Fills use even-odd for polygon holes; no circle `points=Infinity`.
+
+# Phase 6, step 4: multiple tile layers
+
+## Done
+- `tiles.rs` (pure, native tests): `TileKey{layer, coord}`, `TileLayerSpec{id,
+  opacity, visible, z, grid}`, `draw_order`, `plan_layer` (per-layer cached
+  / ancestor-fallback plan, one quad per wanted tile), `TileCache` (LRU keyed
+  by `TileKey`, per-layer budget `max_layer` = 512, shared budget
+  `max_total` = 1024, keys used by the frame protected, `remove_layer`),
+  `Lru::evict_where`, `same_grid`.
+- `Renderer`: `set_tile_layers(Vec<TileLayerSpec>)`, `add_layer_tile`,
+  `has_layer_tile`, `remove_layer`, `clear_layer_tiles`,
+  `layer_tile_count`, `set_max_total_tiles`, `render_layers[_at](view,
+  legacy, wanted)`. `set_max_tiles` is now the per-layer budget.
+- Legacy API kept: `add_tile`, `has_tile`, `set_tile_opacity`, `render`,
+  `render_at` act on layer 0 (`LEGACY_LAYER`; ids 0 in `set_tile_layers`
+  are ignored).
+- A bitmap for a layer that is not set (removed layer, stale response) is
+  dropped by `add_layer_tile`. Changing a layer's grid drops its tiles.
+
+## Draw order (exact)
+Bottom to top: legacy layer 0 tiles; `set_tile_layers` layers sorted by
+`z` (stable, list order on ties; invisible or opacity 0 skipped); the
+`set_triangles` mesh; vector slots in slot order. All tile layers are below
+all vector slots; tile layers and vector layers are not interleaved by
+z-index in the renderer. Per layer: fallbacks (nearest cached ancestor of
+the same layer) first, then real tiles. A wanted tile is drawn either
+directly or from one ancestor, never both, so a layer does not blend with
+itself; each layer has its own uniform (matrix + opacity).
+
+## Unverified (no browser / GPU)
+- Compositing order, opacity blending with fallbacks (real tiles are not
+  drawn over their fallback only when the tile is missing; neighbouring
+  fallbacks of different zoom do not overlap), per-layer uniform buffers
+  and bind groups, and eviction under load: compile/clippy-checked only.
+- Native tests cover cache keys, budgets, protection of in-use tiles,
+  draw order and ancestor planning.
+- Eviction counts tiles, not bytes.
+- Not done: interleaving tile layers with vector layers by z (needs the
+  vector slots to carry a z), tile fade, preload.
