@@ -8,8 +8,10 @@
 #![cfg(target_arch = "wasm32")]
 mod controls;
 mod edit;
+mod helpers;
 mod interactions;
 mod vector;
+pub use helpers::*;
 use interactions::{initial_interactions, InteractionCollection};
 use js_sys::{Array, Function, Object, Reflect};
 use ol_controls::MapHost;
@@ -36,44 +38,226 @@ fn get(o: &JsValue, k: &str) -> JsValue {
     Reflect::get(o, &JsValue::from_str(k)).unwrap_or(JsValue::UNDEFINED)
 }
 
-#[wasm_bindgen(js_name = fromLonLat)]
-pub fn from_lon_lat(c: Vec<f64>) -> Vec<f64> {
-    if c.len() < 2 {
-        return c;
-    }
-    ol_proj::lonlat_to_3857([c[0], c[1]]).to_vec()
+/// Tile source description shared by `XYZ`, `OSM`, `ImageTile` and
+/// `StadiaMaps` (state is copied into the layer by `TileLayer`).
+#[derive(Clone, Debug)]
+pub(crate) struct TileSpec {
+    url: String,
+    min_zoom: u32,
+    max_zoom: u32,
+    tile_size: u32,
+    attributions: String,
+    wrap_x: bool,
+    tile_pixel_ratio: u32,
 }
 
-#[wasm_bindgen(js_name = XYZ)]
-pub struct Xyz {
-    url: String,
-    max_zoom: u32,
-    attributions: String,
+/// `tileSize`: a number or `[w, h]`; the grid is square (see
+/// `ol_web::tile_presets::square_tile_size`).
+fn tile_size_arg(v: &JsValue) -> Result<u32, JsValue> {
+    if v.is_undefined() || v.is_null() {
+        return Ok(256);
+    }
+    let (w, h) = match (v.as_f64(), array_arg(v)) {
+        (Some(n), _) => (n, n),
+        (None, Some(a)) => (
+            a.get(0).as_f64().unwrap_or(f64::NAN),
+            a.get(1).as_f64().unwrap_or(f64::NAN),
+        ),
+        _ => return Err(JsValue::from_str("tileSize must be a number or [w, h]")),
+    };
+    ol_web::tile_presets::square_tile_size(w, h).map_err(|e| JsValue::from_str(&e))
 }
+
+impl TileSpec {
+    /// Options common to all XYZ-like sources; `default_url` /
+    /// `default_attributions` apply when the option is missing.
+    fn from_options(
+        options: &JsValue,
+        default_url: &str,
+        default_attributions: &str,
+        default_max_zoom: u32,
+    ) -> Result<TileSpec, JsValue> {
+        let max_zoom = get(options, "maxZoom")
+            .as_f64()
+            .map_or(default_max_zoom, |z| z.max(0.0) as u32);
+        let min_zoom = get(options, "minZoom")
+            .as_f64()
+            .map_or(0, |z| (z.max(0.0) as u32).min(max_zoom));
+        let attr = get(options, "attributions");
+        Ok(TileSpec {
+            url: get(options, "url")
+                .as_string()
+                .unwrap_or_else(|| default_url.to_string()),
+            min_zoom,
+            max_zoom,
+            tile_size: tile_size_arg(&get(options, "tileSize"))?,
+            attributions: if attr.is_undefined() {
+                default_attributions.to_string()
+            } else {
+                attributions_arg(&attr)
+            },
+            wrap_x: get(options, "wrapX").as_bool().unwrap_or(true),
+            tile_pixel_ratio: get(options, "tilePixelRatio")
+                .as_f64()
+                .map_or(1, |r| r.max(1.0) as u32),
+        })
+    }
+
+    fn of_layer(cell: &LayerCell) -> TileSpec {
+        TileSpec {
+            url: cell.url(),
+            min_zoom: cell.min_zoom(),
+            max_zoom: cell.max_zoom(),
+            tile_size: cell.tile_size(),
+            attributions: cell.attributions(),
+            wrap_x: true,
+            tile_pixel_ratio: 1,
+        }
+    }
+}
+
+macro_rules! tile_source_class {
+    ($name:ident, $js:literal) => {
+        #[wasm_bindgen(js_name = $js)]
+        pub struct $name {
+            spec: TileSpec,
+        }
+        #[wasm_bindgen(js_class = $js)]
+        impl $name {
+            /// Attribution HTML shown by the `Attribution` control.
+            #[wasm_bindgen(getter)]
+            pub fn attributions(&self) -> String {
+                self.spec.attributions.clone()
+            }
+            #[wasm_bindgen(getter)]
+            pub fn url(&self) -> String {
+                self.spec.url.clone()
+            }
+            #[wasm_bindgen(getter, js_name = maxZoom)]
+            pub fn max_zoom(&self) -> u32 {
+                self.spec.max_zoom
+            }
+            #[wasm_bindgen(getter, js_name = minZoom)]
+            pub fn min_zoom(&self) -> u32 {
+                self.spec.min_zoom
+            }
+            #[wasm_bindgen(getter, js_name = tileSize)]
+            pub fn tile_size(&self) -> u32 {
+                self.spec.tile_size
+            }
+            #[wasm_bindgen(getter, js_name = wrapX)]
+            pub fn wrap_x(&self) -> bool {
+                self.spec.wrap_x
+            }
+            #[wasm_bindgen(getter, js_name = tilePixelRatio)]
+            pub fn tile_pixel_ratio(&self) -> u32 {
+                self.spec.tile_pixel_ratio
+            }
+            #[wasm_bindgen(js_name = getUrls)]
+            pub fn get_urls(&self) -> Array {
+                Array::of1(&JsValue::from_str(&self.spec.url))
+            }
+            #[wasm_bindgen(js_name = getAttributions)]
+            pub fn get_attributions(&self) -> Array {
+                Array::of1(&JsValue::from_str(&self.spec.attributions))
+            }
+        }
+    };
+}
+
+tile_source_class!(Xyz, "XYZ");
+tile_source_class!(Osm, "OSM");
+tile_source_class!(ImageTile, "ImageTile");
+tile_source_class!(StadiaMaps, "StadiaMaps");
 
 #[wasm_bindgen(js_class = XYZ)]
 impl Xyz {
+    /// `new XYZ({url, minZoom, maxZoom = 42 (19 here), tileSize (number or
+    /// square [w, h]), attributions, wrapX, tilePixelRatio})`. `crossOrigin`,
+    /// `projection`, `tileGrid` and load functions are ignored; a
+    /// non-square `tileSize` throws.
     #[wasm_bindgen(constructor)]
-    pub fn new(options: &JsValue) -> Xyz {
-        Xyz {
-            url: get(options, "url").as_string().unwrap_or_default(),
-            max_zoom: get(options, "maxZoom").as_f64().unwrap_or(19.0) as u32,
-            attributions: attributions_arg(&get(options, "attributions")),
+    pub fn new(options: &JsValue) -> Result<Xyz, JsValue> {
+        Ok(Xyz {
+            spec: TileSpec::from_options(options, "", "", 19)?,
+        })
+    }
+}
+
+#[wasm_bindgen(js_class = OSM)]
+impl Osm {
+    /// `new OSM({url, attributions, maxZoom = 19, minZoom, tileSize,
+    /// wrapX})`: XYZ with the OpenStreetMap url and attribution.
+    /// `crossOrigin` is ignored.
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Result<Osm, JsValue> {
+        let o = if options.is_object() {
+            options.clone()
+        } else {
+            Object::new().into()
+        };
+        Ok(Osm {
+            spec: TileSpec::from_options(
+                &o,
+                ol_web::tile_presets::OSM_URL,
+                ol_web::tile_presets::OSM_ATTRIBUTION,
+                19,
+            )?,
+        })
+    }
+}
+
+#[wasm_bindgen(js_class = ImageTile)]
+impl ImageTile {
+    /// `new ImageTile({url, minZoom, maxZoom, tileSize, attributions,
+    /// wrapX})` with a url template (`{z}/{x}/{y}`, `{-y}`, `{a-c}`).
+    /// A `loader` function is not supported and throws.
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Result<ImageTile, JsValue> {
+        if get(options, "loader").is_truthy() {
+            return Err(JsValue::from_str("ImageTile: `loader` is not supported"));
         }
+        Ok(ImageTile {
+            spec: TileSpec::from_options(options, "", "", 42)?,
+        })
     }
-    /// Attribution HTML shown by the `Attribution` control.
-    #[wasm_bindgen(getter)]
-    pub fn attributions(&self) -> String {
-        self.attributions.clone()
+}
+
+#[wasm_bindgen(js_class = StadiaMaps)]
+impl StadiaMaps {
+    /// `new StadiaMaps({layer, retina, apiKey, url, minZoom, maxZoom})`.
+    /// Layer names and provider zoom limits as in OpenLayers; `retina`
+    /// uses `@2x` tiles when the provider has them (the grid tile stays
+    /// 256 px).
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Result<StadiaMaps, JsValue> {
+        let u = |k: &str| get(options, k).as_f64().map(|z| z.max(0.0) as u32);
+        let p = ol_web::tile_presets::stadia(&ol_web::tile_presets::StadiaOptions {
+            layer: get(options, "layer").as_string().unwrap_or_default(),
+            retina: get(options, "retina").is_truthy(),
+            api_key: get(options, "apiKey").as_string(),
+            url: get(options, "url").as_string(),
+            min_zoom: u("minZoom"),
+            max_zoom: u("maxZoom"),
+        })
+        .map_err(|e| JsValue::from_str(&e))?;
+        Ok(StadiaMaps {
+            spec: TileSpec {
+                url: p.url,
+                min_zoom: p.min_zoom.min(p.max_zoom),
+                max_zoom: p.max_zoom,
+                tile_size: 256,
+                attributions: p.attributions.join(" "),
+                wrap_x: get(options, "wrapX").as_bool().unwrap_or(true),
+                tile_pixel_ratio: p.tile_pixel_ratio,
+            },
+        })
     }
-    #[wasm_bindgen(getter)]
-    pub fn url(&self) -> String {
-        self.url.clone()
-    }
-    #[wasm_bindgen(getter, js_name = maxZoom)]
-    pub fn max_zoom(&self) -> u32 {
-        self.max_zoom
-    }
+}
+
+/// The tile source behind a `source` option of `TileLayer` / `setSource`.
+fn tile_spec_of(src: &JsValue) -> Result<TileSpec, JsValue> {
+    TileSpec::from_options(src, "", "", 19)
 }
 
 /// The value as a JS array, or `None` when it is not one (`undefined`,
@@ -155,22 +339,23 @@ pub struct TileLayer {
 #[wasm_bindgen(js_class = TileLayer)]
 impl TileLayer {
     #[wasm_bindgen(constructor)]
-    pub fn new(options: &JsValue) -> TileLayer {
-        let src = get(options, "source");
+    pub fn new(options: &JsValue) -> Result<TileLayer, JsValue> {
+        let spec = tile_spec_of(&get(options, "source"))?;
         let cell = Rc::new(LayerCell::new(
             LayerKind::Xyz,
             layer_props(options),
-            get(&src, "url").as_string().unwrap_or_default(),
-            get(&src, "maxZoom").as_f64().unwrap_or(19.0) as u32,
+            spec.url.clone(),
+            spec.max_zoom,
         ));
         if let Some(z) = get(options, "zIndex").as_f64() {
             cell.set_z_index(z as i32);
         }
-        cell.set_attributions(&attributions_arg(&get(&src, "attributions")));
-        TileLayer {
+        cell.set_tile_options(spec.min_zoom, spec.max_zoom, spec.tile_size);
+        cell.set_attributions(&spec.attributions);
+        Ok(TileLayer {
             id: register_layer(&cell),
             cell,
-        }
+        })
     }
     #[wasm_bindgen(getter)]
     pub fn kind(&self) -> String {
@@ -192,20 +377,21 @@ impl TileLayer {
     #[wasm_bindgen(js_name = getSource)]
     pub fn get_source(&self) -> Xyz {
         Xyz {
-            url: self.cell.url(),
-            max_zoom: self.cell.max_zoom(),
-            attributions: self.cell.attributions(),
+            spec: TileSpec::of_layer(&self.cell),
         }
     }
     /// Takes the `url` of the given source. Applied by the map only until
     /// the first tile has loaded (see PORT_STATUS.md).
     #[wasm_bindgen(js_name = setSource)]
-    pub fn set_source(&self, source: &JsValue) {
-        if let Some(u) = get(source, "url").as_string() {
-            self.cell.set_url(&u);
+    pub fn set_source(&self, source: &JsValue) -> Result<(), JsValue> {
+        let spec = tile_spec_of(source)?;
+        if get(source, "url").as_string().is_some() {
+            self.cell.set_url(&spec.url);
         }
         self.cell
-            .set_attributions(&attributions_arg(&get(source, "attributions")));
+            .set_tile_options(spec.min_zoom, spec.max_zoom, spec.tile_size);
+        self.cell.set_attributions(&spec.attributions);
+        Ok(())
     }
     #[wasm_bindgen(js_name = getUrl)]
     pub fn get_url(&self) -> String {
@@ -480,6 +666,26 @@ fn easing_by_name(n: &str) -> fn(f64) -> f64 {
     }
 }
 
+/// The `easing` option: a name or a function `t -> progress` (called in the
+/// frame loop; it must not call back into the view). A function that
+/// throws or returns a non-number gives `t` (linear) for that frame.
+fn easing_option(v: &JsValue) -> (fn(f64) -> f64, Option<ol_core::view::CustomEasing>) {
+    if let Some(f) = v.dyn_ref::<Function>() {
+        let f = f.clone();
+        let c = ol_core::view::CustomEasing(Rc::new(move |t| {
+            match f.call1(&JsValue::NULL, &JsValue::from_f64(t)) {
+                Ok(r) => r.as_f64().unwrap_or(t),
+                Err(e) => {
+                    web_sys::console::error_1(&e);
+                    t
+                }
+            }
+        }));
+        return (ol_core::easing::in_and_out, Some(c));
+    }
+    (easing_by_name(&v.as_string().unwrap_or_default()), None)
+}
+
 #[wasm_bindgen(js_class = View)]
 impl View {
     #[wasm_bindgen(constructor)]
@@ -619,9 +825,10 @@ impl View {
 
     /// `animate({center, zoom, resolution, rotation, duration, easing})`.
     /// `easing` is a name ("linear", "easeIn", "easeOut", "inAndOut",
-    /// "upAndDown"), not a function. Steps advance only while the view is
+    /// "upAndDown") or a function `t -> progress` (see `easing_*`). Steps advance only while the view is
     /// attached to a running map; the end state matches OpenLayers.
     pub fn animate(&self, options: &JsValue) {
+        let (easing, custom_easing) = easing_option(&get(options, "easing"));
         let opts = AnimateOptions {
             center: coord_arg(&get(options, "center")),
             resolution: get(options, "resolution").as_f64(),
@@ -629,8 +836,8 @@ impl View {
             rotation: get(options, "rotation").as_f64(),
             anchor: coord_arg(&get(options, "anchor")),
             duration: get(options, "duration").as_f64().unwrap_or(1000.0),
-            easing: ol_core::easing::in_and_out,
-            custom_easing: None,
+            easing,
+            custom_easing,
         };
         self.cell.update(|v| v.animate(opts));
     }
@@ -1032,6 +1239,10 @@ impl Map {
         set("type", &JsValue::from_str(typ));
         set("listener", f);
         set("key", &JsValue::from_f64(key as f64));
+        let ls = self.listeners.clone();
+        helpers::add_unlisten(&o, move || {
+            ls.borrow_mut().remove_key(key);
+        });
         Ok(o.into())
     }
 }

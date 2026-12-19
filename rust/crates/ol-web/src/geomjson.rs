@@ -87,6 +87,46 @@ pub fn write_features(
     Ok(ol_format::geojson::write_features(&out))
 }
 
+/// Parse a GeoJSON geometry text, converting from `data` to `feature`.
+pub fn read_geometry_text(
+    text: &str,
+    data: &str,
+    feature: Option<&str>,
+) -> Result<Geometry, String> {
+    let g = ol_format::geojson::read_geometry(text).map_err(|e| e.to_string())?;
+    match feature.filter(|f| *f != data) {
+        Some(to) => transform_geometry(&g, data, to),
+        None => Ok(g),
+    }
+}
+
+/// GeoJSON text of one feature, converting from `feature` to `data`.
+pub fn write_feature_text(
+    f: &ol_geom::Feature,
+    feature: Option<&str>,
+    data: &str,
+) -> Result<String, String> {
+    let mut out = f.clone();
+    if let (Some(from), Some(g)) = (feature.filter(|x| *x != data), &f.geometry) {
+        out.geometry = Some(transform_geometry(g, from, data)?);
+    }
+    Ok(ol_format::geojson::feature_to_geojson(&out).to_string())
+}
+
+/// GeoJSON text of one geometry, converting from `feature` to `data`.
+pub fn write_geometry_text(
+    g: &Geometry,
+    feature: Option<&str>,
+    data: &str,
+) -> Result<String, String> {
+    match feature.filter(|x| *x != data) {
+        Some(from) => Ok(ol_format::geojson::write_geometry(&transform_geometry(
+            g, from, data,
+        )?)),
+        None => Ok(ol_format::geojson::write_geometry(g)),
+    }
+}
+
 /// Spherical (great circle) length in meters of a geometry in `projection`.
 pub fn sphere_length(g: &Geometry, projection: &str, radius: f64) -> Result<f64, String> {
     use ol_core::sphere::get_length_of_line;
@@ -209,6 +249,27 @@ mod tests {
             coordinates(same[0].geometry.as_ref().unwrap()),
             json!([180.0, 0.0])
         );
+    }
+
+    #[test]
+    fn geometry_and_feature_text_round_trip() {
+        let g = read_geometry_text(
+            r#"{"type":"Point","coordinates":[180,0]}"#,
+            "EPSG:4326",
+            Some("EPSG:3857"),
+        )
+        .unwrap();
+        assert!((coordinates(&g)[0].as_f64().unwrap() - 20037508.342789244).abs() < 1e-6);
+        let t = write_geometry_text(&g, Some("EPSG:3857"), "EPSG:4326").unwrap();
+        let v: Value = serde_json::from_str(&t).unwrap();
+        assert!((v["coordinates"][0].as_f64().unwrap() - 180.0).abs() < 1e-9);
+        let mut f = ol_geom::Feature::with_geometry(g);
+        f.set("a", json!(1));
+        let t = write_feature_text(&f, Some("EPSG:3857"), "EPSG:4326").unwrap();
+        let v: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(v["type"], "Feature");
+        assert_eq!(v["properties"]["a"], 1);
+        assert!(read_geometry_text("{}", "EPSG:4326", None).is_err());
     }
 
     #[test]

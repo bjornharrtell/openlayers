@@ -188,7 +188,7 @@ fn wrap_geometry(g: Geometry, owner: Option<Weak<FeatureCell>>) -> JsValue {
 }
 
 /// A geometry class instance or a GeoJSON-like `{type, coordinates}`.
-fn geometry_arg(v: &JsValue) -> Result<Option<Geometry>, JsValue> {
+pub(crate) fn geometry_arg(v: &JsValue) -> Result<Option<Geometry>, JsValue> {
     if v.is_null() || v.is_undefined() {
         return Ok(None);
     }
@@ -640,6 +640,11 @@ impl VectorSource {
         set("type", &JsValue::from_str(typ));
         set("listener", f);
         set("key", &JsValue::from_f64(k as f64));
+        let (src, sid) = (self.s.rc.clone(), self.s.rc.id());
+        crate::helpers::add_unlisten(&o, move || {
+            src.un(k);
+            forget_fn(sid, k);
+        });
         Ok(o.into())
     }
 }

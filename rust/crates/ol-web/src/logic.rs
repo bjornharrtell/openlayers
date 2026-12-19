@@ -440,9 +440,10 @@ impl LayerCell {
     pub fn tile_size(&self) -> u32 {
         self.tile_size.get()
     }
-    /// XYZ grid options (`minZoom`, square `tileSize`).
-    pub fn set_tile_options(&self, min_zoom: u32, tile_size: u32) {
-        self.min_zoom.set(min_zoom.min(self.max_zoom.get()));
+    /// XYZ grid options (`minZoom`, `maxZoom`, square `tileSize`).
+    pub fn set_tile_options(&self, min_zoom: u32, max_zoom: u32, tile_size: u32) {
+        self.max_zoom.set(max_zoom);
+        self.min_zoom.set(min_zoom.min(max_zoom));
         self.tile_size.set(tile_size.max(1));
         self.bump();
     }
@@ -1208,9 +1209,9 @@ mod tests {
         );
         let g = c.tile_grid();
         assert_eq!((g.min_zoom, g.max_zoom, g.tile_size), (0, 12, 256));
-        c.set_tile_options(3, 512);
+        c.set_tile_options(3, 14, 512);
         let g = c.tile_grid();
-        assert_eq!((g.min_zoom, g.max_zoom, g.tile_size), (3, 12, 512));
+        assert_eq!((g.min_zoom, g.max_zoom, g.tile_size), (3, 14, 512));
         assert!((g.resolution(0) - 156543.03392804097 / 2.0).abs() < 1e-6);
     }
 

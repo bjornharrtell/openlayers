@@ -178,6 +178,16 @@ impl MapHost {
         }
     }
 
+    /// The controls on the map, in insertion order.
+    pub fn controls(&self) -> Vec<Rc<dyn Control>> {
+        self.controls.borrow().clone()
+    }
+
+    /// The overlays on the map, in insertion order.
+    pub fn overlays(&self) -> Vec<Rc<Overlay>> {
+        self.overlays.borrow().clone()
+    }
+
     /// Remove everything from the DOM (map disposed). Idempotent.
     pub fn dispose(&self) {
         let controls: Vec<_> = self.controls.borrow_mut().drain(..).collect();

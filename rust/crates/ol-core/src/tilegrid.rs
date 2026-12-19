@@ -244,11 +244,43 @@ impl TileGrid {
     }
 }
 
+/// Expand an XYZ url template: `{z}`, `{x}`, `{y}`, `{-y}` (TMS row) and
+/// one `{a-c}` / `{1-3}` range, from which a server is chosen by tile.
 pub fn expand_url(template: &str, t: TileCoord) -> String {
-    template
+    let tms_y = (1i64 << t.z.min(62)) - 1 - t.y as i64;
+    let mut s = template
         .replace("{z}", &t.z.to_string())
         .replace("{x}", &t.x.to_string())
-        .replace("{y}", &t.y.to_string())
+        .replace("{-y}", &tms_y.to_string())
+        .replace("{y}", &t.y.to_string());
+    if let Some((start, end, a, b)) = find_range(&s) {
+        let n = (b as u32 - a as u32) + 1;
+        let pick = (t.x.wrapping_add(t.y)) % n;
+        let c = char::from_u32(a as u32 + pick).unwrap_or(a);
+        s.replace_range(start..end, &c.to_string());
+    }
+    s
+}
+
+/// `{a-c}` or `{0-3}` (single characters, ascending): byte range and ends.
+fn find_range(s: &str) -> Option<(usize, usize, char, char)> {
+    let mut from = 0;
+    while let Some(i) = s[from..].find('{') {
+        let start = from + i;
+        let rest = &s[start..];
+        let end = rest.find('}')? + start + 1;
+        let inner: Vec<char> = s[start + 1..end - 1].chars().collect();
+        if inner.len() == 3
+            && inner[1] == '-'
+            && inner[0].is_ascii_alphanumeric()
+            && inner[2].is_ascii_alphanumeric()
+            && inner[0] <= inner[2]
+        {
+            return Some((start, end, inner[0], inner[2]));
+        }
+        from = end;
+    }
+    None
 }
 
 #[cfg(test)]
@@ -362,5 +394,22 @@ mod tests {
     fn url() {
         let u = expand_url("https://x/{z}/{x}/{y}.png", TileCoord { z: 3, x: 4, y: 5 });
         assert_eq!(u, "https://x/3/4/5.png");
+    }
+
+    #[test]
+    fn url_tms_and_server_range() {
+        let t = TileCoord { z: 3, x: 4, y: 5 };
+        assert_eq!(
+            expand_url("https://x/{z}/{x}/{-y}.png", t),
+            "https://x/3/4/2.png"
+        );
+        assert_eq!(
+            expand_url("https://{a-c}.x/{z}/{x}/{y}", t),
+            "https://a.x/3/4/5"
+        );
+        let t2 = TileCoord { z: 3, x: 5, y: 5 };
+        assert_eq!(expand_url("https://{a-c}.x/{x}", t2), "https://b.x/5");
+        assert_eq!(expand_url("https://s{1-2}.x/{x}", t2), "https://s1.x/5");
+        assert_eq!(expand_url("https://x/{z}", t), "https://x/3");
     }
 }

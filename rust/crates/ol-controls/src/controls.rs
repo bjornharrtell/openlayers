@@ -383,6 +383,52 @@ impl Control for MousePosition {
     }
 }
 
+// ---- ZoomToExtent ----
+
+pub struct ZoomToExtent {
+    el: web_sys::HtmlElement,
+    host: Slot,
+    _l: Listeners,
+}
+
+impl ZoomToExtent {
+    /// `extent` defaults to the whole EPSG:3857 world; `duration` ms is
+    /// not used by `fit` animation when 0.
+    pub fn new(extent: Option<[f64; 4]>, label: &str, tip: &str, duration: f64) -> Rc<Self> {
+        let el = create("div", "ol-zoom-extent ol-unselectable ol-control");
+        let b = button("", label, tip);
+        let _ = el.append_child(&b);
+        let host = slot();
+        let l = Listeners::default();
+        let h = host.clone();
+        let extent = extent.unwrap_or(ol_core::tilegrid::WORLD_EXTENT);
+        l.add(&b, "click", move |e| {
+            e.prevent_default();
+            if let Some(h) = host_of(&h) {
+                h.view.fit(ol_web::logic::FitRequest {
+                    extent,
+                    padding: [0.0; 4],
+                    max_zoom: None,
+                    duration,
+                });
+            }
+        });
+        Rc::new(Self { el, host, _l: l })
+    }
+}
+
+impl Control for ZoomToExtent {
+    fn element(&self) -> web_sys::HtmlElement {
+        self.el.clone()
+    }
+    fn on_add(&self, host: &Rc<MapHost>) {
+        *self.host.borrow_mut() = Rc::downgrade(host);
+    }
+    fn on_remove(&self) {
+        *self.host.borrow_mut() = Weak::new();
+    }
+}
+
 // ---- FullScreen ----
 
 pub struct FullScreen {

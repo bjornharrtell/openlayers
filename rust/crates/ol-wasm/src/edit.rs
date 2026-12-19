@@ -268,7 +268,7 @@ fn event_to_js(e: &EditEvent) -> JsValue {
 }
 
 fn add_listener(
-    em: &Emitter,
+    em: &Rc<Emitter>,
     allowed: &[&str],
     typ: &str,
     f: &Function,
@@ -295,6 +295,10 @@ fn add_listener(
     set(&o, "type", &JsValue::from_str(typ));
     set(&o, "listener", f);
     set(&o, "key", &JsValue::from_f64(key as f64));
+    let em2 = Rc::clone(em);
+    crate::helpers::add_unlisten(&o, move || {
+        em2.un(key);
+    });
     Ok(o.into())
 }
 

@@ -55,7 +55,6 @@ pub const NAMES: &[&str] = &[
 /// the meta key as the platform modifier instead of ctrl.
 pub fn eval(name: &str, e: &CondEvent, mac: bool) -> Option<bool> {
     let platform = if mac { e.meta } else { e.ctrl };
-    let other_platform = if mac { e.ctrl } else { e.meta };
     Some(match name {
         "always" => true,
         "never" => false,
@@ -68,12 +67,12 @@ pub fn eval(name: &str, e: &CondEvent, mac: bool) -> Option<bool> {
         "altShiftKeysOnly" => e.alt && e.shift && !e.ctrl && !e.meta,
         "shiftKeyOnly" => e.shift && !e.alt && !e.ctrl && !e.meta,
         "platformModifierKey" => platform,
-        "platformModifierKeyOnly" => platform && !e.alt && !e.shift && !other_platform,
+        "platformModifierKeyOnly" => platform && !e.alt && !e.shift,
         "mouseOnly" => e.is_mouse(),
         "touchOnly" => e.pointer_type == "touch",
         "penOnly" => e.pointer_type == "pen",
-        "primaryAction" => e.primary.unwrap_or(true) && e.button == 0 || e.primary == Some(true),
-        "mouseActionButton" => e.is_mouse() && e.button == 0,
+        "primaryAction" => e.primary.unwrap_or(true) && e.button == 0,
+        "mouseActionButton" => e.button == 0,
         "targetNotEditable" => !e.target_editable,
         _ => return None,
     })
@@ -126,6 +125,12 @@ mod tests {
         };
         assert_eq!(eval("platformModifierKeyOnly", &c, false), Some(true));
         assert_eq!(eval("platformModifierKeyOnly", &c, true), Some(false));
+        let both = CondEvent {
+            ctrl: true,
+            shift: true,
+            ..ev("click")
+        };
+        assert_eq!(eval("platformModifierKeyOnly", &both, false), Some(false));
         let m = CondEvent {
             meta: true,
             ..ev("click")
