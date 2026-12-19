@@ -1,0 +1,5686 @@
+{
+ "total": 288,
+ "mappable": 41,
+ "examples": {
+  "accessible": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "animated-gif": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/source/StadiaMaps.js",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "animation": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/easing.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/easing.js"
+   ],
+   "mappable": false
+  },
+  "arcgis-image": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageArcGISRest.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageArcGISRest.js"
+   ],
+   "mappable": false
+  },
+  "arcgis-tiled": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js",
+    "ol/source/TileArcGISRest.js"
+   ],
+   "unmapped": [
+    "ol/source/TileArcGISRest.js"
+   ],
+   "mappable": false
+  },
+  "attributions": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/Attribution.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "azure-maps": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#useGeographic",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "box-selection": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/extent.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/DragBox.js",
+    "ol/interaction/Select.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js",
+    "ol/extent.js",
+    "ol/interaction/DragBox.js"
+   ],
+   "mappable": false
+  },
+  "button-title": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "canvas-gradient-pattern": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/KML.js",
+    "ol/has.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/KML.js",
+    "ol/has.js"
+   ],
+   "mappable": false
+  },
+  "canvas-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js",
+    "ol/source/TileDebug.js"
+   ],
+   "unmapped": [
+    "ol/source/TileDebug.js"
+   ],
+   "mappable": false
+  },
+  "canvas-tiles-tms": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/Tile.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/TileDebug.js",
+    "ol/source/VectorTile.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/TileDebug.js",
+    "ol/source/VectorTile.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "cartodb": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/CartoDB.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/source/CartoDB.js"
+   ],
+   "mappable": false
+  },
+  "center": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "chaikin": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "chaikin-smooth"
+   ],
+   "mappable": false
+  },
+  "cluster": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/Cluster.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/source/Cluster.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "clusters-dynamic": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/format/GeoJSON.js",
+    "ol/geom/LineString.js",
+    "ol/geom/Point.js",
+    "ol/geom/Polygon.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/Cluster.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Icon.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "monotone-chain-convex-hull",
+    "ol/extent.js",
+    "ol/source/Cluster.js",
+    "ol/source/ImageTile.js",
+    "ol/style/Icon.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "cog": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-blob": {
+   "modules": [
+    "ol/Map.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-colors": {
+   "modules": [
+    "ol/Map.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "chroma-js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-custom-client": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-math": {
+   "modules": [
+    "ol/Map.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-math-multisource": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-math-raster": {
+   "modules": [
+    "ol/Map.js",
+    "ol/layer/Image.js",
+    "ol/source/GeoTIFF.js",
+    "ol/source/Raster.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/GeoTIFF.js",
+    "ol/source/Raster.js"
+   ],
+   "mappable": false
+  },
+  "cog-modeltransformation": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/GeoTIFF.js",
+    "ol/source/OSM.js",
+    "ol/source/TileDebug.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#transformExtent",
+    "ol/proj/proj4.js",
+    "ol/source/GeoTIFF.js",
+    "ol/source/TileDebug.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "cog-overviews": {
+   "modules": [
+    "ol/Map.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-projection": {
+   "modules": [
+    "ol/Map.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj/proj4.js",
+    "ol/source/GeoTIFF.js",
+    "ol/source/XYZ.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj/proj4.js",
+    "ol/source/GeoTIFF.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "cog-pyramid": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source.js",
+    "ol/source/GeoTIFF.js",
+    "ol/tilegrid/TileGrid.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source.js",
+    "ol/source/GeoTIFF.js",
+    "ol/tilegrid/TileGrid.js"
+   ],
+   "mappable": false
+  },
+  "cog-stretch": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "cog-style": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "color-manipulation": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/source/Raster.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/Raster.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "contour-interpolation": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/MousePosition.js",
+    "ol/coordinate.js",
+    "ol/layer/Image.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/DataTile.js",
+    "ol/source/OSM.js",
+    "ol/source/Raster.js"
+   ],
+   "unmapped": [
+    "ol/coordinate.js",
+    "ol/layer/Image.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/DataTile.js",
+    "ol/source/Raster.js"
+   ],
+   "mappable": false
+  },
+  "custom-circle-render": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Circle.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/geom/Circle.js"
+   ],
+   "mappable": false
+  },
+  "custom-controls": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/Control.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/Control.js"
+   ],
+   "mappable": false
+  },
+  "custom-hit-detection-renderer": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Circle.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/geom/Circle.js"
+   ],
+   "mappable": false
+  },
+  "custom-interactions": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/geom/Point.js",
+    "ol/geom/Polygon.js",
+    "ol/interaction/Pointer.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OGCMapTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/interaction/Pointer.js",
+    "ol/source/OGCMapTile.js"
+   ],
+   "mappable": false
+  },
+  "d3": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Layer.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "unmapped": [
+    "d3-fetch",
+    "d3-geo",
+    "d3-selection",
+    "ol/extent.js",
+    "ol/layer/Layer.js",
+    "ol/source/StadiaMaps.js",
+    "topojson-client"
+   ],
+   "mappable": false
+  },
+  "data-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/DataTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/DataTile.js"
+   ],
+   "mappable": false
+  },
+  "declutter-group": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/geom/Point.js",
+    "ol/geom/Polygon.js",
+    "ol/layer/Group.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol-mapbox-style",
+    "ol/extent.js",
+    "ol/geom/Polygon.js#fromExtent",
+    "ol/layer/Group.js"
+   ],
+   "mappable": false
+  },
+  "device-orientation": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/math.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/math.js"
+   ],
+   "mappable": false
+  },
+  "double-click-drag-zoom": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/DblClickDragZoom.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/interaction/DblClickDragZoom.js"
+   ],
+   "mappable": false
+  },
+  "drag-and-drop": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GPX.js",
+    "ol/format/GeoJSON.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/GPX.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "drag-and-drop-custom-kmz": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GPX.js",
+    "ol/format/GeoJSON.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "fflate",
+    "ol/format/GPX.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js"
+   ],
+   "mappable": false
+  },
+  "drag-and-drop-custom-mvt": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GPX.js",
+    "ol/format/GeoJSON.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/MVT.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "ol/format/GPX.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/MVT.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js",
+    "ol/tilegrid.js"
+   ],
+   "mappable": false
+  },
+  "drag-and-drop-image-vector": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GPX.js",
+    "ol/format/GeoJSON.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/layer/VectorImage.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/GPX.js",
+    "ol/format/IGC.js",
+    "ol/format/KML.js",
+    "ol/format/TopoJSON.js",
+    "ol/interaction/DragAndDrop.js",
+    "ol/layer/VectorImage.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "drag-rotate-and-zoom": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/DragRotateAndZoom.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/interaction/DragRotateAndZoom.js"
+   ],
+   "mappable": false
+  },
+  "draw-and-modify-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#get"
+   ],
+   "mappable": false
+  },
+  "draw-and-modify-geodesic": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/GeometryCollection.js",
+    "ol/geom/Point.js",
+    "ol/geom/Polygon.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/sphere.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/geom/GeometryCollection.js",
+    "ol/geom/Polygon.js#circular",
+    "ol/sphere.js"
+   ],
+   "mappable": false
+  },
+  "draw-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "draw-features-style": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "draw-freehand": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "draw-modify-trace-snap": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "draw-shapes": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Polygon.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/interaction/Draw.js#createBox",
+    "ol/interaction/Draw.js#createRegularPolygon"
+   ],
+   "mappable": false
+  },
+  "dynamic-data": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/MultiPoint.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/render.js",
+    "ol/source/OSM.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/render.js"
+   ],
+   "mappable": false
+  },
+  "earthquake-clusters": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/format/KML.js",
+    "ol/interaction/Select.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/Cluster.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/RegularShape.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/format/KML.js",
+    "ol/source/Cluster.js",
+    "ol/source/StadiaMaps.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "earthquake-custom-symbol": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/format/KML.js",
+    "ol/geom/Polygon.js",
+    "ol/has.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/render.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Icon.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/format/KML.js",
+    "ol/has.js",
+    "ol/render.js",
+    "ol/source/StadiaMaps.js",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "edit-geographic": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Select.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#useGeographic"
+   ],
+   "mappable": false
+  },
+  "epsg-4326": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "equal-earth-geojson": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/render/Feature.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#get",
+    "ol/proj/proj4.js",
+    "ol/render/Feature.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "es2015-custom-element": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "es2015-custom-element-a11y": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "export-map": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/color.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Heatmap.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "fflate",
+    "geotiff",
+    "ol/color.js",
+    "ol/layer/Heatmap.js"
+   ],
+   "mappable": false
+  },
+  "export-pdf": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/WKT.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "jspdf",
+    "ol/format/WKT.js"
+   ],
+   "mappable": false
+  },
+  "extent-constrained": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ZoomSlider.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/ZoomSlider.js"
+   ],
+   "mappable": false
+  },
+  "extent-interaction": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/interaction/Extent.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js",
+    "ol/interaction/Extent.js"
+   ],
+   "mappable": false
+  },
+  "extent-interaction-modify": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/interaction/Extent.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js",
+    "ol/interaction/Extent.js",
+    "ol/proj.js#transformExtent"
+   ],
+   "mappable": false
+  },
+  "external-map": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/Control.js",
+    "ol/control/FullScreen.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/Control.js"
+   ],
+   "mappable": false
+  },
+  "feature-animation": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/Observable.js",
+    "ol/View.js",
+    "ol/easing.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/render.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/Observable.js",
+    "ol/easing.js",
+    "ol/render.js"
+   ],
+   "mappable": false
+  },
+  "feature-move-animation": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/Polyline.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/render.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Icon.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/Polyline.js",
+    "ol/render.js",
+    "ol/source/ImageTile.js",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "filter-points-webgl": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/WebGLVector.js",
+    "ol/proj.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLVector.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "filter-webgl-line": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/IGC.js",
+    "ol/layer/Tile.js",
+    "ol/layer/WebGLVector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/IGC.js",
+    "ol/layer/WebGLVector.js"
+   ],
+   "mappable": false
+  },
+  "flight-animation": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/geom/LineString.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/render.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/render.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "fractal": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "full-screen": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/FullScreen.js",
+    "ol/control/defaults.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "full-screen-drag-rotate-and-zoom": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/FullScreen.js",
+    "ol/control/defaults.js",
+    "ol/interaction/DragRotateAndZoom.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/interaction/DragRotateAndZoom.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "full-screen-source": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/FullScreen.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "geographic": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/Overlay.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#useGeographic"
+   ],
+   "mappable": false
+  },
+  "geojson": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/geom/Circle.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/geom/Circle.js"
+   ],
+   "mappable": false
+  },
+  "geojson-vt": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/VectorTile.js",
+    "ol/proj/Projection.js",
+    "ol/source/VectorTile.js"
+   ],
+   "unmapped": [
+    "geojson-vt",
+    "ol/layer/VectorTile.js",
+    "ol/proj/Projection.js",
+    "ol/source/VectorTile.js"
+   ],
+   "mappable": false
+  },
+  "geolocation": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Geolocation.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/Geolocation.js"
+   ],
+   "mappable": false
+  },
+  "geolocation-orientation": {
+   "modules": [
+    "ol/Geolocation.js",
+    "ol/Map.js",
+    "ol/Overlay.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/Geolocation.js"
+   ],
+   "mappable": false
+  },
+  "geotiff-per-band-stats": {
+   "modules": [
+    "ol/Map.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "geotiff-reprojection": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "mappable": false
+  },
+  "geozarr": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/View.js#withLowerResolutions",
+    "ol/View.js#withZoom",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js"
+   ],
+   "mappable": false
+  },
+  "geozarr-datacube": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj/proj4.js",
+    "ol/source/GeoZarr.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/View.js#withLowerResolutions",
+    "ol/layer/WebGLTile.js",
+    "ol/proj/proj4.js",
+    "ol/source/GeoZarr.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "geozarr-dimensions": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/View.js#withLowerResolutions",
+    "ol/View.js#withZoom",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js"
+   ],
+   "mappable": false
+  },
+  "geozarr-groups": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Link.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/interaction/Link.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js"
+   ],
+   "mappable": false
+  },
+  "geozarr-sparse": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Link.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/interaction/Link.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js"
+   ],
+   "mappable": false
+  },
+  "geozarr-storytelling": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/View.js#withLowerResolutions",
+    "ol/View.js#withZoom",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js"
+   ],
+   "mappable": false
+  },
+  "geozarr-stretch": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/View.js#getView",
+    "ol/View.js#withExtentCenter",
+    "ol/View.js#withHigherResolutions",
+    "ol/layer/WebGLTile.js",
+    "ol/source/GeoZarr.js"
+   ],
+   "mappable": false
+  },
+  "getfeatureinfo-image": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/source/ImageWMS.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageWMS.js"
+   ],
+   "mappable": false
+  },
+  "getfeatureinfo-layers": {
+   "modules": [
+    "ol/format/WMSGetFeatureInfo.js"
+   ],
+   "unmapped": [
+    "ol/format/WMSGetFeatureInfo.js"
+   ],
+   "mappable": false
+  },
+  "getfeatureinfo-tile": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "google": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/Control.js",
+    "ol/control/defaults.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/Google.js"
+   ],
+   "unmapped": [
+    "ol/control/Control.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/Google.js"
+   ],
+   "mappable": false
+  },
+  "gpx": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GPX.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/GPX.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "graticule": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Graticule.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/style/Stroke.js"
+   ],
+   "unmapped": [
+    "ol/layer/Graticule.js"
+   ],
+   "mappable": false
+  },
+  "heatmap-earthquakes": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/KML.js",
+    "ol/layer/Heatmap.js",
+    "ol/layer/Tile.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/KML.js",
+    "ol/layer/Heatmap.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "heatmap-trajectories": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Heatmap.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/Heatmap.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "hit-tolerance": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "icon": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/Overlay.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OGCMapTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/source/OGCMapTile.js",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "icon-color": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OGCMapTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/source/OGCMapTile.js",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "icon-negative": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/interaction/Select.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/source/StadiaMaps.js",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "icon-repeat": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "icon-scale": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OGCMapTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Icon.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/source/OGCMapTile.js",
+    "ol/style/Icon.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "icon-sprite-webgl": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/WebGLTile.js",
+    "ol/layer/WebGLVector.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/layer/WebGLVector.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "icon-width": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "igc": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/IGC.js",
+    "ol/geom/LineString.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/render.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/IGC.js",
+    "ol/render.js",
+    "ol/source/OSM.js#ATTRIBUTION"
+   ],
+   "mappable": false
+  },
+  "iiif": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/IIIFInfo.js",
+    "ol/layer/Tile.js",
+    "ol/source/IIIF.js"
+   ],
+   "unmapped": [
+    "ol/format/IIIFInfo.js",
+    "ol/source/IIIF.js"
+   ],
+   "mappable": false
+  },
+  "image-filter": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "image-load-events": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/source/ImageWMS.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageWMS.js"
+   ],
+   "mappable": false
+  },
+  "image-vector-layer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/layer/VectorImage.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/VectorImage.js"
+   ],
+   "mappable": false
+  },
+  "immediate-geographic": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/easing.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/render.js",
+    "ol/source/StadiaMaps.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/easing.js",
+    "ol/proj.js#useGeographic",
+    "ol/render.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "index": {
+   "modules": [],
+   "unmapped": [],
+   "mappable": true
+  },
+  "jsts": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/geom/LineString.js",
+    "ol/geom/LinearRing.js",
+    "ol/geom/MultiLineString.js",
+    "ol/geom/MultiPoint.js",
+    "ol/geom/MultiPolygon.js",
+    "ol/geom/Point.js",
+    "ol/geom/Polygon.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "jsts/org/locationtech/jts/io/OL3Parser.js",
+    "jsts/org/locationtech/jts/operation/buffer/BufferOp.js",
+    "ol/geom/LinearRing.js"
+   ],
+   "mappable": false
+  },
+  "kml": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/KML.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/KML.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "kml-earthquakes": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/KML.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/KML.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "kml-timezones": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/KML.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/KML.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "layer-clipping": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "layer-clipping-vector": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/render.js",
+    "ol/source/OSM.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/render.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "layer-extent": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/TileJSON.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#transformExtent",
+    "ol/source/TileJSON.js"
+   ],
+   "mappable": false
+  },
+  "layer-group": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Group.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/TileJSON.js"
+   ],
+   "unmapped": [
+    "ol/layer/Group.js",
+    "ol/source/TileJSON.js"
+   ],
+   "mappable": false
+  },
+  "layer-opacity": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "layer-spy": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/render.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/render.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "layer-swipe": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/render.js",
+    "ol/source/ImageTile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/render.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "layer-z-index": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "layer-zoom-limits": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/TileJSON.js"
+   ],
+   "unmapped": [
+    "ol/source/TileJSON.js"
+   ],
+   "mappable": false
+  },
+  "lazy-source": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "line-arrows": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#get",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "line-styles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Snap.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "link": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Link.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/interaction/Link.js"
+   ],
+   "mappable": false
+  },
+  "load-events": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "localized-openstreetmap": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/source/OSM.js#ATTRIBUTION"
+   ],
+   "mappable": false
+  },
+  "magnify": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/render.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/render.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "mapbox-layer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Heatmap.js",
+    "ol/layer/Layer.js",
+    "ol/proj.js",
+    "ol/source/Source.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/Heatmap.js",
+    "ol/layer/Layer.js",
+    "ol/source/Source.js"
+   ],
+   "mappable": false
+  },
+  "mapbox-style": {
+   "modules": [
+    "ol/control/FullScreen.js"
+   ],
+   "unmapped": [
+    "ol-mapbox-style"
+   ],
+   "mappable": false
+  },
+  "mapbox-vector-layer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js"
+   ],
+   "unmapped": [
+    "ol-mapbox-style"
+   ],
+   "mappable": false
+  },
+  "mapbox-vector-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "mappable": false
+  },
+  "mapbox-vector-tiles-advanced": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/proj.js",
+    "ol/source/VectorTile.js",
+    "ol/style/Fill.js",
+    "ol/style/Icon.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js",
+    "ol/tilegrid/TileGrid.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/proj.js#get",
+    "ol/source/VectorTile.js",
+    "ol/style/Icon.js",
+    "ol/style/Text.js",
+    "ol/tilegrid/TileGrid.js"
+   ],
+   "mappable": false
+  },
+  "mapguide-untiled": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/source/ImageMapGuide.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageMapGuide.js"
+   ],
+   "mappable": false
+  },
+  "mapserver-cgi": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Image.js",
+    "ol/source/Image.js",
+    "ol/source/mapserver.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/layer/Image.js",
+    "ol/source/Image.js",
+    "ol/source/mapserver.js"
+   ],
+   "mappable": false
+  },
+  "mapserver-ogc-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/loadingstrategy.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/loadingstrategy.js"
+   ],
+   "mappable": false
+  },
+  "mapserver-wms": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/source/Image.js",
+    "ol/source/wms.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/Image.js",
+    "ol/source/wms.js"
+   ],
+   "mappable": false
+  },
+  "measure": {
+   "modules": [
+    "ol/Map.js",
+    "ol/Observable.js",
+    "ol/Overlay.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/geom/Polygon.js",
+    "ol/interaction/Draw.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/sphere.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/Observable.js",
+    "ol/sphere.js"
+   ],
+   "mappable": false
+  },
+  "measure-style": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/geom/Point.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/sphere.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/RegularShape.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/sphere.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "min-max-resolution": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js",
+    "ol/source/TileJSON.js"
+   ],
+   "unmapped": [
+    "ol/source/TileJSON.js"
+   ],
+   "mappable": false
+  },
+  "min-zoom": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "mobile-full-screen": {
+   "modules": [
+    "ol/Geolocation.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/Geolocation.js"
+   ],
+   "mappable": false
+  },
+  "modify-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Select.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "modify-icon": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/interaction/Modify.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OGCMapTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Icon.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/source/OGCMapTile.js",
+    "ol/style/Icon.js"
+   ],
+   "mappable": false
+  },
+  "modify-scale-and-rotate": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/extent.js",
+    "ol/geom/MultiPoint.js",
+    "ol/geom/Point.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Translate.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js",
+    "ol/extent.js"
+   ],
+   "mappable": false
+  },
+  "modify-test": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Select.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "mouse-position": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/MousePosition.js",
+    "ol/control/defaults.js",
+    "ol/coordinate.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/coordinate.js"
+   ],
+   "mappable": false
+  },
+  "moveend": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/extent.js"
+   ],
+   "mappable": false
+  },
+  "multiple-cogs": {
+   "modules": [
+    "ol/Map.js",
+    "ol/extent.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/GeoTIFF.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#transformExtent",
+    "ol/proj/proj4.js",
+    "ol/source/GeoTIFF.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "navigation-controls": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ZoomToExtent.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/ZoomToExtent.js"
+   ],
+   "mappable": false
+  },
+  "numpytile": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/DataTile.js"
+   ],
+   "unmapped": [
+    "@planet/ol-numpytiles",
+    "ol/layer/WebGLTile.js",
+    "ol/source/DataTile.js"
+   ],
+   "mappable": false
+  },
+  "offscreen-canvas": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/FullScreen.js",
+    "ol/layer/Layer.js",
+    "ol/source/Source.js",
+    "ol/tilegrid.js",
+    "ol/transform.js"
+   ],
+   "unmapped": [
+    "ol/layer/Layer.js",
+    "ol/source/Source.js",
+    "ol/tilegrid.js",
+    "ol/transform.js"
+   ],
+   "mappable": false
+  },
+  "offscreen-canvas.worker": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js"
+   ],
+   "unmapped": [
+    "ol-mapbox-style"
+   ],
+   "mappable": false
+  },
+  "ogc-api-tiles-ol-mapbox-style": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/proj.js",
+    "ol/source/OGCVectorTile.js"
+   ],
+   "unmapped": [
+    "ol-mapbox-style",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/OGCVectorTile.js"
+   ],
+   "mappable": false
+  },
+  "ogc-map-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OGCMapTile.js"
+   ],
+   "unmapped": [
+    "ol/source/OGCMapTile.js"
+   ],
+   "mappable": false
+  },
+  "ogc-map-tiles-geographic": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OGCMapTile.js"
+   ],
+   "unmapped": [
+    "ol/source/OGCMapTile.js"
+   ],
+   "mappable": false
+  },
+  "ogc-maps": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/source/OGCMap.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/OGCMap.js"
+   ],
+   "mappable": false
+  },
+  "ogc-vector-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/OGCVectorTile.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/OGCVectorTile.js"
+   ],
+   "mappable": false
+  },
+  "ogc-vector-tiles-geographic": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/OGCVectorTile.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/OGCVectorTile.js"
+   ],
+   "mappable": false
+  },
+  "osm-vector-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/TopoJSON.js",
+    "ol/layer/VectorTile.js",
+    "ol/proj.js",
+    "ol/source/VectorTile.js"
+   ],
+   "unmapped": [
+    "ol/format/TopoJSON.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "mappable": false
+  },
+  "overlay": {
+   "modules": [
+    "ol/Map.js",
+    "ol/Overlay.js",
+    "ol/View.js",
+    "ol/coordinate.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/coordinate.js"
+   ],
+   "mappable": false
+  },
+  "overviewmap": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/OverviewMap.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/OverviewMap.js"
+   ],
+   "mappable": false
+  },
+  "overviewmap-custom": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/OverviewMap.js",
+    "ol/control/defaults.js",
+    "ol/interaction/DragRotateAndZoom.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/OverviewMap.js",
+    "ol/interaction/DragRotateAndZoom.js"
+   ],
+   "mappable": false
+  },
+  "page-scroll": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "permalink": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "pinch-zoom": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "pmtiles-elevation": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/DataTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/DataTile.js",
+    "pmtiles"
+   ],
+   "mappable": false
+  },
+  "pmtiles-image": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/ImageTile.js",
+    "pmtiles"
+   ],
+   "mappable": false
+  },
+  "polygon-styles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/geom/MultiPoint.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "polygon-wrapping": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Polygon.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/geom/Polygon.js#fromExtent",
+    "ol/proj.js#get"
+   ],
+   "mappable": false
+  },
+  "populated-places": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Link.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/source/XYZ.js"
+   ],
+   "unmapped": [
+    "ol/interaction/Link.js"
+   ],
+   "mappable": false
+  },
+  "popup": {
+   "modules": [
+    "ol/Map.js",
+    "ol/Overlay.js",
+    "ol/View.js",
+    "ol/coordinate.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/coordinate.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "preload": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "print-to-scale": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/control/defaults.js",
+    "ol/format/WMTSCapabilities.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/WMTS.js"
+   ],
+   "unmapped": [
+    "html2canvas",
+    "jspdf",
+    "ol/format/WMTSCapabilities.js",
+    "ol/proj.js#get",
+    "ol/proj.js#getPointResolution",
+    "ol/proj/proj4.js",
+    "ol/source/WMTS.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "projection-and-scale": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#get",
+    "ol/proj.js#getPointResolution"
+   ],
+   "mappable": false
+  },
+  "raster": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Raster.js"
+   ],
+   "unmapped": [
+    "d3-array",
+    "d3-scale",
+    "d3-selection",
+    "d3-transition",
+    "ol/layer/Image.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Raster.js"
+   ],
+   "mappable": false
+  },
+  "rectangle": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Polygon.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/geom/Polygon.js#fromExtent"
+   ],
+   "mappable": false
+  },
+  "region-growing": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Raster.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Raster.js"
+   ],
+   "mappable": false
+  },
+  "regularshape": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/RegularShape.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "render-geometry": {
+   "modules": [
+    "ol/geom/LineString.js",
+    "ol/geom/Point.js",
+    "ol/geom/Polygon.js",
+    "ol/render.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/render.js"
+   ],
+   "mappable": false
+  },
+  "reprojection": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/format/WMTSCapabilities.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/OSM.js",
+    "ol/source/TileImage.js",
+    "ol/source/TileWMS.js",
+    "ol/source/WMTS.js",
+    "ol/tilegrid.js",
+    "ol/tilegrid/TileGrid.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/format/WMTSCapabilities.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#get",
+    "ol/proj.js#transformExtent",
+    "ol/proj/proj4.js",
+    "ol/source/TileImage.js",
+    "ol/source/TileWMS.js",
+    "ol/source/WMTS.js",
+    "ol/tilegrid.js",
+    "ol/tilegrid/TileGrid.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "reprojection-by-code": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Graticule.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/OSM.js",
+    "ol/source/TileDebug.js",
+    "ol/style/Stroke.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/layer/Graticule.js",
+    "ol/proj.js#get",
+    "ol/proj.js#getTransform",
+    "ol/proj/proj4.js",
+    "ol/source/TileDebug.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "reprojection-image": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/ImageStatic.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/layer/Image.js",
+    "ol/proj/proj4.js",
+    "ol/source/ImageStatic.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "reprojection-wgs84": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "reusable-source": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "rich-text-labels": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "rotation": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "scale-line": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "scaleline-indiana-east": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#transformExtent",
+    "ol/proj/proj4.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "screen-capture": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/Control.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/Control.js"
+   ],
+   "mappable": false
+  },
+  "sea-level": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Raster.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Raster.js"
+   ],
+   "mappable": false
+  },
+  "select-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Select.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js"
+   ],
+   "mappable": false
+  },
+  "select-hover-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Select.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js"
+   ],
+   "mappable": false
+  },
+  "select-multiple-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Select.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js"
+   ],
+   "mappable": false
+  },
+  "semi-transparent-layer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/TileJSON.js"
+   ],
+   "unmapped": [
+    "ol/source/TileJSON.js"
+   ],
+   "mappable": false
+  },
+  "sentinel-hub": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/SentinelHub.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/SentinelHub.js"
+   ],
+   "mappable": false
+  },
+  "sentinel-hub-custom-format": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/SentinelHub.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/SentinelHub.js"
+   ],
+   "mappable": false
+  },
+  "sentinel-hub-custom-script": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/SentinelHub.js"
+   ],
+   "unmapped": [
+    "@codemirror/lang-javascript",
+    "codemirror",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/SentinelHub.js"
+   ],
+   "mappable": false
+  },
+  "sentinel-hub-date-picker": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/SentinelHub.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/SentinelHub.js"
+   ],
+   "mappable": false
+  },
+  "shaded-relief": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js",
+    "ol/source/OSM.js",
+    "ol/source/Raster.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Raster.js"
+   ],
+   "mappable": false
+  },
+  "side-by-side": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "simple": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "snap": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Select.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "snap-custom-segmenter": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "sphere-mollweide": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Graticule.js",
+    "ol/layer/Vector.js",
+    "ol/proj/Projection.js",
+    "ol/proj/proj4.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/Graticule.js",
+    "ol/proj/Projection.js",
+    "ol/proj/proj4.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "stac-item": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj/proj4.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol-stac",
+    "ol/layer/WebGLTile.js",
+    "ol/proj/proj4.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "stadia-maps": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "unmapped": [
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "stamen": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/StadiaMaps.js"
+   ],
+   "unmapped": [
+    "ol/source/StadiaMaps.js"
+   ],
+   "mappable": false
+  },
+  "static-attribution": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/Attribution.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "static-image": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Image.js",
+    "ol/proj/Projection.js",
+    "ol/source/ImageStatic.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/layer/Image.js",
+    "ol/proj/Projection.js",
+    "ol/source/ImageStatic.js"
+   ],
+   "mappable": false
+  },
+  "street-labels": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/source/ImageTile.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "style-expressions": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "style-renderer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/render.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/render.js"
+   ],
+   "mappable": false
+  },
+  "svg-layer": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Layer.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/transform.js"
+   ],
+   "unmapped": [
+    "ol/layer/Layer.js",
+    "ol/transform.js"
+   ],
+   "mappable": false
+  },
+  "synthetic-lines": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "synthetic-points": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/LineString.js",
+    "ol/geom/Point.js",
+    "ol/layer/Vector.js",
+    "ol/render.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/render.js"
+   ],
+   "mappable": false
+  },
+  "teleport": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "tile-load-events": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "tile-transitions": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "tiled-layer-rendering-in-offscreen-canvas": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "tiled-layer-rendering-in-offscreen-canvas.worker": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "ol/tilegrid.js"
+   ],
+   "mappable": false
+  },
+  "tilejson": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/TileJSON.js"
+   ],
+   "unmapped": [
+    "ol/source/TileJSON.js"
+   ],
+   "mappable": false
+  },
+  "tissot": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Polygon.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/TileWMS.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/geom/Polygon.js#circular",
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "tooltip-on-hover": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "topojson": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/TopoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/TopoJSON.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "topolis": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/MousePosition.js",
+    "ol/geom/LineString.js",
+    "ol/geom/Point.js",
+    "ol/geom/Polygon.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "tracing": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Vector.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "translate-features": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Select.js",
+    "ol/interaction/Translate.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "turf": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "@turf/along",
+    "@turf/length"
+   ],
+   "mappable": false
+  },
+  "two-finger-pan-scroll": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/events/condition.js",
+    "ol/interaction/DragPan.js",
+    "ol/interaction/MouseWheelZoom.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/events/condition.js"
+   ],
+   "mappable": false
+  },
+  "utfgrid": {
+   "modules": [
+    "ol/Map.js",
+    "ol/Overlay.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/TileJSON.js",
+    "ol/source/UTFGrid.js"
+   ],
+   "unmapped": [
+    "ol/source/TileJSON.js",
+    "ol/source/UTFGrid.js"
+   ],
+   "mappable": false
+  },
+  "vector-esri": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/EsriJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/loadingstrategy.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "ol/format/EsriJSON.js",
+    "ol/loadingstrategy.js",
+    "ol/source/ImageTile.js",
+    "ol/tilegrid.js"
+   ],
+   "mappable": false
+  },
+  "vector-esri-edit": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/EsriJSON.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Select.js",
+    "ol/interaction/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/loadingstrategy.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "ol/format/EsriJSON.js",
+    "ol/loadingstrategy.js",
+    "ol/source/ImageTile.js",
+    "ol/tilegrid.js"
+   ],
+   "mappable": false
+  },
+  "vector-label-decluttering": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "vector-labels": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "vector-labels-justify-text": {
+   "modules": [
+    "ol/Collection.js",
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/style/Text.js"
+   ],
+   "unmapped": [
+    "ol/Collection.js",
+    "ol/style/Text.js"
+   ],
+   "mappable": false
+  },
+  "vector-layer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Vector.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "vector-osm": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/OSMXML.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/loadingstrategy.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/OSMXML.js",
+    "ol/loadingstrategy.js",
+    "ol/proj.js#transformExtent",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "vector-tile-info": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "mappable": false
+  },
+  "vector-tile-selection": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "mappable": false
+  },
+  "vector-tiles-4326": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "ol-mapbox-style",
+    "ol/layer/VectorTile.js",
+    "ol/source/VectorTile.js",
+    "ol/tilegrid.js"
+   ],
+   "mappable": false
+  },
+  "vector-tiles-reprojected": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/VectorTile.js",
+    "ol/proj.js",
+    "ol/proj/proj4.js",
+    "ol/source/VectorTile.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "ol-mapbox-style",
+    "ol/layer/VectorTile.js",
+    "ol/proj/proj4.js",
+    "ol/source/VectorTile.js",
+    "ol/tilegrid.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "vector-wfs": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/loadingstrategy.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/loadingstrategy.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "vector-wfs-geographic": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/loadingstrategy.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "ol/loadingstrategy.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/ImageTile.js",
+    "ol/tilegrid.js"
+   ],
+   "mappable": false
+  },
+  "vector-wfs-getfeature": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/format/WFS.js",
+    "ol/format/filter.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/ImageTile.js",
+    "ol/source/Vector.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [
+    "ol/format/WFS.js",
+    "ol/format/filter.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "view-padding": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Circle.js",
+    "ol/style/Fill.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "webgl-draw-line": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/interaction/Draw.js",
+    "ol/interaction/Modify.js",
+    "ol/interaction/Snap.js",
+    "ol/layer/Tile.js",
+    "ol/layer/WebGLVector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLVector.js"
+   ],
+   "mappable": false
+  },
+  "webgl-layer-swipe": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/render.js",
+    "ol/source/ImageTile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/render.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "webgl-points-layer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/Tile.js",
+    "ol/layer/WebGLVector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLVector.js"
+   ],
+   "mappable": false
+  },
+  "webgl-sea-level": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "webgl-shaded-relief": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "webgl-tile-style": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "webgl-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "webgl-vector-layer": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/layer/WebGLTile.js",
+    "ol/layer/WebGLVector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/layer/WebGLVector.js"
+   ],
+   "mappable": false
+  },
+  "webgl-vector-tiles": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/MVT.js",
+    "ol/layer/WebGLVectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "unmapped": [
+    "ol/format/MVT.js",
+    "ol/layer/WebGLVectorTile.js",
+    "ol/source/VectorTile.js"
+   ],
+   "mappable": false
+  },
+  "wind": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/GeoJSON.js",
+    "ol/has.js",
+    "ol/layer/Flow.js",
+    "ol/layer/WebGLVector.js",
+    "ol/proj.js",
+    "ol/source/DataTile.js",
+    "ol/source/Vector.js",
+    "ol/tilegrid.js"
+   ],
+   "unmapped": [
+    "colormap",
+    "ol/has.js",
+    "ol/layer/Flow.js",
+    "ol/layer/WebGLVector.js",
+    "ol/proj.js#get",
+    "ol/source/DataTile.js",
+    "ol/tilegrid.js"
+   ],
+   "mappable": false
+  },
+  "wind-arrows": {
+   "modules": [
+    "ol/Feature.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/geom/Point.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js",
+    "ol/style/Fill.js",
+    "ol/style/RegularShape.js",
+    "ol/style/Stroke.js",
+    "ol/style/Style.js"
+   ],
+   "unmapped": [],
+   "mappable": true
+  },
+  "wkb": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/WKB.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/WKB.js"
+   ],
+   "mappable": false
+  },
+  "wkt": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/WKT.js",
+    "ol/layer/Tile.js",
+    "ol/layer/Vector.js",
+    "ol/source/OSM.js",
+    "ol/source/Vector.js"
+   ],
+   "unmapped": [
+    "ol/format/WKT.js"
+   ],
+   "mappable": false
+  },
+  "wms-capabilities": {
+   "modules": [
+    "ol/format/WMSCapabilities.js"
+   ],
+   "unmapped": [
+    "ol/format/WMSCapabilities.js"
+   ],
+   "mappable": false
+  },
+  "wms-custom-proj": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/control/defaults.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/proj/Projection.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/proj.js#addCoordinateTransforms",
+    "ol/proj.js#addProjection",
+    "ol/proj/Projection.js",
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "wms-custom-tilegrid-512x256": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/TileWMS.js",
+    "ol/tilegrid/TileGrid.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/proj.js#get",
+    "ol/source/TileWMS.js",
+    "ol/tilegrid/TileGrid.js"
+   ],
+   "mappable": false
+  },
+  "wms-getlegendgraphic": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageWMS.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageWMS.js"
+   ],
+   "mappable": false
+  },
+  "wms-image": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageWMS.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/source/ImageWMS.js"
+   ],
+   "mappable": false
+  },
+  "wms-image-custom-proj": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/control/defaults.js",
+    "ol/layer/Image.js",
+    "ol/proj.js",
+    "ol/proj/Projection.js",
+    "ol/proj/proj4.js",
+    "ol/source/ImageWMS.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/proj/Projection.js",
+    "ol/proj/proj4.js",
+    "ol/source/ImageWMS.js",
+    "proj4"
+   ],
+   "mappable": false
+  },
+  "wms-image-svg": {
+   "modules": [
+    "ol/Image.js",
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/source/Image.js",
+    "ol/source/OSM.js",
+    "ol/source/wms.js"
+   ],
+   "unmapped": [
+    "ol/Image.js",
+    "ol/layer/Image.js",
+    "ol/source/Image.js",
+    "ol/source/wms.js"
+   ],
+   "mappable": false
+  },
+  "wms-no-proj": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ScaleLine.js",
+    "ol/control/defaults.js",
+    "ol/layer/Image.js",
+    "ol/layer/Tile.js",
+    "ol/proj/Projection.js",
+    "ol/source/ImageWMS.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/layer/Image.js",
+    "ol/proj/Projection.js",
+    "ol/source/ImageWMS.js",
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "wms-tiled": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/source/OSM.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "wms-tiled-wrap-180": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "wms-time": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/proj.js#transformExtent",
+    "ol/source/StadiaMaps.js",
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "wms-time-webgl": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/StadiaMaps.js",
+    "ol/source/TileWMS.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#transformExtent",
+    "ol/source/StadiaMaps.js",
+    "ol/source/TileWMS.js"
+   ],
+   "mappable": false
+  },
+  "wmts": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/WMTS.js",
+    "ol/tilegrid/WMTS.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/proj.js#get",
+    "ol/source/WMTS.js",
+    "ol/tilegrid/WMTS.js"
+   ],
+   "mappable": false
+  },
+  "wmts-capabilities": {
+   "modules": [
+    "ol/format/WMTSCapabilities.js"
+   ],
+   "unmapped": [
+    "ol/format/WMTSCapabilities.js"
+   ],
+   "mappable": false
+  },
+  "wmts-dimensions": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/OSM.js",
+    "ol/source/WMTS.js",
+    "ol/tilegrid/WMTS.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/proj.js#get",
+    "ol/source/WMTS.js",
+    "ol/tilegrid/WMTS.js"
+   ],
+   "mappable": false
+  },
+  "wmts-hidpi": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/WMTSCapabilities.js",
+    "ol/has.js",
+    "ol/layer/Tile.js",
+    "ol/source/WMTS.js"
+   ],
+   "unmapped": [
+    "ol/format/WMTSCapabilities.js",
+    "ol/has.js",
+    "ol/source/WMTS.js"
+   ],
+   "mappable": false
+  },
+  "wmts-ign": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/extent.js",
+    "ol/layer/Tile.js",
+    "ol/proj.js",
+    "ol/source/WMTS.js",
+    "ol/tilegrid/WMTS.js"
+   ],
+   "unmapped": [
+    "ol/extent.js",
+    "ol/proj.js#get",
+    "ol/source/WMTS.js",
+    "ol/tilegrid/WMTS.js"
+   ],
+   "mappable": false
+  },
+  "wmts-layer-from-capabilities": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/format/WMTSCapabilities.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js",
+    "ol/source/WMTS.js"
+   ],
+   "unmapped": [
+    "ol/format/WMTSCapabilities.js",
+    "ol/source/WMTS.js"
+   ],
+   "mappable": false
+  },
+  "xyz": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "xyz-esri": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "xyz-retina": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/layer/WebGLTile.js",
+    "ol/proj.js#useGeographic",
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "zoom-constrained": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/ImageTile.js"
+   ],
+   "unmapped": [
+    "ol/source/ImageTile.js"
+   ],
+   "mappable": false
+  },
+  "zoomify": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/layer/Tile.js",
+    "ol/source/Zoomify.js"
+   ],
+   "unmapped": [
+    "ol/source/Zoomify.js"
+   ],
+   "mappable": false
+  },
+  "zoomslider": {
+   "modules": [
+    "ol/Map.js",
+    "ol/View.js",
+    "ol/control/ZoomSlider.js",
+    "ol/layer/Tile.js",
+    "ol/source/OSM.js"
+   ],
+   "unmapped": [
+    "ol/control/ZoomSlider.js"
+   ],
+   "mappable": false
+  }
+ },
+ "missing": {
+  "ol/layer/WebGLTile.js": [
+   "cog",
+   "cog-blob",
+   "cog-colors",
+   "cog-custom-client",
+   "cog-math",
+   "cog-math-multisource",
+   "cog-modeltransformation",
+   "cog-overviews",
+   "cog-projection",
+   "cog-pyramid",
+   "cog-stretch",
+   "cog-style",
+   "contour-interpolation",
+   "data-tiles",
+   "full-screen",
+   "geotiff-per-band-stats",
+   "geotiff-reprojection",
+   "geozarr",
+   "geozarr-datacube",
+   "geozarr-dimensions",
+   "geozarr-groups",
+   "geozarr-sparse",
+   "geozarr-storytelling",
+   "geozarr-stretch",
+   "google",
+   "icon-sprite-webgl",
+   "layer-opacity",
+   "multiple-cogs",
+   "numpytile",
+   "pmtiles-elevation",
+   "pmtiles-image",
+   "reprojection",
+   "reusable-source",
+   "sentinel-hub",
+   "sentinel-hub-custom-format",
+   "sentinel-hub-custom-script",
+   "sentinel-hub-date-picker",
+   "stac-item",
+   "tracing",
+   "webgl-layer-swipe",
+   "webgl-sea-level",
+   "webgl-shaded-relief",
+   "webgl-tile-style",
+   "webgl-tiles",
+   "webgl-vector-layer",
+   "wms-tiled",
+   "wms-time-webgl",
+   "xyz-esri",
+   "xyz-retina"
+  ],
+  "ol/source/ImageTile.js": [
+   "azure-maps",
+   "clusters-dynamic",
+   "drag-and-drop",
+   "drag-and-drop-image-vector",
+   "draw-modify-trace-snap",
+   "feature-move-animation",
+   "full-screen",
+   "full-screen-drag-rotate-and-zoom",
+   "gpx",
+   "icon-sprite-webgl",
+   "image-filter",
+   "kml",
+   "layer-opacity",
+   "layer-spy",
+   "layer-swipe",
+   "load-events",
+   "magnify",
+   "pmtiles-image",
+   "popup",
+   "raster",
+   "region-growing",
+   "reusable-source",
+   "sea-level",
+   "shaded-relief",
+   "side-by-side",
+   "street-labels",
+   "tile-load-events",
+   "tile-transitions",
+   "tiled-layer-rendering-in-offscreen-canvas",
+   "topojson",
+   "tracing",
+   "vector-esri",
+   "vector-esri-edit",
+   "vector-osm",
+   "vector-wfs",
+   "vector-wfs-geographic",
+   "vector-wfs-getfeature",
+   "webgl-layer-swipe",
+   "webgl-sea-level",
+   "webgl-shaded-relief",
+   "webgl-tile-style",
+   "webgl-tiles",
+   "xyz",
+   "xyz-esri",
+   "xyz-retina",
+   "zoom-constrained"
+  ],
+  "ol/extent.js": [
+   "box-selection",
+   "cluster",
+   "clusters-dynamic",
+   "d3",
+   "declutter-group",
+   "earthquake-clusters",
+   "earthquake-custom-symbol",
+   "flight-animation",
+   "mapserver-cgi",
+   "modify-scale-and-rotate",
+   "moveend",
+   "multiple-cogs",
+   "reprojection",
+   "reprojection-by-code",
+   "reprojection-image",
+   "static-image",
+   "street-labels",
+   "style-renderer",
+   "wms-custom-tilegrid-512x256",
+   "wms-time",
+   "wms-time-webgl",
+   "wmts",
+   "wmts-dimensions",
+   "wmts-ign"
+  ],
+  "ol/layer/Image.js": [
+   "arcgis-image",
+   "cog-math-raster",
+   "color-manipulation",
+   "contour-interpolation",
+   "getfeatureinfo-image",
+   "image-load-events",
+   "mapguide-untiled",
+   "mapserver-cgi",
+   "mapserver-wms",
+   "ogc-maps",
+   "raster",
+   "region-growing",
+   "reprojection-image",
+   "sea-level",
+   "shaded-relief",
+   "static-image",
+   "wms-getlegendgraphic",
+   "wms-image",
+   "wms-image-custom-proj",
+   "wms-image-svg",
+   "wms-no-proj"
+  ],
+  "ol/source/StadiaMaps.js": [
+   "animated-gif",
+   "color-manipulation",
+   "d3",
+   "earthquake-clusters",
+   "earthquake-custom-symbol",
+   "filter-points-webgl",
+   "flight-animation",
+   "heatmap-earthquakes",
+   "heatmap-trajectories",
+   "icon-negative",
+   "immediate-geographic",
+   "kml-earthquakes",
+   "kml-timezones",
+   "layer-clipping-vector",
+   "stadia-maps",
+   "stamen",
+   "wms-time",
+   "wms-time-webgl"
+  ],
+  "ol/source/GeoTIFF.js": [
+   "cog",
+   "cog-blob",
+   "cog-colors",
+   "cog-custom-client",
+   "cog-math",
+   "cog-math-multisource",
+   "cog-math-raster",
+   "cog-modeltransformation",
+   "cog-overviews",
+   "cog-projection",
+   "cog-pyramid",
+   "cog-stretch",
+   "cog-style",
+   "geotiff-per-band-stats",
+   "geotiff-reprojection",
+   "multiple-cogs"
+  ],
+  "ol/render.js": [
+   "dynamic-data",
+   "earthquake-custom-symbol",
+   "feature-animation",
+   "feature-move-animation",
+   "flight-animation",
+   "igc",
+   "immediate-geographic",
+   "layer-clipping-vector",
+   "layer-spy",
+   "layer-swipe",
+   "magnify",
+   "render-geometry",
+   "style-renderer",
+   "synthetic-points",
+   "webgl-layer-swipe"
+  ],
+  "ol/proj.js#get": [
+   "draw-and-modify-features",
+   "equal-earth-geojson",
+   "line-arrows",
+   "mapbox-vector-tiles-advanced",
+   "polygon-wrapping",
+   "print-to-scale",
+   "projection-and-scale",
+   "reprojection",
+   "reprojection-by-code",
+   "wind",
+   "wms-custom-tilegrid-512x256",
+   "wmts",
+   "wmts-dimensions",
+   "wmts-ign"
+  ],
+  "ol/proj.js#useGeographic": [
+   "azure-maps",
+   "edit-geographic",
+   "geographic",
+   "immediate-geographic",
+   "ogc-api-tiles-ol-mapbox-style",
+   "pmtiles-elevation",
+   "pmtiles-image",
+   "sentinel-hub",
+   "sentinel-hub-custom-format",
+   "sentinel-hub-custom-script",
+   "sentinel-hub-date-picker",
+   "vector-wfs-geographic",
+   "xyz-esri",
+   "xyz-retina"
+  ],
+  "ol/proj/proj4.js": [
+   "cog-modeltransformation",
+   "cog-projection",
+   "equal-earth-geojson",
+   "geozarr-datacube",
+   "multiple-cogs",
+   "print-to-scale",
+   "reprojection",
+   "reprojection-by-code",
+   "reprojection-image",
+   "scaleline-indiana-east",
+   "sphere-mollweide",
+   "stac-item",
+   "vector-tiles-reprojected",
+   "wms-image-custom-proj"
+  ],
+  "proj4": [
+   "cog-modeltransformation",
+   "cog-projection",
+   "equal-earth-geojson",
+   "geozarr-datacube",
+   "multiple-cogs",
+   "print-to-scale",
+   "reprojection",
+   "reprojection-by-code",
+   "reprojection-image",
+   "scaleline-indiana-east",
+   "sphere-mollweide",
+   "stac-item",
+   "vector-tiles-reprojected",
+   "wms-image-custom-proj"
+  ],
+  "ol/style/Icon.js": [
+   "animated-gif",
+   "clusters-dynamic",
+   "earthquake-custom-symbol",
+   "feature-move-animation",
+   "icon",
+   "icon-color",
+   "icon-negative",
+   "icon-repeat",
+   "icon-scale",
+   "icon-width",
+   "line-arrows",
+   "mapbox-vector-tiles-advanced",
+   "modify-icon"
+  ],
+  "ol/style/Text.js": [
+   "canvas-tiles-tms",
+   "cluster",
+   "clusters-dynamic",
+   "earthquake-clusters",
+   "icon-scale",
+   "mapbox-vector-tiles-advanced",
+   "measure-style",
+   "rich-text-labels",
+   "street-labels",
+   "topolis",
+   "vector-label-decluttering",
+   "vector-labels",
+   "vector-labels-justify-text"
+  ],
+  "ol/layer/VectorTile.js": [
+   "canvas-tiles-tms",
+   "geojson-vt",
+   "mapbox-vector-tiles",
+   "mapbox-vector-tiles-advanced",
+   "ogc-api-tiles-ol-mapbox-style",
+   "ogc-vector-tiles",
+   "ogc-vector-tiles-geographic",
+   "osm-vector-tiles",
+   "vector-tile-info",
+   "vector-tile-selection",
+   "vector-tiles-4326",
+   "vector-tiles-reprojected"
+  ],
+  "ol/format/KML.js": [
+   "canvas-gradient-pattern",
+   "drag-and-drop",
+   "drag-and-drop-custom-kmz",
+   "drag-and-drop-custom-mvt",
+   "drag-and-drop-image-vector",
+   "earthquake-clusters",
+   "earthquake-custom-symbol",
+   "heatmap-earthquakes",
+   "kml",
+   "kml-earthquakes",
+   "kml-timezones"
+  ],
+  "ol/source/TileWMS.js": [
+   "epsg-4326",
+   "getfeatureinfo-tile",
+   "reprojection",
+   "tissot",
+   "wms-custom-proj",
+   "wms-custom-tilegrid-512x256",
+   "wms-no-proj",
+   "wms-tiled",
+   "wms-tiled-wrap-180",
+   "wms-time",
+   "wms-time-webgl"
+  ],
+  "ol/format/MVT.js": [
+   "canvas-tiles-tms",
+   "drag-and-drop-custom-mvt",
+   "mapbox-vector-tiles",
+   "mapbox-vector-tiles-advanced",
+   "ogc-api-tiles-ol-mapbox-style",
+   "ogc-vector-tiles",
+   "ogc-vector-tiles-geographic",
+   "vector-tile-info",
+   "vector-tile-selection",
+   "webgl-vector-tiles"
+  ],
+  "ol/source/VectorTile.js": [
+   "canvas-tiles-tms",
+   "geojson-vt",
+   "mapbox-vector-tiles",
+   "mapbox-vector-tiles-advanced",
+   "osm-vector-tiles",
+   "vector-tile-info",
+   "vector-tile-selection",
+   "vector-tiles-4326",
+   "vector-tiles-reprojected",
+   "webgl-vector-tiles"
+  ],
+  "ol/tilegrid.js": [
+   "drag-and-drop-custom-mvt",
+   "offscreen-canvas",
+   "reprojection",
+   "tiled-layer-rendering-in-offscreen-canvas.worker",
+   "vector-esri",
+   "vector-esri-edit",
+   "vector-tiles-4326",
+   "vector-tiles-reprojected",
+   "vector-wfs-geographic",
+   "wind"
+  ],
+  "ol/View.js#getView": [
+   "cog",
+   "cog-custom-client",
+   "geozarr",
+   "geozarr-datacube",
+   "geozarr-dimensions",
+   "geozarr-groups",
+   "geozarr-sparse",
+   "geozarr-storytelling",
+   "geozarr-stretch"
+  ],
+  "ol/View.js#withExtentCenter": [
+   "cog",
+   "cog-custom-client",
+   "geozarr",
+   "geozarr-datacube",
+   "geozarr-dimensions",
+   "geozarr-groups",
+   "geozarr-sparse",
+   "geozarr-storytelling",
+   "geozarr-stretch"
+  ],
+  "ol/View.js#withHigherResolutions": [
+   "cog",
+   "cog-custom-client",
+   "geozarr",
+   "geozarr-datacube",
+   "geozarr-dimensions",
+   "geozarr-groups",
+   "geozarr-sparse",
+   "geozarr-storytelling",
+   "geozarr-stretch"
+  ],
+  "ol/proj.js#transformExtent": [
+   "cog-modeltransformation",
+   "extent-interaction-modify",
+   "layer-extent",
+   "multiple-cogs",
+   "reprojection",
+   "scaleline-indiana-east",
+   "vector-osm",
+   "wms-time",
+   "wms-time-webgl"
+  ],
+  "ol/events/condition.js": [
+   "box-selection",
+   "extent-interaction",
+   "extent-interaction-modify",
+   "modify-scale-and-rotate",
+   "select-features",
+   "select-hover-features",
+   "select-multiple-features",
+   "two-finger-pan-scroll"
+  ],
+  "ol-mapbox-style": [
+   "declutter-group",
+   "mapbox-style",
+   "mapbox-vector-layer",
+   "offscreen-canvas.worker",
+   "ogc-api-tiles-ol-mapbox-style",
+   "vector-tiles-4326",
+   "vector-tiles-reprojected"
+  ],
+  "ol/layer/WebGLVector.js": [
+   "filter-points-webgl",
+   "filter-webgl-line",
+   "icon-sprite-webgl",
+   "webgl-draw-line",
+   "webgl-points-layer",
+   "webgl-vector-layer",
+   "wind"
+  ],
+  "ol/source/GeoZarr.js": [
+   "geozarr",
+   "geozarr-datacube",
+   "geozarr-dimensions",
+   "geozarr-groups",
+   "geozarr-sparse",
+   "geozarr-storytelling",
+   "geozarr-stretch"
+  ],
+  "ol/source/OGCMapTile.js": [
+   "custom-interactions",
+   "icon",
+   "icon-color",
+   "icon-scale",
+   "modify-icon",
+   "ogc-map-tiles",
+   "ogc-map-tiles-geographic"
+  ],
+  "ol/source/Raster.js": [
+   "cog-math-raster",
+   "color-manipulation",
+   "contour-interpolation",
+   "raster",
+   "region-growing",
+   "sea-level",
+   "shaded-relief"
+  ],
+  "ol/source/TileJSON.js": [
+   "layer-extent",
+   "layer-group",
+   "layer-zoom-limits",
+   "min-max-resolution",
+   "semi-transparent-layer",
+   "tilejson",
+   "utfgrid"
+  ],
+  "ol/source/WMTS.js": [
+   "print-to-scale",
+   "reprojection",
+   "wmts",
+   "wmts-dimensions",
+   "wmts-hidpi",
+   "wmts-ign",
+   "wmts-layer-from-capabilities"
+  ],
+  "ol/format/IGC.js": [
+   "drag-and-drop",
+   "drag-and-drop-custom-kmz",
+   "drag-and-drop-custom-mvt",
+   "drag-and-drop-image-vector",
+   "filter-webgl-line",
+   "igc"
+  ],
+  "ol/format/TopoJSON.js": [
+   "drag-and-drop",
+   "drag-and-drop-custom-kmz",
+   "drag-and-drop-custom-mvt",
+   "drag-and-drop-image-vector",
+   "osm-vector-tiles",
+   "topojson"
+  ],
+  "ol/loadingstrategy.js": [
+   "mapserver-ogc-features",
+   "vector-esri",
+   "vector-esri-edit",
+   "vector-osm",
+   "vector-wfs",
+   "vector-wfs-geographic"
+  ],
+  "ol/proj/Projection.js": [
+   "geojson-vt",
+   "sphere-mollweide",
+   "static-image",
+   "wms-custom-proj",
+   "wms-image-custom-proj",
+   "wms-no-proj"
+  ],
+  "ol/source/ImageWMS.js": [
+   "getfeatureinfo-image",
+   "image-load-events",
+   "wms-getlegendgraphic",
+   "wms-image",
+   "wms-image-custom-proj",
+   "wms-no-proj"
+  ],
+  "ol/format/GPX.js": [
+   "drag-and-drop",
+   "drag-and-drop-custom-kmz",
+   "drag-and-drop-custom-mvt",
+   "drag-and-drop-image-vector",
+   "gpx"
+  ],
+  "ol/format/WMTSCapabilities.js": [
+   "print-to-scale",
+   "reprojection",
+   "wmts-capabilities",
+   "wmts-hidpi",
+   "wmts-layer-from-capabilities"
+  ],
+  "ol/source/DataTile.js": [
+   "contour-interpolation",
+   "data-tiles",
+   "numpytile",
+   "pmtiles-elevation",
+   "wind"
+  ],
+  "ol/View.js#withLowerResolutions": [
+   "geozarr",
+   "geozarr-datacube",
+   "geozarr-dimensions",
+   "geozarr-storytelling"
+  ],
+  "ol/control/Control.js": [
+   "custom-controls",
+   "external-map",
+   "google",
+   "screen-capture"
+  ],
+  "ol/coordinate.js": [
+   "contour-interpolation",
+   "mouse-position",
+   "overlay",
+   "popup"
+  ],
+  "ol/has.js": [
+   "canvas-gradient-pattern",
+   "earthquake-custom-symbol",
+   "wind",
+   "wmts-hidpi"
+  ],
+  "ol/interaction/DragAndDrop.js": [
+   "drag-and-drop",
+   "drag-and-drop-custom-kmz",
+   "drag-and-drop-custom-mvt",
+   "drag-and-drop-image-vector"
+  ],
+  "ol/interaction/Link.js": [
+   "geozarr-groups",
+   "geozarr-sparse",
+   "link",
+   "populated-places"
+  ],
+  "ol/layer/Heatmap.js": [
+   "export-map",
+   "heatmap-earthquakes",
+   "heatmap-trajectories",
+   "mapbox-layer"
+  ],
+  "ol/layer/Layer.js": [
+   "d3",
+   "mapbox-layer",
+   "offscreen-canvas",
+   "svg-layer"
+  ],
+  "ol/source/SentinelHub.js": [
+   "sentinel-hub",
+   "sentinel-hub-custom-format",
+   "sentinel-hub-custom-script",
+   "sentinel-hub-date-picker"
+  ],
+  "ol/source/TileDebug.js": [
+   "canvas-tiles",
+   "canvas-tiles-tms",
+   "cog-modeltransformation",
+   "reprojection-by-code"
+  ],
+  "ol/tilegrid/TileGrid.js": [
+   "cog-pyramid",
+   "mapbox-vector-tiles-advanced",
+   "reprojection",
+   "wms-custom-tilegrid-512x256"
+  ],
+  "ol/Geolocation.js": [
+   "geolocation",
+   "geolocation-orientation",
+   "mobile-full-screen"
+  ],
+  "ol/View.js#withZoom": [
+   "geozarr",
+   "geozarr-dimensions",
+   "geozarr-storytelling"
+  ],
+  "ol/easing.js": [
+   "animation",
+   "feature-animation",
+   "immediate-geographic"
+  ],
+  "ol/geom/Circle.js": [
+   "custom-circle-render",
+   "custom-hit-detection-renderer",
+   "geojson"
+  ],
+  "ol/geom/Polygon.js#fromExtent": [
+   "declutter-group",
+   "polygon-wrapping",
+   "rectangle"
+  ],
+  "ol/interaction/DragRotateAndZoom.js": [
+   "drag-rotate-and-zoom",
+   "full-screen-drag-rotate-and-zoom",
+   "overviewmap-custom"
+  ],
+  "ol/layer/Graticule.js": [
+   "graticule",
+   "reprojection-by-code",
+   "sphere-mollweide"
+  ],
+  "ol/source/Cluster.js": [
+   "cluster",
+   "clusters-dynamic",
+   "earthquake-clusters"
+  ],
+  "ol/source/Image.js": [
+   "mapserver-cgi",
+   "mapserver-wms",
+   "wms-image-svg"
+  ],
+  "ol/source/OGCVectorTile.js": [
+   "ogc-api-tiles-ol-mapbox-style",
+   "ogc-vector-tiles",
+   "ogc-vector-tiles-geographic"
+  ],
+  "ol/sphere.js": [
+   "draw-and-modify-geodesic",
+   "measure",
+   "measure-style"
+  ],
+  "ol/tilegrid/WMTS.js": [
+   "wmts",
+   "wmts-dimensions",
+   "wmts-ign"
+  ],
+  "d3-selection": [
+   "d3",
+   "raster"
+  ],
+  "fflate": [
+   "drag-and-drop-custom-kmz",
+   "export-map"
+  ],
+  "jspdf": [
+   "export-pdf",
+   "print-to-scale"
+  ],
+  "ol/Observable.js": [
+   "feature-animation",
+   "measure"
+  ],
+  "ol/control/OverviewMap.js": [
+   "overviewmap",
+   "overviewmap-custom"
+  ],
+  "ol/control/ZoomSlider.js": [
+   "extent-constrained",
+   "zoomslider"
+  ],
+  "ol/format/EsriJSON.js": [
+   "vector-esri",
+   "vector-esri-edit"
+  ],
+  "ol/format/WKT.js": [
+   "export-pdf",
+   "wkt"
+  ],
+  "ol/geom/Polygon.js#circular": [
+   "draw-and-modify-geodesic",
+   "tissot"
+  ],
+  "ol/interaction/Extent.js": [
+   "extent-interaction",
+   "extent-interaction-modify"
+  ],
+  "ol/layer/Group.js": [
+   "declutter-group",
+   "layer-group"
+  ],
+  "ol/layer/VectorImage.js": [
+   "drag-and-drop-image-vector",
+   "image-vector-layer"
+  ],
+  "ol/proj.js#getPointResolution": [
+   "print-to-scale",
+   "projection-and-scale"
+  ],
+  "ol/source/ImageStatic.js": [
+   "reprojection-image",
+   "static-image"
+  ],
+  "ol/source/OSM.js#ATTRIBUTION": [
+   "igc",
+   "localized-openstreetmap"
+  ],
+  "ol/source/Source.js": [
+   "mapbox-layer",
+   "offscreen-canvas"
+  ],
+  "ol/source/wms.js": [
+   "mapserver-wms",
+   "wms-image-svg"
+  ],
+  "ol/transform.js": [
+   "offscreen-canvas",
+   "svg-layer"
+  ],
+  "pmtiles": [
+   "pmtiles-elevation",
+   "pmtiles-image"
+  ],
+  "@codemirror/lang-javascript": [
+   "sentinel-hub-custom-script"
+  ],
+  "@planet/ol-numpytiles": [
+   "numpytile"
+  ],
+  "@turf/along": [
+   "turf"
+  ],
+  "@turf/length": [
+   "turf"
+  ],
+  "chaikin-smooth": [
+   "chaikin"
+  ],
+  "chroma-js": [
+   "cog-colors"
+  ],
+  "codemirror": [
+   "sentinel-hub-custom-script"
+  ],
+  "colormap": [
+   "wind"
+  ],
+  "d3-array": [
+   "raster"
+  ],
+  "d3-fetch": [
+   "d3"
+  ],
+  "d3-geo": [
+   "d3"
+  ],
+  "d3-scale": [
+   "raster"
+  ],
+  "d3-transition": [
+   "raster"
+  ],
+  "geojson-vt": [
+   "geojson-vt"
+  ],
+  "geotiff": [
+   "export-map"
+  ],
+  "html2canvas": [
+   "print-to-scale"
+  ],
+  "jsts/org/locationtech/jts/io/OL3Parser.js": [
+   "jsts"
+  ],
+  "jsts/org/locationtech/jts/operation/buffer/BufferOp.js": [
+   "jsts"
+  ],
+  "monotone-chain-convex-hull": [
+   "clusters-dynamic"
+  ],
+  "ol-stac": [
+   "stac-item"
+  ],
+  "ol/Collection.js": [
+   "vector-labels-justify-text"
+  ],
+  "ol/Image.js": [
+   "wms-image-svg"
+  ],
+  "ol/color.js": [
+   "export-map"
+  ],
+  "ol/control/ZoomToExtent.js": [
+   "navigation-controls"
+  ],
+  "ol/format/IIIFInfo.js": [
+   "iiif"
+  ],
+  "ol/format/OSMXML.js": [
+   "vector-osm"
+  ],
+  "ol/format/Polyline.js": [
+   "feature-move-animation"
+  ],
+  "ol/format/WFS.js": [
+   "vector-wfs-getfeature"
+  ],
+  "ol/format/WKB.js": [
+   "wkb"
+  ],
+  "ol/format/WMSCapabilities.js": [
+   "wms-capabilities"
+  ],
+  "ol/format/WMSGetFeatureInfo.js": [
+   "getfeatureinfo-layers"
+  ],
+  "ol/format/filter.js": [
+   "vector-wfs-getfeature"
+  ],
+  "ol/geom/GeometryCollection.js": [
+   "draw-and-modify-geodesic"
+  ],
+  "ol/geom/LinearRing.js": [
+   "jsts"
+  ],
+  "ol/interaction/DblClickDragZoom.js": [
+   "double-click-drag-zoom"
+  ],
+  "ol/interaction/DragBox.js": [
+   "box-selection"
+  ],
+  "ol/interaction/Draw.js#createBox": [
+   "draw-shapes"
+  ],
+  "ol/interaction/Draw.js#createRegularPolygon": [
+   "draw-shapes"
+  ],
+  "ol/interaction/Pointer.js": [
+   "custom-interactions"
+  ],
+  "ol/layer/Flow.js": [
+   "wind"
+  ],
+  "ol/layer/WebGLVectorTile.js": [
+   "webgl-vector-tiles"
+  ],
+  "ol/math.js": [
+   "device-orientation"
+  ],
+  "ol/proj.js#addCoordinateTransforms": [
+   "wms-custom-proj"
+  ],
+  "ol/proj.js#addProjection": [
+   "wms-custom-proj"
+  ],
+  "ol/proj.js#getTransform": [
+   "reprojection-by-code"
+  ],
+  "ol/render/Feature.js": [
+   "equal-earth-geojson"
+  ],
+  "ol/source.js": [
+   "cog-pyramid"
+  ],
+  "ol/source/CartoDB.js": [
+   "cartodb"
+  ],
+  "ol/source/Google.js": [
+   "google"
+  ],
+  "ol/source/IIIF.js": [
+   "iiif"
+  ],
+  "ol/source/ImageArcGISRest.js": [
+   "arcgis-image"
+  ],
+  "ol/source/ImageMapGuide.js": [
+   "mapguide-untiled"
+  ],
+  "ol/source/OGCMap.js": [
+   "ogc-maps"
+  ],
+  "ol/source/TileArcGISRest.js": [
+   "arcgis-tiled"
+  ],
+  "ol/source/TileImage.js": [
+   "reprojection"
+  ],
+  "ol/source/UTFGrid.js": [
+   "utfgrid"
+  ],
+  "ol/source/Zoomify.js": [
+   "zoomify"
+  ],
+  "ol/source/mapserver.js": [
+   "mapserver-cgi"
+  ],
+  "topojson-client": [
+   "d3"
+  ]
+ }
+}
