@@ -4,7 +4,8 @@ use ::geojson::{feature::Id as GId, GeoJson};
 use ol_geom::{feature::Id, Feature, Geometry};
 
 fn geom_in(g: &::geojson::Geometry) -> Result<Geometry> {
-    let has_z = matches!(&g.value, ::geojson::Value::Point(p) if p.len() > 2);
+    let has_z =
+        matches!(&g.value, ::geojson::GeometryValue::Point { coordinates: p } if p.len() > 2);
     let gt = geo_types::Geometry::<f64>::try_from(&g.value).map_err(|e| Error(e.to_string()))?;
     let layout = if has_z {
         ol_geom::Layout::XYZ
@@ -42,7 +43,7 @@ pub fn read_geometry(s: &str) -> Result<Geometry> {
 }
 
 fn geom_out(g: &Geometry) -> ::geojson::Geometry {
-    ::geojson::Geometry::new(::geojson::Value::from(&g.geom))
+    ::geojson::Geometry::new(::geojson::GeometryValue::from(&g.geom))
 }
 
 pub fn feature_to_geojson(f: &Feature) -> ::geojson::Feature {

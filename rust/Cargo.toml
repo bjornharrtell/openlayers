@@ -23,7 +23,7 @@ publish = false
 [workspace.dependencies]
 proj4rs = "0.1"
 geo-types = "0.7"
-geojson = "0.24"
+geojson = "1.0.0"
 wkt = "0.12"
 rstar = "0.12"
 prost = { version = "0.13", default-features = false, features = ["std", "derive"] }
