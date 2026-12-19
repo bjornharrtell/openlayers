@@ -6,6 +6,8 @@ cd "$(dirname "$0")/../.."
 cargo build -p ol-wasm --release --target wasm32-unknown-unknown
 W=target/wasm32-unknown-unknown/release/ol_wasm.wasm
 wasm-bindgen --target web --out-dir examples/facade/pkg "$W"
+# The page links ./pkg/ol.css so it works when examples/facade is the web root.
+cp crates/ol-controls/ol.css examples/facade/pkg/ol.css
 P=examples/facade/pkg/ol_wasm_bg.wasm
 echo "raw: $(wc -c < "$P") bytes"
 if command -v wasm-opt >/dev/null; then

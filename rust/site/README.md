@@ -6,6 +6,8 @@ only) is used because node is not assumed; no npm install is needed.
 
 ## Build and serve
 
+Shortcut for steps 1 to 5: `sh rust/site/build-all.sh`.
+
 1. Build the wasm package into `rust/site/pkg` (needs the wasm32 target and
    wasm-bindgen CLI; this is the same build as `rust/examples/facade/build.sh`
    with another output dir): `sh rust/site/build-wasm.sh`
