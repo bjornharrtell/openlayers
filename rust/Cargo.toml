@@ -25,7 +25,7 @@ proj4rs = "0.1"
 geo-types = "0.7"
 geojson = "1.0.0"
 wkt = "0.15.0"
-rstar = "0.12"
+rstar = "0.14.0"
 prost = { version = "0.13", default-features = false, features = ["std", "derive"] }
 serde_json = "1"
 wgpu = { version = "31", default-features = false }

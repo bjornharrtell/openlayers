@@ -297,7 +297,7 @@ impl VectorSource {
     pub fn get_features_in_extent(&self, extent: [f64; 4]) -> Vec<(Uid, &Feature)> {
         let env = AABB::from_corners([extent[0], extent[1]], [extent[2], extent[3]]);
         self.tree
-            .locate_in_envelope_intersecting(&env)
+            .locate_in_envelope_intersecting(env)
             .map(|e| (e.uid, &self.features[&e.uid]))
             .collect()
     }
@@ -309,7 +309,7 @@ impl VectorSource {
         mut cb: impl FnMut(Uid, &Feature) -> Option<T>,
     ) -> Option<T> {
         let env = AABB::from_corners([extent[0], extent[1]], [extent[2], extent[3]]);
-        for e in self.tree.locate_in_envelope_intersecting(&env) {
+        for e in self.tree.locate_in_envelope_intersecting(env) {
             if let Some(r) = cb(e.uid, &self.features[&e.uid]) {
                 return Some(r);
             }
@@ -362,7 +362,7 @@ impl VectorSource {
         let mut best: Option<(Uid, f64)> = None;
         // Entries come ordered by envelope distance, a lower bound on the
         // geometry distance, so we can stop early.
-        for (entry, env_d2) in self.tree.nearest_neighbor_iter_with_distance_2(&coord) {
+        for (entry, env_d2) in self.tree.nearest_neighbor_iter_with_distance_2(coord) {
             if best.is_some_and(|(_, d)| env_d2 > d) {
                 break;
             }
