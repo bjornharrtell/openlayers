@@ -113,12 +113,19 @@ impl GeomHandle {
     fn set_coordinates(&self, c: &JsValue) -> Result<(), JsValue> {
         let kind = type_name(&self.geom.borrow());
         let g = from_kind_coords(kind, &js_to_json(c)).map_err(err)?;
+        self.replace(g);
+        Ok(())
+    }
+    /// Replace the geometry; a feature owning this handle is updated.
+    fn replace(&self, g: Geometry) {
         *self.geom.borrow_mut() = g.clone();
         let owner = self.owner.borrow().as_ref().and_then(Weak::upgrade);
         if let Some(f) = owner {
             f.set_geometry(Some(g));
         }
-        Ok(())
+    }
+    fn current(&self) -> Geometry {
+        self.geom.borrow().clone()
     }
 }
 
@@ -161,6 +168,88 @@ macro_rules! geometry_class {
             pub fn get_extent(&self) -> Vec<f64> {
                 self.h.rc.geom.borrow().extent().to_vec()
             }
+            /// An independent copy (not linked to a feature).
+            pub fn clone(&self) -> JsValue {
+                wrap_geometry(self.h.rc.current(), None)
+            }
+            /// The closest point of the geometry to `point`.
+            #[wasm_bindgen(js_name = getClosestPoint)]
+            pub fn get_closest_point(&self, point: &JsValue) -> Result<JsValue, JsValue> {
+                let p = coord_arg(point).ok_or_else(|| err("expected a coordinate"))?;
+                Ok(self
+                    .h
+                    .rc
+                    .current()
+                    .closest_point(p)
+                    .map_or(JsValue::UNDEFINED, pair_js))
+            }
+            #[wasm_bindgen(js_name = intersectsCoordinate)]
+            pub fn intersects_coordinate(&self, c: &JsValue) -> bool {
+                coord_arg(c).is_some_and(|c| self.h.rc.current().contains_xy(c[0], c[1]))
+            }
+            #[wasm_bindgen(js_name = intersectsExtent)]
+            pub fn intersects_extent(&self, e: &JsValue) -> bool {
+                extent_arg(e).is_some_and(|e| self.h.rc.current().intersects_extent(&e))
+            }
+            /// Transforms in place between projection codes (or
+            /// Projections); unknown codes throw.
+            pub fn transform(
+                &self,
+                source: &JsValue,
+                destination: &JsValue,
+            ) -> Result<(), JsValue> {
+                let s = crate::helpers::proj_code(source)
+                    .ok_or_else(|| err("bad source projection"))?;
+                let d = crate::helpers::proj_code(destination)
+                    .ok_or_else(|| err("bad destination projection"))?;
+                let g = ol_web::geomjson::transform_geometry(&self.h.rc.current(), &s, &d)
+                    .map_err(err)?;
+                self.h.rc.replace(g);
+                Ok(())
+            }
+            /// Moves in place by `(deltaX, deltaY)`.
+            pub fn translate(&self, delta_x: f64, delta_y: f64) {
+                self.h
+                    .rc
+                    .replace(self.h.rc.current().translate(delta_x, delta_y));
+            }
+            /// Rotates in place by `angle` radians about `anchor`.
+            pub fn rotate(&self, angle: f64, anchor: &JsValue) -> Result<(), JsValue> {
+                let a = coord_arg(anchor).ok_or_else(|| err("expected an anchor coordinate"))?;
+                self.h.rc.replace(self.h.rc.current().rotate(angle, a));
+                Ok(())
+            }
+            /// Scales in place about `anchor` (default: extent center).
+            pub fn scale(&self, sx: f64, sy: Option<f64>, anchor: &JsValue) {
+                let g = self.h.rc.current();
+                let a =
+                    coord_arg(anchor).unwrap_or_else(|| ol_core::extent::get_center(&g.extent()));
+                self.h.rc.replace(g.scale(sx, sy.unwrap_or(sx), a));
+            }
+            /// A simplified copy (Douglas-Peucker, `tolerance` in map units).
+            pub fn simplify(&self, tolerance: f64) -> JsValue {
+                wrap_geometry(self.h.rc.current().simplify(tolerance), None)
+            }
+            #[wasm_bindgen(js_name = getFirstCoordinate)]
+            pub fn get_first_coordinate(&self) -> JsValue {
+                ol_web::geomjson::first_last(&self.h.rc.current())
+                    .map_or(JsValue::UNDEFINED, |(f, _)| pair_js(f))
+            }
+            #[wasm_bindgen(js_name = getLastCoordinate)]
+            pub fn get_last_coordinate(&self) -> JsValue {
+                ol_web::geomjson::first_last(&self.h.rc.current())
+                    .map_or(JsValue::UNDEFINED, |(_, l)| pair_js(l))
+            }
+            /// Planar length (map units); lines and polygon rings.
+            #[wasm_bindgen(js_name = getLength)]
+            pub fn get_length(&self) -> f64 {
+                self.h.rc.current().length()
+            }
+            /// Planar area (map units squared).
+            #[wasm_bindgen(js_name = getArea)]
+            pub fn get_area(&self) -> f64 {
+                self.h.rc.current().area()
+            }
         }
     };
 }
@@ -172,7 +261,127 @@ geometry_class!(MultiPointGeom, MultiPoint, "MultiPoint");
 geometry_class!(MultiLineStringGeom, MultiLineString, "MultiLineString");
 geometry_class!(MultiPolygonGeom, MultiPolygon, "MultiPolygon");
 
-fn wrap_geometry(g: Geometry, owner: Option<Weak<FeatureCell>>) -> JsValue {
+// ---- Circle geometry ----
+
+pub(crate) struct CircleHandle {
+    c: RefCell<ol_geom::Circle>,
+}
+
+/// `ol/geom/Circle`: center and radius. Used as a feature geometry it is
+/// stored as a 64-gon (`Polygon.fromCircle`), so later changes to the
+/// circle do not update that feature.
+#[wasm_bindgen(js_name = CircleGeometry)]
+pub struct CircleGeom {
+    h: Reg<CircleHandle>,
+}
+
+impl CircleGeom {
+    fn from_circle(c: ol_geom::Circle) -> CircleGeom {
+        CircleGeom {
+            h: Reg::new(Rc::new(CircleHandle { c: RefCell::new(c) })),
+        }
+    }
+    fn get(&self) -> ol_geom::Circle {
+        *self.h.rc.c.borrow()
+    }
+}
+
+#[wasm_bindgen(js_class = CircleGeometry)]
+impl CircleGeom {
+    /// `new Circle(center, radius)`.
+    #[wasm_bindgen(constructor)]
+    pub fn new(center: &JsValue, radius: Option<f64>) -> Result<CircleGeom, JsValue> {
+        let c = coord_arg(center).ok_or_else(|| err("expected a center coordinate"))?;
+        Ok(CircleGeom::from_circle(ol_geom::Circle::new(
+            c,
+            radius.unwrap_or(0.0),
+        )))
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.h.id()
+    }
+    #[wasm_bindgen(js_name = getType)]
+    pub fn get_type(&self) -> String {
+        "Circle".into()
+    }
+    #[wasm_bindgen(js_name = getCenter)]
+    pub fn get_center(&self) -> JsValue {
+        pair_js(self.get().center)
+    }
+    #[wasm_bindgen(js_name = setCenter)]
+    pub fn set_center(&self, c: &JsValue) {
+        if let Some(c) = coord_arg(c) {
+            self.h.rc.c.borrow_mut().center = c;
+        }
+    }
+    #[wasm_bindgen(js_name = getRadius)]
+    pub fn get_radius(&self) -> f64 {
+        self.get().radius
+    }
+    #[wasm_bindgen(js_name = setRadius)]
+    pub fn set_radius(&self, r: f64) {
+        self.h.rc.c.borrow_mut().radius = r;
+    }
+    #[wasm_bindgen(js_name = getExtent)]
+    pub fn get_extent(&self) -> Vec<f64> {
+        self.get().extent().to_vec()
+    }
+    pub fn clone(&self) -> CircleGeom {
+        CircleGeom::from_circle(self.get())
+    }
+    #[wasm_bindgen(js_name = intersectsCoordinate)]
+    pub fn intersects_coordinate(&self, c: &JsValue) -> bool {
+        coord_arg(c).is_some_and(|c| self.get().contains_xy(c[0], c[1]))
+    }
+    #[wasm_bindgen(js_name = intersectsExtent)]
+    pub fn intersects_extent(&self, e: &JsValue) -> bool {
+        extent_arg(e).is_some_and(|e| self.get().intersects_extent(&e))
+    }
+    /// The point itself when inside the disc, else the closest point on
+    /// the circumference.
+    #[wasm_bindgen(js_name = getClosestPoint)]
+    pub fn get_closest_point(&self, p: &JsValue) -> Result<JsValue, JsValue> {
+        let p = coord_arg(p).ok_or_else(|| err("expected a coordinate"))?;
+        let c = self.get();
+        if c.contains_xy(p[0], p[1]) {
+            return Ok(pair_js(p));
+        }
+        Ok(pair_js(ol_core::coordinate::closest_on_circle(
+            p, c.center, c.radius,
+        )))
+    }
+    /// In place; the radius becomes the distance of the transformed
+    /// center and a point one radius to the east.
+    pub fn transform(&self, source: &JsValue, destination: &JsValue) -> Result<(), JsValue> {
+        let s = crate::helpers::proj_code(source).ok_or_else(|| err("bad source projection"))?;
+        let d = crate::helpers::proj_code(destination)
+            .ok_or_else(|| err("bad destination projection"))?;
+        let f = ol_proj::get_transform(&s, &d)
+            .ok_or_else(|| err(format!("no transform from {s} to {d}")))?;
+        let c = self.get().transform(|p| {
+            let o = f([p.x, p.y]);
+            ol_geom::geo_types::Coord { x: o[0], y: o[1] }
+        });
+        *self.h.rc.c.borrow_mut() = c;
+        Ok(())
+    }
+    pub fn translate(&self, dx: f64, dy: f64) {
+        let c = self.get().translate(dx, dy);
+        *self.h.rc.c.borrow_mut() = c;
+    }
+    /// The circle as a `Polygon` with `sides` vertices (default 32).
+    #[wasm_bindgen(js_name = toPolygon)]
+    pub fn to_polygon(&self, sides: Option<u32>) -> JsValue {
+        let p = self.get().to_polygon(sides.unwrap_or(32) as usize);
+        wrap_geometry(
+            Geometry::new(ol_geom::geo_types::Geometry::Polygon(p)),
+            None,
+        )
+    }
+}
+
+pub(crate) fn wrap_geometry(g: Geometry, owner: Option<Weak<FeatureCell>>) -> JsValue {
     let kind = type_name(&g);
     let h = Reg::new(GeomHandle::rc(g, owner));
     match kind {
@@ -187,13 +396,28 @@ fn wrap_geometry(g: Geometry, owner: Option<Weak<FeatureCell>>) -> JsValue {
     }
 }
 
-/// A geometry class instance or a GeoJSON-like `{type, coordinates}`.
+fn pair_js(c: [f64; 2]) -> JsValue {
+    Array::of2(&c[0].into(), &c[1].into()).into()
+}
+
+/// Number of polygon sides a `Circle` geometry becomes when it is given
+/// to a feature (ol-render draws polygons only).
+const CIRCLE_SIDES: usize = 64;
+
+/// A geometry class instance, a `CircleGeometry` (as a polygon) or a
+/// GeoJSON-like `{type, coordinates}`.
 pub(crate) fn geometry_arg(v: &JsValue) -> Result<Option<Geometry>, JsValue> {
     if v.is_null() || v.is_undefined() {
         return Ok(None);
     }
     if let Some(h) = lookup::<GeomHandle>(v) {
         return Ok(Some(h.geom.borrow().clone()));
+    }
+    if let Some(c) = lookup::<CircleHandle>(v) {
+        let circle = *c.c.borrow();
+        return Ok(Some(Geometry::new(ol_geom::geo_types::Geometry::Polygon(
+            circle.to_polygon(CIRCLE_SIDES),
+        ))));
     }
     if get(v, "type").as_string().is_some() {
         return from_geojson(&js_to_json(v)).map(Some).map_err(err);
@@ -236,7 +460,7 @@ impl Feature {
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> Result<Feature, JsValue> {
         let mut f = CoreFeature::new();
-        if lookup::<GeomHandle>(options).is_some() {
+        if lookup::<GeomHandle>(options).is_some() || lookup::<CircleHandle>(options).is_some() {
             f.geometry = geometry_arg(options)?;
         } else if options.is_object() {
             for k in Object::keys(options.unchecked_ref::<Object>()).iter() {
@@ -672,9 +896,8 @@ impl VectorSource {
         let s = SourceCell::new();
         let format = get(options, "format");
         let proj = |k: &str| {
-            get(&format, k)
-                .as_string()
-                .or_else(|| get(options, k).as_string())
+            crate::helpers::proj_code(&get(&format, k))
+                .or_else(|| crate::helpers::proj_code(&get(options, k)))
         };
         let (d, f) = s.projections();
         s.set_projections(

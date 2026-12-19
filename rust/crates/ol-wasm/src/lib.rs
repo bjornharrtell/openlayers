@@ -8,9 +8,11 @@
 #![cfg(target_arch = "wasm32")]
 mod controls;
 mod edit;
+mod geojson;
 mod helpers;
 mod interactions;
 mod vector;
+pub use geojson::*;
 pub use helpers::*;
 use interactions::{initial_interactions, InteractionCollection};
 use js_sys::{Array, Function, Object, Reflect};
