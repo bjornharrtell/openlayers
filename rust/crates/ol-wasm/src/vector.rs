@@ -63,6 +63,9 @@ impl<T: 'static> Reg<T> {
             id: Cell::new(0),
         }
     }
+    pub(crate) fn rc(&self) -> &Rc<T> {
+        &self.rc
+    }
     pub(crate) fn id(&self) -> u32 {
         if self.id.get() == 0 {
             let id = super::next_id();

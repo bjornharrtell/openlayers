@@ -14,7 +14,7 @@
   <div id="map"></div>
   <script type="module">
     // Built by: ./build.sh  (wasm-bindgen --target web -> ./pkg)
-    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay, DragPan, MouseWheelZoom, DragRotate, DoubleClickZoom, Style, Fill, Stroke, Circle, RegularShape, VectorSource, Feature, Point} from './pkg/ol_wasm.js';
+    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay, DragPan, MouseWheelZoom, DragRotate, DoubleClickZoom, Style, Fill, Stroke, Circle, RegularShape, VectorSource, Feature, Point, LineString, Polygon, Select, Translate, Draw, Modify, Snap} from './pkg/ol_wasm.js';
 
     const diag = {
       build: 'diag-1',
@@ -159,6 +159,56 @@
         l.append(' ', cb, label);
         bar.appendChild(l);
       }
+
+      // ---- Editing toolbar: an editable layer plus None/Select/Translate/Draw/Modify and Snap ----
+      const editSource = new VectorSource({});
+      const mk = (g, name) => { const f = new Feature({geometry: g, name}); editSource.addFeature(f); return f; };
+      mk(new Point(fromLonLat([8.5, 48.5])), 'edit point');
+      mk(new LineString([fromLonLat([6, 47]), fromLonLat([9, 49]), fromLonLat([12, 47.5])]), 'edit line');
+      mk(new Polygon([[fromLonLat([14, 47]), fromLonLat([18, 47]), fromLonLat([18, 50]), fromLonLat([14, 50]), fromLonLat([14, 47])]]), 'edit polygon');
+      const editLayer = new VectorLayer({source: editSource, zIndex: 8,
+        style: new Style({fill: new Fill({color: 'rgba(0,160,80,0.25)'}), stroke: new Stroke({color: '#0a8', width: 2}), image: new Circle({radius: 6, fill: new Fill({color: '#0a8'})})})});
+      map.addLayer(editLayer);
+      editSource.on('addfeature', (e) => say('source addfeature ' + e.feature.get('name')));
+      const select = new Select({layers: [editLayer], hitTolerance: 3});
+      select.on('select', (e) => say('select +' + e.selected.length + ' -' + e.deselected.length + ' total ' + select.getFeatures().getLength()));
+      const tools = {
+        None: () => [],
+        Select: () => [select],
+        Translate: () => { const t = new Translate({features: select.getFeatures(), layers: [editLayer]}); for (const n of ['translatestart', 'translateend']) t.on(n, (e) => say(n + ' ' + e.features.length + ' delta ' + e.delta.map(Math.round))); return [select, t]; },
+        Modify: () => { const m = new Modify({source: editSource}); m.on('modifystart', () => say('modifystart')); m.on('modifyend', (e) => say('modifyend ' + e.features.length)); return [m]; },
+      };
+      for (const t of ['Point', 'LineString', 'Polygon', 'Circle']) {
+        tools['Draw ' + t] = () => { const d = new Draw({source: editSource, type: t}); for (const n of ['drawstart', 'drawend', 'drawabort']) d.on(n, () => say(n + ' ' + t)); return [d]; };
+      }
+      let active = [];
+      const snap = new Snap({source: editSource});
+      let snapOn = false;
+      const setTool = (name) => {
+        for (const i of active) map.removeInteraction(i);
+        select.getFeatures().clear();
+        active = tools[name]();
+        for (const i of active) map.addInteraction(i);
+        say('tool ' + name);
+      };
+      const tb = document.createElement('div');
+      tb.style.cssText = 'position:fixed;bottom:0;left:0;padding:4px;background:#fffc;font:12px sans-serif';
+      for (const name of Object.keys(tools)) {
+        const l = document.createElement('label');
+        const r = document.createElement('input');
+        r.type = 'radio'; r.name = 'tool'; r.checked = name === 'None';
+        r.onchange = () => setTool(name);
+        l.append(r, name + ' ');
+        tb.appendChild(l);
+      }
+      const sl = document.createElement('label');
+      const sc = document.createElement('input');
+      sc.type = 'checkbox';
+      // Draw/Modify look Snap up while it is on the map; its list position does not matter.
+      sc.onchange = () => { snapOn = sc.checked; if (snapOn) map.addInteraction(snap); else map.removeInteraction(snap); say('snap ' + snapOn); };
+      sl.append(sc, 'Snap');
+      tb.appendChild(sl);
+      document.body.appendChild(tb);
       say('interactions: ' + map.getInteractions().getLength());
       document.body.appendChild(bar);
       map.once('moveend', () => say('first moveend'));

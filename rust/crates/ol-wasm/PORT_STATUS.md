@@ -82,8 +82,7 @@ browser** (no wasm-bindgen CLI available); runtime behaviour is unverified.
   when the Rust handle drops. Using the map after dispose is a no-op.
 - Controls and overlays: see `ol-controls/PORT_STATUS.md` (`addControl`,
   `addOverlay`, default Zoom/Rotate/Attribution, `XYZ({attributions})`).
-- Not implemented: layer events, other
-  interaction classes (Draw, Select, ...; see ol-core INTERACTIONS_STATUS.md).
+- Not implemented: layer events. Edit interactions: see "Edit interactions".
 - Interactions (phase 5): the map's input runs through ol-core's
   `Interactions` (`default_interactions()` unless `interactions: [...]` is
   given, which is then used exactly). `map.getInteractions()` (live
@@ -191,6 +190,92 @@ JS classes are in `ol-wasm/src/vector.rs`.
   several slots, hover behaviour in the example, and JS style function
   re-entrancy (a style function that mutates features or the source
   during evaluation).
+
+## Edit interactions (phase 5, step 5)
+
+Adapters and shared state: `ol-web/src/edit/` (`mod.rs`, `interactions.rs`,
+`hit.rs`, `cond.rs`; native tested); JS classes: `ol-wasm/src/edit.rs`.
+
+- `Select({condition, multi, layers, filter, hitTolerance, style,
+  toggleCondition, addCondition, removeCondition, active})`: `getFeatures()`
+  (live `SelectionCollection`: `getArray/getLength/length/item/push/remove/
+  clear`; changes made through it fire no `select` event), `on('select')`
+  with `{selected, deselected, mapBrowserEvent: {type, pixel, coordinate}}`.
+  Default `style` = OpenLayers-like highlight; `null` = no highlight; Style,
+  array or function accepted. The style is applied at render time through
+  `LayerCell::set_highlights` (feature and layer styles are not touched);
+  the per-feature cache is invalidated by the selection revision and a
+  style generation.
+- `Translate({features, layers, filter, hitTolerance, condition})`:
+  `features` = a Select's `getFeatures()` (or the Select; kept live through
+  the Select revision) or an array of Features. Events `translatestart`,
+  `translating`, `translateend`: `{features, coordinate, startCoordinate,
+  delta, pixel}`. Pointer cancel and Escape restore the geometry
+  (`translateend`, delta 0).
+- `Draw({source, type, minPoints, maxPoints, freehand, style,
+  snapTolerance, finishCondition, condition, freehandCondition})`: types
+  Point, LineString, Polygon, Circle (32-gon), MultiPoint. `drawstart`,
+  `drawend`, `drawabort` with `{feature}` (the feature on drawend is the
+  live feature of the source, added through the source so `addfeature`
+  fires). `abortDrawing`, `removeLastPoint`, `finishDrawing`. Escape and
+  pointer cancel abort. `features` option is not supported (throws).
+- `Modify({source|features, deleteCondition, condition, pixelTolerance,
+  style})`: `modifystart`/`modifyend` `{features}`. With `features` only
+  those features of one source are edited (the first feature's source
+  unless `source` is given).
+- `Snap({source|features, edge, vertex, pixelTolerance})`: Draw and Modify
+  of the same map query active Snap interactions (any position in the
+  list). Without `source`/`features` all visible vector layers are used.
+  Snap has no events.
+- All: `setActive/getActive`, `map.addInteraction/removeInteraction`,
+  `getInteractions()`; later-added interactions get events first. `on/once/
+  un` with keys. Select ticks every frame for the singleClick delay.
+- `layers`: array of layers or `(layer) => boolean`; `filter(feature,
+  layer)`. Hit testing is the style-aware layer hit (topmost layer first,
+  tolerance in px), layer ids are `LayerCell::uid`.
+- Conditions: names `always, never, click, singleClick, pointerMove,
+  noModifierKeys, altKeyOnly, shiftKeyOnly, altShiftKeysOnly,
+  platformModifierKey(Only), mouseOnly, primaryAction, mouseActionButton,
+  targetNotEditable` or a JS function called per event with `{type, pixel,
+  coordinate, shiftKey, altKey, ctrlKey, metaKey, button, key,
+  originalEvent: {...same flags}}`. For Select `condition`, `click`,
+  `singleClick`, `pointerMove`, `altKeyOnly` choose the trigger; other
+  conditions filter single clicks. `doubleClick` is unsupported. At most 32
+  live function conditions (trampoline table); the slot is freed when the
+  interaction is dropped. `coordinate` is only set for events handled
+  with a function condition present.
+- Sketch/hover overlay: Draw's sketch (outline + cursor point) and Modify's
+  hover vertex are drawn on an extra top slot of
+  `Renderer::set_vector_layers` (`Renderer::update_vector_layer`, additive
+  in ol-render, re-rasterizes just that slot). `style` of Draw/Modify must
+  be Style(s) (no functions); default = select-like style.
+- Cursor: pointer while a Select with `pointerMove` has a selection or
+  Modify hovers a vertex; crosshair while a Draw is active.
+- Listener calls are deferred until the interaction set is no longer
+  borrowed (`edit::defer`), so listeners may call back into the map,
+  add/remove interactions, etc. Source events (`addfeature`,
+  `changefeature`) for in-place edits are delivered the same way.
+- Small additive changes elsewhere: ol-edit-draw `Draw::finish_drawing`,
+  ol-edit-select `Select::has_pending`, ol-render
+  `Renderer::update_vector_layer`, ol-web `LayerCell::uid/hit_uids/
+  set_highlights`, `LayerSet::by_uid`, `SourceCell::flush_events`,
+  `LayerRender::update_hl`, `style_spec::default_edit_style`.
+- Gaps: Select `style` shown only on layers of the map (`layers` filter
+  does not limit the highlight to those layers); Modify/Draw do not mirror
+  OpenLayers' hit detection of vertices drawn with styles; Draw has no
+  `features`/`geometryFunction`/`trace`; Circle yields polygons;
+  `getFeatures()` is not an `ol/Collection` (no events); the selection
+  survives feature removal only as vanished entries (filtered); Escape
+  works only while the canvas is focused; JS `style` functions for the
+  selection are evaluated per selected feature on re-style only.
+- Unverified at runtime (no browser): all JS-facing behaviour, the DOM
+  event wiring (cancel, cursor), sketch overlay rendering and
+  re-rasterization, the example toolbar. Native tests cover condition
+  mapping and trampolines, hit ordering across layers, select (delay,
+  layers/filter), selection style cache invalidation, Translate
+  following Select, cancel, Draw into a source with `addfeature`,
+  Escape/cancel abort, Modify drag with events, Snap, event order,
+  deferred callbacks and handle detach.
 
 ## Verification
 

@@ -656,6 +656,8 @@ dependencies = [
  "js-sys",
  "ol-controls",
  "ol-core",
+ "ol-edit-draw",
+ "ol-edit-select",
  "ol-geom",
  "ol-proj",
  "ol-render",

@@ -79,6 +79,8 @@ pub struct SelectShared {
     pub style: RefCell<Option<StyleDef>>,
     pub style_gen: Cell<u64>,
     pub link: EnvLink,
+    /// Keeps JS condition slots alive as long as the interaction.
+    pub keep: RefCell<Vec<Box<dyn Any>>>,
     pub active: Cell<bool>,
     /// A JS function condition is in use: the view is exposed to it.
     pub js_cond: Cell<bool>,
@@ -105,6 +107,7 @@ impl SelectShared {
             style: RefCell::new(Some(StyleDef::Static(default_edit_style()))),
             style_gen: Cell::new(1),
             link: EnvLink::default(),
+            keep: RefCell::default(),
             active: Cell::new(true),
             js_cond: Cell::new(false),
         })
@@ -235,6 +238,8 @@ pub struct TranslateShared {
     /// (select, revision) last pushed to `tr`.
     last: Cell<Option<(usize, u64)>>,
     pub link: EnvLink,
+    /// Keeps JS condition slots alive as long as the interaction.
+    pub keep: RefCell<Vec<Box<dyn Any>>>,
     pub active: Cell<bool>,
     pub js_cond: Cell<bool>,
 }
@@ -261,6 +266,7 @@ impl TranslateShared {
             features: RefCell::new(features),
             last: Cell::new(None),
             link: EnvLink::default(),
+            keep: RefCell::default(),
             active: Cell::new(true),
             js_cond: Cell::new(false),
         })
@@ -355,6 +361,8 @@ pub struct DrawShared {
     pub style: RefCell<Vec<FeatureStyle>>,
     pub emitter: Rc<Emitter>,
     pub link: EnvLink,
+    /// Keeps JS condition slots alive as long as the interaction.
+    pub keep: RefCell<Vec<Box<dyn Any>>>,
     pub active: Cell<bool>,
     pub js_cond: Cell<bool>,
 }
@@ -370,6 +378,7 @@ impl DrawShared {
             style: RefCell::new(default_edit_style()),
             emitter: Rc::default(),
             link: EnvLink::default(),
+            keep: RefCell::default(),
             active: Cell::new(true),
             js_cond: Cell::new(false),
         })
@@ -528,6 +537,8 @@ pub struct ModifyShared {
     pub style: RefCell<Vec<FeatureStyle>>,
     pub emitter: Rc<Emitter>,
     pub link: EnvLink,
+    /// Keeps JS condition slots alive as long as the interaction.
+    pub keep: RefCell<Vec<Box<dyn Any>>>,
     pub active: Cell<bool>,
     pub js_cond: Cell<bool>,
 }
@@ -548,6 +559,7 @@ impl ModifyShared {
             style: RefCell::new(default_edit_style()),
             emitter: Rc::default(),
             link: EnvLink::default(),
+            keep: RefCell::default(),
             active: Cell::new(true),
             js_cond: Cell::new(false),
         })
@@ -663,6 +675,8 @@ pub struct SnapShared {
     pub features: RefCell<Option<FeatureList>>,
     pub hit: LayerHit,
     pub link: EnvLink,
+    /// Keeps JS condition slots alive as long as the interaction.
+    pub keep: RefCell<Vec<Box<dyn Any>>>,
     pub active: Cell<bool>,
 }
 
@@ -680,6 +694,7 @@ impl SnapShared {
             features: RefCell::new(features),
             hit: LayerHit::default(),
             link: EnvLink::default(),
+            keep: RefCell::default(),
             active: Cell::new(true),
         })
     }

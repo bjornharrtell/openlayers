@@ -17,7 +17,7 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
-fn register(cell: &Rc<InteractionCell>) {
+pub(crate) fn register(cell: &Rc<InteractionCell>) {
     INTERACTIONS.with(|m| {
         let mut m = m.borrow_mut();
         m.retain(|_, w| w.strong_count() > 0);
@@ -194,7 +194,7 @@ interaction_class!(DragZoomJs, "DragZoom", DragZoom, build_drag_zoom);
 
 /// A new JS object of the class for `cell`'s kind, sharing its state (no
 /// `===` identity with the original object).
-fn wrap_interaction(cell: Rc<InteractionCell>) -> JsValue {
+pub(crate) fn wrap_interaction(cell: Rc<InteractionCell>) -> JsValue {
     match cell.kind() {
         InteractionKind::DragPan => DragPanJs { cell }.into(),
         InteractionKind::MouseWheelZoom => MouseWheelZoomJs { cell }.into(),
@@ -205,6 +205,7 @@ fn wrap_interaction(cell: Rc<InteractionCell>) -> JsValue {
         InteractionKind::KeyboardZoom => KeyboardZoomJs { cell }.into(),
         InteractionKind::DragRotate => DragRotateJs { cell }.into(),
         InteractionKind::DragZoom => DragZoomJs { cell }.into(),
+        _ => crate::edit::wrap_edit(cell),
     }
 }
 

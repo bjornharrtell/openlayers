@@ -7,6 +7,7 @@
 //! wasm32 only; an empty crate on native targets.
 #![cfg(target_arch = "wasm32")]
 mod controls;
+mod edit;
 mod interactions;
 mod vector;
 use interactions::{initial_interactions, InteractionCollection};
@@ -784,6 +785,9 @@ impl Map {
         let disposed = Rc::new(Cell::new(false));
         let host = MapHost::new(view.clone(), layers.clone(), target_el.clone());
         controls::initial_controls(&host, &get(options, "controls"))?;
+        interactions
+            .edit_env()
+            .set_context(Some(layers.clone()), Some(view.clone()));
         let is = interactions.clone();
         let (h, d, te, v, sink, ls) = (
             handle.clone(),
