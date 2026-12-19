@@ -4,12 +4,13 @@ use crate::logic::{
     InteractionSet, LayerCell, LayerKind, LayerSet, MapEventType, MoveChange, MoveTracker,
     ViewCell,
 };
+use crate::tile_layers::{LayerSource, TileModel, TileRequest};
 use crate::vector::SourceCell;
 use ol_core::interaction::{DblClickEvent, InputEvent, KeyEvent, Modifiers, WheelEvent};
-use ol_core::tilegrid::{expand_url, TileCoord, TileGrid};
-use ol_render::Renderer;
+use ol_core::tilegrid::{TileCoord, TileGrid};
+use ol_render::{Renderer, TileLayerSpec};
 use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
@@ -28,26 +29,18 @@ pub struct MapEvent {
 /// receiver may call back into the map and view.
 pub type EventSink = Rc<dyn Fn(MapEvent)>;
 
-/// The tile source being drawn. ol-render keeps its tile cache keyed by tile
-/// coordinate only (no source id, no clear), so the source is latched once
-/// the first tile has loaded; see PORT_STATUS.md.
-struct TileSrc {
-    cell: Rc<LayerCell>,
-    url: String,
-}
-
 struct State {
     view: Rc<ViewCell>,
     layers: Rc<LayerSet>,
-    grid: TileGrid,
-    tile: Option<TileSrc>,
-    tiles_loaded: bool,
+    /// Per XYZ layer (by `LayerCell::uid`): its tile grid.
+    grids: HashMap<u32, TileGrid>,
+    /// Per-layer request, in-flight and failure tracking.
+    model: TileModel,
     /// The layer list or a layer prop changed: push vector layers again.
     vectors_dirty: bool,
     vectors_sig: Vec<(usize, u64)>,
     seen_layers_sig: Option<u64>,
     renderer: Renderer,
-    pending: HashSet<TileCoord>,
     dirty: bool,
     css_w: f64,
     css_h: f64,
@@ -143,10 +136,21 @@ fn win() -> web_sys::Window {
     web_sys::window().expect("window")
 }
 
-fn visible_tiles(s: &State) -> Vec<TileCoord> {
+fn visible_tiles(s: &State, grid: &TileGrid) -> Vec<TileCoord> {
     let ext = s.view.read(|v| v.calculate_extent(s.css_w, s.css_h));
-    let z = s.grid.zoom_for_resolution(s.view.read(|v| v.resolution()));
-    s.grid.tiles_in_extent(&ext, z)
+    let z = grid.zoom_for_resolution(s.view.read(|v| v.resolution()));
+    grid.tiles_in_extent(&ext, z)
+}
+
+/// Visible XYZ layers with their grid, topmost first.
+fn visible_xyz(s: &State) -> Vec<(Rc<LayerCell>, TileGrid)> {
+    s.layers
+        .ordered()
+        .into_iter()
+        .rev()
+        .filter(|c| *c.kind() == LayerKind::Xyz && c.props().visible)
+        .filter_map(|c| s.grids.get(&c.uid()).cloned().map(|g| (c, g)))
+        .collect()
 }
 
 fn measure(state: &Shared, target: &Option<web_sys::HtmlElement>) {
@@ -166,81 +170,112 @@ fn measure(state: &Shared, target: &Option<web_sys::HtmlElement>) {
     }
 }
 
-/// Tile layer currently drawn: the latched source, if it is still in the
-/// map and visible.
-fn drawn_tile(s: &State) -> Option<&TileSrc> {
-    s.tile
-        .as_ref()
-        .filter(|t| t.cell.props().visible && s.layers.position(&t.cell).is_some())
-}
-
 fn request_tiles(state: &Shared) {
-    let (url, tiles) = {
-        let s = state.borrow();
-        match drawn_tile(&s) {
-            Some(t) => (t.url.clone(), visible_tiles(&s)),
-            None => return,
-        }
+    let reqs: Vec<TileRequest> = {
+        let mut guard = state.borrow_mut();
+        let s = &mut *guard;
+        let vis = visible_xyz(s);
+        let wanted: Vec<(u32, &TileGrid, Vec<TileCoord>)> = vis
+            .iter()
+            .map(|(c, g)| (c.uid(), g, visible_tiles(s, g)))
+            .collect();
+        let renderer = &s.renderer;
+        s.model
+            .plan(&wanted, |id, t| renderer.has_layer_tile(id, t))
     };
-    for t in tiles {
-        {
-            let mut s = state.borrow_mut();
-            if s.renderer.has_tile(&t) || !s.pending.insert(t) {
-                continue;
-            }
-        }
+    for r in reqs {
         let st = state.clone();
-        let u = expand_url(&url, t);
-        let src = url.clone();
         wasm_bindgen_futures::spawn_local(async move {
-            if let Err(e) = load_tile(&st, t, &u, &src).await {
-                web_sys::console::warn_1(&format!("tile {u}: {e:?}").into());
+            let res = load_tile(&st, &r).await;
+            if let Err(e) = &res {
+                web_sys::console::warn_1(&format!("tile {}: {e:?}", r.url).into());
             }
-            st.borrow_mut().pending.remove(&t);
+            // Stale results (url changed, layer removed) are ignored.
+            let mut s = st.borrow_mut();
+            s.model
+                .complete(r.layer, r.coord, r.generation, res.is_ok());
+            s.dirty = true;
         });
     }
 }
 
-async fn load_tile(st: &Shared, t: TileCoord, url: &str, src: &str) -> Result<(), JsValue> {
-    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(url))
+/// Fetch and decode one tile. The bitmap is uploaded only when the request
+/// is still current (checked again by the caller via `complete`).
+async fn load_tile(st: &Shared, r: &TileRequest) -> Result<(), JsValue> {
+    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(&r.url))
         .await?
         .dyn_into()?;
+    if !resp.ok() {
+        return Err(JsValue::from_str(&format!("http {}", resp.status())));
+    }
     let blob: web_sys::Blob = JsFuture::from(resp.blob()?).await?.dyn_into()?;
     let bmp: web_sys::ImageBitmap = JsFuture::from(win().create_image_bitmap_with_blob(&blob)?)
         .await?
         .dyn_into()?;
     let mut s = st.borrow_mut();
-    // Drop tiles of a source that is no longer the latched one.
-    if s.tile.as_ref().is_none_or(|l| l.url != src) {
+    if !s.model.is_current(r.layer, r.generation) {
         return Ok(());
     }
-    s.tiles_loaded = true;
-    s.renderer.add_tile(t, bmp);
+    s.renderer.add_layer_tile(r.layer, r.coord, bmp);
     s.dirty = true;
     Ok(())
 }
 
 /// Reconcile renderer state with the layer list when it (or a layer)
-/// changed: pick the tile source.
+/// changed: per-layer tile sources, grids and render specs.
 fn sync_layers(state: &Shared) {
-    let mut s = state.borrow_mut();
+    let mut guard = state.borrow_mut();
+    let s = &mut *guard;
     let sig = s.layers.signature();
     if s.seen_layers_sig == Some(sig) {
         return;
     }
     s.seen_layers_sig = Some(sig);
-    if !s.tiles_loaded {
-        match s.layers.active_tile_layer() {
-            Some(c) => {
-                s.grid = TileGrid::xyz(c.max_zoom());
-                s.tile = Some(TileSrc {
-                    url: c.url(),
-                    cell: c,
-                });
-            }
-            None => s.tile = None,
+    let xyz: Vec<Rc<LayerCell>> = s
+        .layers
+        .ordered()
+        .into_iter()
+        .filter(|c| *c.kind() == LayerKind::Xyz)
+        .collect();
+    let sources: Vec<LayerSource> = xyz
+        .iter()
+        .map(|c| LayerSource {
+            id: c.uid(),
+            url: c.url(),
+            max_zoom: c.max_zoom(),
+        })
+        .collect();
+    let res = s.model.sync(&sources);
+    for id in &res.removed {
+        s.grids.remove(id);
+        s.renderer.remove_layer(*id);
+    }
+    for id in &res.cleared {
+        s.renderer.clear_layer_tiles(*id);
+    }
+    for c in &xyz {
+        let g = s
+            .grids
+            .entry(c.uid())
+            .or_insert_with(|| TileGrid::xyz(c.max_zoom()));
+        if g.max_zoom != c.max_zoom() {
+            *g = TileGrid::xyz(c.max_zoom());
         }
     }
+    let specs: Vec<TileLayerSpec> = xyz
+        .iter()
+        .map(|c| {
+            let p = c.props();
+            TileLayerSpec {
+                id: c.uid(),
+                opacity: p.opacity as f32,
+                visible: p.visible,
+                z: c.z_index(),
+                grid: s.grids[&c.uid()].clone(),
+            }
+        })
+        .collect();
+    s.renderer.set_tile_layers(specs);
     s.vectors_dirty = true;
     s.dirty = true;
 }
@@ -441,14 +476,12 @@ pub async fn create_map(
         seen_view_rev: view.rev(),
         view,
         layers,
-        grid: TileGrid::xyz(19),
-        tile: None,
-        tiles_loaded: false,
+        grids: HashMap::new(),
+        model: TileModel::default(),
         vectors_dirty: true,
         vectors_sig: Vec::new(),
         seen_layers_sig: None,
         renderer,
-        pending: HashSet::new(),
         dirty: true,
         css_w: cw,
         css_h: ch,
@@ -666,18 +699,12 @@ pub async fn create_map(
         if render_needed {
             let mut s = st.borrow_mut();
             s.dirty = false;
-            let tile_opacity = drawn_tile(&s).map(|t| t.cell.props().opacity);
-            let ids = if tile_opacity.is_some() {
-                visible_tiles(&s)
-            } else {
-                Vec::new()
-            };
-            if let Some(o) = tile_opacity {
-                s.renderer.set_tile_opacity(o as f32);
-            }
+            let wanted: Vec<(u32, Vec<TileCoord>)> = visible_xyz(&s)
+                .iter()
+                .map(|(c, g)| (c.uid(), visible_tiles(&s, g)))
+                .collect();
             let view = s.view.read(|v| v.clone());
-            let grid = s.grid.clone();
-            s.renderer.render(&view, &grid, &ids);
+            s.renderer.render_layers(&view, None, &wanted);
             drop(s);
             sk(MapEvent {
                 typ: MapEventType::PostRender,

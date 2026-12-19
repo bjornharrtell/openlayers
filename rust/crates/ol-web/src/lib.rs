@@ -4,6 +4,7 @@ pub mod edit;
 pub mod geomjson;
 pub mod logic;
 pub mod style_spec;
+pub mod tile_layers;
 pub mod vector;
 #[cfg(target_arch = "wasm32")]
 mod web;
