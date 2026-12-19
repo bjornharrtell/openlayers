@@ -3,10 +3,10 @@
  "note": "Runtime caveat: nothing in the facade has been run in a browser (see ol-wasm/PORT_STATUS.md); `ready` means features exist on paper.",
  "total": 286,
  "status_counts": {
-  "blocked-feature": 159,
+  "blocked-feature": 138,
   "out-of-scope": 78,
-  "ready": 4,
-  "small-gap": 45
+  "ready": 38,
+  "small-gap": 32
  },
  "gap_catalogue": {
   "arcgis-source": {
@@ -31,7 +31,7 @@
   },
   "control-defaults": {
    "size": "small",
-   "name": "controls defaults()/extend and Control base class with element"
+   "name": "Control base class with a custom element (defaults()/extend are done)"
   },
   "custom-layer": {
    "size": "big",
@@ -79,7 +79,7 @@
   },
   "geojson-format": {
    "size": "small",
-   "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)"
+   "name": "GeoJSON format class (done in the facade; kept for reference)"
   },
   "geolocation": {
    "size": "medium",
@@ -119,7 +119,7 @@
   },
   "helper-modules": {
    "size": "small",
-   "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey"
+   "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)"
   },
   "icon-style": {
    "size": "medium",
@@ -316,53 +316,25 @@
  },
  "ranking_by_examples_using": [
   {
-   "id": "osm-source",
-   "name": "OSM source (XYZ preset with OSM url and attribution)",
-   "size": "small",
-   "examples_using": 124,
-   "sole_blocker": 15
-  },
-  {
-   "id": "helper-modules",
-   "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-   "size": "small",
-   "examples_using": 58,
-   "sole_blocker": 0
-  },
-  {
    "id": "xyz-options",
    "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
    "size": "small",
    "examples_using": 51,
-   "sole_blocker": 0
-  },
-  {
-   "id": "geojson-format",
-   "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-   "size": "small",
-   "examples_using": 48,
-   "sole_blocker": 1
-  },
-  {
-   "id": "imagetile-source",
-   "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-   "size": "small",
-   "examples_using": 46,
-   "sole_blocker": 3
+   "sole_blocker": 5
   },
   {
    "id": "multi-tile-layers",
    "name": "More than one tile layer drawn at once (facade draws one)",
    "size": "medium",
    "examples_using": 45,
-   "sole_blocker": 0
+   "sole_blocker": 2
   },
   {
    "id": "layer-options",
    "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
    "examples_using": 44,
-   "sole_blocker": 0
+   "sole_blocker": 5
   },
   {
    "id": "webgl",
@@ -376,14 +348,14 @@
    "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
    "size": "small",
    "examples_using": 37,
-   "sole_blocker": 1
+   "sole_blocker": 3
   },
   {
    "id": "view-projection",
    "name": "View projection other than EPSG:3857 and proj4 register in facade",
    "size": "big",
    "examples_using": 34,
-   "sole_blocker": 0
+   "sole_blocker": 2
   },
   {
    "id": "geotiff",
@@ -393,25 +365,18 @@
    "sole_blocker": 0
   },
   {
-   "id": "control-defaults",
-   "name": "controls defaults()/extend and Control base class with element",
-   "size": "small",
-   "examples_using": 21,
-   "sole_blocker": 0
-  },
-  {
    "id": "image-layer",
    "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
    "size": "big",
    "examples_using": 21,
-   "sole_blocker": 0
+   "sole_blocker": 2
   },
   {
    "id": "view-constraints",
    "name": "View options: extent, resolutions, enableRotation, showFullExtent",
    "size": "small",
    "examples_using": 20,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "niche-format",
@@ -425,42 +390,28 @@
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
-   "sole_blocker": 1
-  },
-  {
-   "id": "stadia-source",
-   "name": "StadiaMaps source (XYZ preset)",
-   "size": "small",
-   "examples_using": 18,
-   "sole_blocker": 1
-  },
-  {
-   "id": "map-events",
-   "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-   "size": "small",
-   "examples_using": 16,
-   "sole_blocker": 0
+   "sole_blocker": 5
   },
   {
    "id": "use-geographic",
    "name": "useGeographic / user projection",
    "size": "medium",
    "examples_using": 14,
-   "sole_blocker": 0
+   "sole_blocker": 3
   },
   {
    "id": "icon-style",
    "name": "Icon style (image load, anchor, scale, rotation, color)",
    "size": "medium",
    "examples_using": 13,
-   "sole_blocker": 0
+   "sole_blocker": 4
   },
   {
    "id": "text-style",
    "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
    "size": "big",
    "examples_using": 13,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "vectortile-layer",
@@ -481,7 +432,7 @@
    "name": "KML format (styles, icons, extended data)",
    "size": "big",
    "examples_using": 11,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "ogc-api-sources",
@@ -495,14 +446,7 @@
    "name": "TileWMS source (BBOX request, tile grid, projection)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 0
-  },
-  {
-   "id": "geom-methods",
-   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-   "size": "small",
-   "examples_using": 10,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "mvt-format",
@@ -537,7 +481,7 @@
    "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
    "size": "big",
    "examples_using": 7,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "bbox-loader",
@@ -547,11 +491,18 @@
    "sole_blocker": 0
   },
   {
+   "id": "helper-modules",
+   "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
+   "size": "small",
+   "examples_using": 6,
+   "sole_blocker": 0
+  },
+  {
    "id": "overlay-extra",
    "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "style-geometry",
@@ -582,6 +533,13 @@
    "sole_blocker": 0
   },
   {
+   "id": "geom-methods",
+   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
+   "size": "small",
+   "examples_using": 5,
+   "sole_blocker": 0
+  },
+  {
    "id": "gpx-format",
    "name": "GPX format",
    "size": "medium",
@@ -593,6 +551,13 @@
    "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
    "size": "small",
    "examples_using": 5,
+   "sole_blocker": 0
+  },
+  {
+   "id": "control-defaults",
+   "name": "Control base class with a custom element (defaults()/extend are done)",
+   "size": "small",
+   "examples_using": 4,
    "sole_blocker": 0
   },
   {
@@ -614,21 +579,21 @@
    "name": "DragRotateAndZoom / DblClickDragZoom interactions",
    "size": "small",
    "examples_using": 4,
-   "sole_blocker": 0
+   "sole_blocker": 2
   },
   {
    "id": "heatmap-layer",
    "name": "Heatmap layer (deferred in RUST_PORT.md)",
    "size": "big",
    "examples_using": 4,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "link-interaction",
    "name": "Link interaction (URL state)",
    "size": "medium",
    "examples_using": 4,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "map-export",
@@ -652,23 +617,9 @@
    "sole_blocker": 0
   },
   {
-   "id": "circle-geom",
-   "name": "Circle geometry",
-   "size": "small",
-   "examples_using": 3,
-   "sole_blocker": 0
-  },
-  {
    "id": "cluster-source",
    "name": "Cluster source",
    "size": "medium",
-   "examples_using": 3,
-   "sole_blocker": 0
-  },
-  {
-   "id": "easing-fn",
-   "name": "animate easing as function / easing module",
-   "size": "small",
    "examples_using": 3,
    "sole_blocker": 0
   },
@@ -677,14 +628,14 @@
    "name": "Fill/stroke CanvasPattern or CanvasGradient",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 0
+   "sole_blocker": 2
   },
   {
    "id": "geolocation",
    "name": "Geolocation",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 0
+   "sole_blocker": 2
   },
   {
    "id": "graticule-layer",
@@ -694,11 +645,18 @@
    "sole_blocker": 0
   },
   {
+   "id": "map-events",
+   "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
+   "size": "small",
+   "examples_using": 3,
+   "sole_blocker": 1
+  },
+  {
    "id": "extent-interaction",
    "name": "Extent interaction",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "geomcollection",
@@ -719,7 +677,7 @@
    "name": "OffscreenCanvas / worker rendering (no Canvas2D)",
    "size": "oos",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "overviewmap",
@@ -754,7 +712,7 @@
    "name": "WKT format class",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "zoomify-source",
@@ -768,7 +726,7 @@
    "name": "ZoomSlider control",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "arcgis-source",
@@ -824,119 +782,40 @@
    "name": "WKB format",
    "size": "small",
    "examples_using": 1,
-   "sole_blocker": 0
-  },
-  {
-   "id": "zoomtoextent",
-   "name": "ZoomToExtent control",
-   "size": "small",
-   "examples_using": 1,
-   "sole_blocker": 0
+   "sole_blocker": 1
   }
  ],
  "roadmap_greedy": [
-  {
-   "id": "osm-source",
-   "name": "OSM source (XYZ preset with OSM url and attribution)",
-   "size": "small",
-   "examples_using": 124,
-   "sole_blocker": 15,
-   "newly_completed": 15
-  },
-  {
-   "id": "helper-modules",
-   "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-   "size": "small",
-   "examples_using": 58,
-   "sole_blocker": 0,
-   "newly_completed": 4
-  },
-  {
-   "id": "control-defaults",
-   "name": "controls defaults()/extend and Control base class with element",
-   "size": "small",
-   "examples_using": 21,
-   "sole_blocker": 0,
-   "newly_completed": 4
-  },
-  {
-   "id": "imagetile-source",
-   "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-   "size": "small",
-   "examples_using": 46,
-   "sole_blocker": 3,
-   "newly_completed": 4
-  },
   {
    "id": "xyz-options",
    "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
    "size": "small",
    "examples_using": 51,
-   "sole_blocker": 0,
-   "newly_completed": 3
+   "sole_blocker": 5,
+   "newly_completed": 5
   },
   {
    "id": "render-hooks",
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
-   "sole_blocker": 1,
-   "newly_completed": 5
+   "sole_blocker": 5,
+   "newly_completed": 7
   },
   {
    "id": "multi-tile-layers",
    "name": "More than one tile layer drawn at once (facade draws one)",
    "size": "medium",
    "examples_using": 45,
-   "sole_blocker": 0,
-   "newly_completed": 6
-  },
-  {
-   "id": "flat-style",
-   "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-   "size": "small",
-   "examples_using": 37,
-   "sole_blocker": 1,
-   "newly_completed": 4
-  },
-  {
-   "id": "map-events",
-   "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-   "size": "small",
-   "examples_using": 16,
-   "sole_blocker": 0,
-   "newly_completed": 4
-  },
-  {
-   "id": "geojson-format",
-   "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-   "size": "small",
-   "examples_using": 48,
-   "sole_blocker": 1,
-   "newly_completed": 3
+   "sole_blocker": 2,
+   "newly_completed": 8
   },
   {
    "id": "layer-options",
    "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
    "examples_using": 44,
-   "sole_blocker": 0,
-   "newly_completed": 5
-  },
-  {
-   "id": "image-layer",
-   "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-   "size": "big",
-   "examples_using": 21,
-   "sole_blocker": 0,
-   "newly_completed": 6
-  },
-  {
-   "id": "view-projection",
-   "name": "View projection other than EPSG:3857 and proj4 register in facade",
-   "size": "big",
-   "examples_using": 34,
-   "sole_blocker": 0,
+   "sole_blocker": 5,
    "newly_completed": 6
   },
   {
@@ -944,23 +823,47 @@
    "name": "TileWMS source (BBOX request, tile grid, projection)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 0,
-   "newly_completed": 7
-  },
-  {
-   "id": "stadia-source",
-   "name": "StadiaMaps source (XYZ preset)",
-   "size": "small",
-   "examples_using": 18,
    "sole_blocker": 1,
    "newly_completed": 6
+  },
+  {
+   "id": "flat-style",
+   "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
+   "size": "small",
+   "examples_using": 37,
+   "sole_blocker": 3,
+   "newly_completed": 5
+  },
+  {
+   "id": "image-layer",
+   "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
+   "size": "big",
+   "examples_using": 21,
+   "sole_blocker": 2,
+   "newly_completed": 5
+  },
+  {
+   "id": "view-projection",
+   "name": "View projection other than EPSG:3857 and proj4 register in facade",
+   "size": "big",
+   "examples_using": 34,
+   "sole_blocker": 2,
+   "newly_completed": 9
   },
   {
    "id": "view-constraints",
    "name": "View options: extent, resolutions, enableRotation, showFullExtent",
    "size": "small",
    "examples_using": 20,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
+   "newly_completed": 5
+  },
+  {
+   "id": "use-geographic",
+   "name": "useGeographic / user projection",
+   "size": "medium",
+   "examples_using": 14,
+   "sole_blocker": 3,
    "newly_completed": 5
   },
   {
@@ -980,19 +883,11 @@
    "newly_completed": 5
   },
   {
-   "id": "use-geographic",
-   "name": "useGeographic / user projection",
-   "size": "medium",
-   "examples_using": 14,
-   "sole_blocker": 0,
-   "newly_completed": 4
-  },
-  {
    "id": "icon-style",
    "name": "Icon style (image load, anchor, scale, rotation, color)",
    "size": "medium",
    "examples_using": 13,
-   "sole_blocker": 0,
+   "sole_blocker": 4,
    "newly_completed": 4
   },
   {
@@ -1008,8 +903,8 @@
    "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
    "size": "big",
    "examples_using": 13,
-   "sole_blocker": 0,
-   "newly_completed": 5
+   "sole_blocker": 1,
+   "newly_completed": 4
   },
   {
    "id": "declutter",
@@ -1020,35 +915,19 @@
    "newly_completed": 4
   },
   {
-   "id": "geom-methods",
-   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-   "size": "small",
-   "examples_using": 10,
-   "sole_blocker": 0,
-   "newly_completed": 4
+   "id": "wmts-source",
+   "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
+   "size": "big",
+   "examples_using": 7,
+   "sole_blocker": 1,
+   "newly_completed": 3
   },
   {
    "id": "overlay-extra",
    "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 0,
-   "newly_completed": 4
-  },
-  {
-   "id": "wmts-source",
-   "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
-   "size": "big",
-   "examples_using": 7,
-   "sole_blocker": 0,
-   "newly_completed": 3
-  },
-  {
-   "id": "style-geometry",
-   "name": "Style geometry option / renderer function",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 3
   },
   {
@@ -1072,23 +951,15 @@
    "name": "DragRotateAndZoom / DblClickDragZoom interactions",
    "size": "small",
    "examples_using": 4,
-   "sole_blocker": 0,
+   "sole_blocker": 2,
    "newly_completed": 3
   },
   {
-   "id": "easing-fn",
-   "name": "animate easing as function / easing module",
+   "id": "map-events",
+   "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
    "size": "small",
    "examples_using": 3,
-   "sole_blocker": 0,
-   "newly_completed": 3
-  },
-  {
-   "id": "geolocation",
-   "name": "Geolocation",
-   "size": "medium",
-   "examples_using": 3,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 3
   },
   {
@@ -1096,7 +967,7 @@
    "name": "KML format (styles, icons, extended data)",
    "size": "big",
    "examples_using": 11,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -1108,6 +979,38 @@
    "newly_completed": 4
   },
   {
+   "id": "fill-pattern",
+   "name": "Fill/stroke CanvasPattern or CanvasGradient",
+   "size": "medium",
+   "examples_using": 3,
+   "sole_blocker": 2,
+   "newly_completed": 3
+  },
+  {
+   "id": "helper-modules",
+   "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
+   "size": "small",
+   "examples_using": 6,
+   "sole_blocker": 0,
+   "newly_completed": 2
+  },
+  {
+   "id": "style-geometry",
+   "name": "Style geometry option / renderer function",
+   "size": "small",
+   "examples_using": 6,
+   "sole_blocker": 0,
+   "newly_completed": 2
+  },
+  {
+   "id": "geom-methods",
+   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
+   "size": "small",
+   "examples_using": 5,
+   "sole_blocker": 0,
+   "newly_completed": 3
+  },
+  {
    "id": "cluster-source",
    "name": "Cluster source",
    "size": "medium",
@@ -1116,11 +1019,19 @@
    "newly_completed": 3
   },
   {
+   "id": "geolocation",
+   "name": "Geolocation",
+   "size": "medium",
+   "examples_using": 3,
+   "sole_blocker": 2,
+   "newly_completed": 3
+  },
+  {
    "id": "link-interaction",
    "name": "Link interaction (URL state)",
    "size": "medium",
    "examples_using": 4,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -1128,7 +1039,7 @@
    "name": "Heatmap layer (deferred in RUST_PORT.md)",
    "size": "big",
    "examples_using": 4,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -1168,7 +1079,7 @@
    "name": "ZoomSlider control",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -1176,7 +1087,7 @@
    "name": "Extent interaction",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -1228,22 +1139,6 @@
    "newly_completed": 1
   },
   {
-   "id": "circle-geom",
-   "name": "Circle geometry",
-   "size": "small",
-   "examples_using": 3,
-   "sole_blocker": 0,
-   "newly_completed": 1
-  },
-  {
-   "id": "fill-pattern",
-   "name": "Fill/stroke CanvasPattern or CanvasGradient",
-   "size": "medium",
-   "examples_using": 3,
-   "sole_blocker": 0,
-   "newly_completed": 3
-  },
-  {
    "id": "geomcollection",
    "name": "GeometryCollection / LinearRing in facade",
    "size": "small",
@@ -1272,7 +1167,7 @@
    "name": "WKT format class",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1312,15 +1207,7 @@
    "name": "WKB format",
    "size": "small",
    "examples_using": 1,
-   "sole_blocker": 0,
-   "newly_completed": 1
-  },
-  {
-   "id": "zoomtoextent",
-   "name": "ZoomToExtent control",
-   "size": "small",
-   "examples_using": 1,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1356,6 +1243,14 @@
    "newly_completed": 1
   },
   {
+   "id": "control-defaults",
+   "name": "Control base class with a custom element (defaults()/extend are done)",
+   "size": "small",
+   "examples_using": 4,
+   "sole_blocker": 0,
+   "newly_completed": 0
+  },
+  {
    "id": "dragandrop",
    "name": "DragAndDrop interaction (needs formats)",
    "size": "medium",
@@ -1365,31 +1260,31 @@
   }
  ],
  "first_batch": [
-  "synthetic-lines",
-  "fractal",
-  "regularshape",
   "page-scroll",
   "simple",
   "pinch-zoom",
   "rotation",
-  "tilejson",
   "lazy-source",
   "stadia-maps",
   "xyz",
   "button-title",
+  "full-screen-source",
   "teleport",
   "accessible",
+  "navigation-controls",
+  "static-attribution",
   "rectangle",
+  "full-screen",
   "min-zoom",
+  "two-finger-pan-scroll",
+  "mouse-position",
+  "moveend",
   "es2015-custom-element",
   "es2015-custom-element-a11y",
   "reusable-source",
-  "chaikin",
-  "permalink",
-  "layer-z-index",
-  "wind-arrows",
-  "polygon-styles",
-  "double-click-drag-zoom"
+  "polygon-wrapping",
+  "device-orientation",
+  "turf"
  ],
  "examples": [
   {
@@ -1413,18 +1308,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -1471,14 +1357,6 @@
      "seen": [
       "Icon"
      ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
     }
    ],
    "manual_override": false,
@@ -1512,31 +1390,15 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "easing-fn",
-     "size": "small",
-     "name": "animate easing as function / easing module",
-     "seen": [
-      "easing"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -1574,14 +1436,6 @@
      "seen": [
       "ImageLayer",
       "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -1636,14 +1490,6 @@
      "seen": [
       "multiple tile layers"
      ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
     }
    ],
    "manual_override": false,
@@ -1674,31 +1520,15 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
     {
      "id": "map-events",
      "size": "small",
      "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
      "seen": [
       "map events beyond facade set"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -1724,9 +1554,6 @@
     ],
     "projection": [
      "useGeographic"
-    ],
-    "event": [
-     "map events beyond facade set"
     ]
    },
    "dom_apis": [
@@ -1734,24 +1561,8 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
     {
      "id": "use-geographic",
      "size": "medium",
@@ -1791,9 +1602,6 @@
      "Stroke",
      "Style"
     ],
-    "geometry": [
-     "geometry methods"
-    ],
     "view": [
      "View options extent/resolutions/enableRotation"
     ],
@@ -1818,31 +1626,6 @@
      "name": "DragBox interaction",
      "seen": [
       "DragBox"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "geom-methods",
-     "size": "small",
-     "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-     "seen": [
-      "geometry methods"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers",
-      "conditions"
      ]
     },
     {
@@ -1885,18 +1668,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -1989,7 +1763,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "multi-tile-layers",
@@ -1997,14 +1771,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -2133,7 +1899,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "cartodb-source",
@@ -2149,14 +1915,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -2209,27 +1967,11 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "layer-options",
      "size": "small",
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -2273,18 +2015,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -2335,22 +2068,6 @@
      "name": "Cluster source",
      "seen": [
       "Cluster"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -2432,35 +2149,11 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
      "id": "icon-style",
      "size": "medium",
      "name": "Icon style (image load, anchor, scale, rotation, color)",
      "seen": [
       "Icon"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -2820,7 +2513,6 @@
      "TileDebug"
     ],
     "projection": [
-     "proj helpers",
      "proj4 register"
     ],
     "external": [
@@ -2848,27 +2540,11 @@
      ]
     },
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -3234,14 +2910,6 @@
      "seen": [
       "Raster"
      ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
     }
    ],
    "manual_override": false,
@@ -3272,11 +2940,7 @@
      "tile source options"
     ],
     "projection": [
-     "fromLonLat",
-     "proj helpers"
-    ],
-    "misc": [
-     "coordinate/sphere/math/color/transform helpers"
+     "fromLonLat"
     ],
     "control": [
      "MousePosition"
@@ -3307,15 +2971,6 @@
      ]
     },
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
      "id": "image-layer",
      "size": "big",
      "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
@@ -3329,14 +2984,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -3407,30 +3054,14 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "circle-geom",
-     "size": "small",
-     "name": "Circle geometry",
-     "seen": [
-      "Circle geometry"
-     ]
-    },
     {
      "id": "fill-pattern",
      "size": "medium",
      "name": "Fill/stroke CanvasPattern or CanvasGradient",
      "seen": [
       "canvas pattern/gradient"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -3474,18 +3105,9 @@
     {
      "id": "control-defaults",
      "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
+     "name": "Control base class with a custom element (defaults()/extend are done)",
      "seen": [
-      "control defaults",
       "Control base"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -3535,30 +3157,14 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "circle-geom",
-     "size": "small",
-     "name": "Circle geometry",
-     "seen": [
-      "Circle geometry"
-     ]
-    },
     {
      "id": "fill-pattern",
      "size": "medium",
      "name": "Fill/stroke CanvasPattern or CanvasGradient",
      "seen": [
       "canvas pattern/gradient"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -3651,8 +3257,7 @@
      "StadiaMaps"
     ],
     "projection": [
-     "fromLonLat",
-     "proj helpers"
+     "fromLonLat"
     ],
     "misc": [
      "extent helpers",
@@ -3676,23 +3281,6 @@
      "name": "Custom Layer with render function / custom canvas layer",
      "seen": [
       "Layer (custom)"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     },
     {
@@ -3806,14 +3394,6 @@
      ]
     },
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
      "id": "layer-group",
      "size": "small",
      "name": "LayerGroup",
@@ -3849,35 +3429,15 @@
     ],
     "source": [
      "OSM"
-    ],
-    "misc": [
-     "coordinate/sphere/math/color/transform helpers"
     ]
    },
    "dom_apis": [
     "DOM elements",
     "Promise/async"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -3916,14 +3476,6 @@
      "name": "DragRotateAndZoom / DblClickDragZoom interactions",
      "seen": [
       "DragRotateAndZoom/DblClickDragZoom"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -3984,27 +3536,11 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "gpx-format",
      "size": "medium",
      "name": "GPX format",
      "seen": [
       "GPX"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -4097,14 +3633,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "gpx-format",
      "size": "medium",
      "name": "GPX format",
@@ -4126,14 +3654,6 @@
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "IGC/OSMXML/EsriJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -4198,14 +3718,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "gpx-format",
      "size": "medium",
      "name": "GPX format",
@@ -4235,14 +3747,6 @@
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "IGC/OSMXML/EsriJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -4310,27 +3814,11 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "gpx-format",
      "size": "medium",
      "name": "GPX format",
      "seen": [
       "GPX"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -4411,14 +3899,6 @@
      "seen": [
       "DragRotateAndZoom/DblClickDragZoom"
      ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
     }
    ],
    "manual_override": false,
@@ -4448,9 +3928,6 @@
     "style": [
      "flat style objects"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "interaction": [
      "Draw",
      "Modify",
@@ -4461,8 +3938,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "flat-style",
@@ -4470,22 +3947,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -4527,12 +3988,6 @@
      "Point",
      "Polygon"
     ],
-    "projection": [
-     "proj helpers"
-    ],
-    "misc": [
-     "coordinate/sphere/math/color/transform helpers"
-    ],
     "interaction": [
      "Draw",
      "Draw geometryFunction/trace/features",
@@ -4561,23 +4016,6 @@
      "name": "GeometryCollection / LinearRing in facade",
      "seen": [
       "GeometryCollection/LinearRing"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -4625,14 +4063,6 @@
    "effort": 1,
    "missing": [
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "xyz-options",
      "size": "small",
      "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
@@ -4674,8 +4104,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "flat-style",
@@ -4683,14 +4113,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -4737,14 +4159,6 @@
    "status": "small-gap",
    "effort": 1,
    "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "xyz-options",
      "size": "small",
@@ -4797,8 +4211,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "draw-options",
@@ -4814,22 +4228,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     }
    ],
@@ -4869,8 +4267,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "draw-options",
@@ -4878,14 +4276,6 @@
      "name": "Draw geometryFunction / trace / features option",
      "seen": [
       "Draw geometryFunction/trace/features"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -4934,14 +4324,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "render-hooks",
      "size": "big",
@@ -5010,27 +4392,11 @@
      ]
     },
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
      "id": "kml-format",
      "size": "big",
      "name": "KML format (styles, icons, extended data)",
      "seen": [
       "KML"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     },
     {
@@ -5105,14 +4471,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
      "id": "icon-style",
      "size": "medium",
      "name": "Icon style (image load, anchor, scale, rotation, color)",
@@ -5143,14 +4501,6 @@
      "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
      "seen": [
       "source load events"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     }
    ],
@@ -5191,16 +4541,8 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -5248,14 +4590,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
     {
      "id": "view-projection",
      "size": "big",
@@ -5306,7 +4640,6 @@
     "projection": [
      "View projection option",
      "fromLonLat",
-     "proj helpers",
      "proj4 register"
     ],
     "event": [
@@ -5330,22 +4663,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
      ]
     },
     {
@@ -5407,18 +4724,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -5446,18 +4754,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -5491,9 +4790,6 @@
     "misc": [
      "coordinate/sphere/math/color/transform helpers"
     ],
-    "event": [
-     "map events beyond facade set"
-    ],
     "render": [
      "map export"
     ],
@@ -5513,14 +4809,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "geotiff",
      "size": "oos",
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
@@ -5539,7 +4827,7 @@
     {
      "id": "helper-modules",
      "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
+     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
       "coordinate/sphere/math/color/transform helpers"
      ]
@@ -5550,14 +4838,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
      ]
     },
     {
@@ -5594,9 +4874,6 @@
     "format": [
      "WKT"
     ],
-    "event": [
-     "map events beyond facade set"
-    ],
     "render": [
      "map export"
     ],
@@ -5610,30 +4887,14 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
     {
      "id": "map-export",
      "size": "medium",
      "name": "Map canvas export (toDataURL / rendercomplete / print)",
      "seen": [
       "map export"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -5675,25 +4936,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "view-constraints",
      "size": "small",
@@ -5738,7 +4983,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "extent-interaction",
@@ -5746,22 +4991,6 @@
      "name": "Extent interaction",
      "seen": [
       "Extent"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "conditions"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -5791,9 +5020,6 @@
     "style": [
      "flat style objects"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "interaction": [
      "Extent",
      "conditions"
@@ -5801,7 +5027,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "extent-interaction",
@@ -5817,23 +5043,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "conditions"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -5879,18 +5088,9 @@
     {
      "id": "control-defaults",
      "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
+     "name": "Control base class with a custom element (defaults()/extend are done)",
      "seen": [
-      "control defaults",
       "Control base"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -5941,9 +5141,6 @@
     "projection": [
      "fromLonLat"
     ],
-    "misc": [
-     "Collection/Observable"
-    ],
     "render": [
      "canvas prerender/postrender hook",
      "ol/render hooks"
@@ -5955,30 +5152,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "easing-fn",
-     "size": "small",
-     "name": "animate easing as function / easing module",
-     "seen": [
-      "easing"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "Collection/Observable"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "render-hooks",
      "size": "big",
@@ -6075,14 +5248,6 @@
      ]
     },
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "polyline-format",
      "size": "small",
      "name": "Polyline format",
@@ -6163,14 +5328,6 @@
      ]
     },
     {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -6242,14 +5399,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -6307,28 +5456,12 @@
    "effort": 3,
    "missing": [
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     }
    ],
@@ -6389,26 +5522,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -6443,31 +5559,15 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
     {
      "id": "dragrotatezoom",
      "size": "small",
      "name": "DragRotateAndZoom / DblClickDragZoom interactions",
      "seen": [
       "DragRotateAndZoom/DblClickDragZoom"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -6509,26 +5609,9 @@
    "dom_apis": [
     "fullscreen"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -6575,14 +5658,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -6638,34 +5713,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "circle-geom",
-     "size": "small",
-     "name": "Circle geometry",
-     "seen": [
-      "Circle geometry"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 2,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -6717,14 +5767,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
      ]
     },
     {
@@ -6810,14 +5852,6 @@
      "seen": [
       "Geolocation"
      ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
     }
    ],
    "manual_override": false,
@@ -6879,14 +5913,6 @@
      "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
      "seen": [
       "geometry methods"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -6958,9 +5984,6 @@
     "source": [
      "GeoTIFF/DataTile/GeoZarr"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "layer": [
      "WebGLTileLayer (styled/expressions)"
     ]
@@ -6977,14 +6000,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
      ]
     },
     {
@@ -7040,14 +6055,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -7110,14 +6117,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -7184,14 +6183,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -7263,14 +6254,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -7334,14 +6317,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -7401,14 +6376,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -7464,14 +6431,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -7498,9 +6457,6 @@
     ],
     "source": [
      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-    ],
-    "event": [
-     "map events beyond facade set"
     ]
    },
    "dom_apis": [
@@ -7518,14 +6474,6 @@
      "seen": [
       "ImageLayer",
       "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
      ]
     }
    ],
@@ -7578,9 +6526,6 @@
     ],
     "source": [
      "TileWMS"
-    ],
-    "event": [
-     "map events beyond facade set"
     ]
    },
    "dom_apis": [
@@ -7591,14 +6536,6 @@
    "status": "blocked-feature",
    "effort": 2,
    "missing": [
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
     {
      "id": "wms-tile-source",
      "size": "medium",
@@ -7644,9 +6581,8 @@
     {
      "id": "control-defaults",
      "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
+     "name": "Control base class with a custom element (defaults()/extend are done)",
      "seen": [
-      "control defaults",
       "Control base"
      ]
     },
@@ -7703,7 +6639,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "gpx-format",
@@ -7711,14 +6647,6 @@
      "name": "GPX format",
      "seen": [
       "GPX"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -7759,7 +6687,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "graticule-layer",
@@ -7767,14 +6695,6 @@
      "name": "Graticule layer",
      "seen": [
       "Graticule"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -7836,14 +6756,6 @@
      "seen": [
       "KML"
      ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
     }
    ],
    "manual_override": false,
@@ -7885,27 +6797,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "heatmap-layer",
      "size": "big",
      "name": "Heatmap layer (deferred in RUST_PORT.md)",
      "seen": [
       "HeatmapLayer"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     }
    ],
@@ -7935,9 +6831,6 @@
     ],
     "geometry": [
      "LineString"
-    ],
-    "event": [
-     "map events beyond facade set"
     ]
    },
    "dom_apis": [
@@ -7945,26 +6838,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -8139,14 +7015,6 @@
      "seen": [
       "Icon"
      ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
     }
    ],
    "manual_override": false,
@@ -8193,14 +7061,6 @@
      "name": "Icon style (image load, anchor, scale, rotation, color)",
      "seen": [
       "Icon"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -8326,14 +7186,6 @@
      ]
     },
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -8373,9 +7225,6 @@
     ],
     "geometry": [
      "Point"
-    ],
-    "event": [
-     "map events beyond facade set"
     ]
    },
    "dom_apis": [
@@ -8391,14 +7240,6 @@
      "name": "Icon style (image load, anchor, scale, rotation, color)",
      "seen": [
       "Icon"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
      ]
     }
    ],
@@ -8436,8 +7277,7 @@
     ],
     "geometry": [
      "LineString",
-     "Point",
-     "geometry methods"
+     "Point"
     ],
     "render": [
      "canvas prerender/postrender hook",
@@ -8453,27 +7293,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "geom-methods",
-     "size": "small",
-     "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-     "seen": [
-      "geometry methods"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "IGC/OSMXML/EsriJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -8583,14 +7407,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
@@ -8628,7 +7444,6 @@
      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
     ],
     "event": [
-     "map events beyond facade set",
      "source load events"
     ]
    },
@@ -8646,14 +7461,6 @@
      "seen": [
       "ImageLayer",
       "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
      ]
     },
     {
@@ -8705,14 +7512,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
      ]
     },
     {
@@ -8775,28 +7574,12 @@
    "effort": 3,
    "missing": [
     {
-     "id": "easing-fn",
-     "size": "small",
-     "name": "animate easing as function / easing module",
-     "seen": [
-      "easing"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     },
     {
@@ -8874,7 +7657,7 @@
     "Promise/async"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "external-geometry-lib",
@@ -8885,27 +7668,11 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "geomcollection",
      "size": "small",
      "name": "GeometryCollection / LinearRing in facade",
      "seen": [
       "GeometryCollection/LinearRing"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -8944,14 +7711,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "kml-format",
      "size": "big",
@@ -9024,14 +7783,6 @@
      "seen": [
       "KML"
      ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
     }
    ],
    "manual_override": false,
@@ -9090,14 +7841,6 @@
      "seen": [
       "source load events"
      ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
     }
    ],
    "manual_override": false,
@@ -9127,14 +7870,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "render-hooks",
      "size": "big",
@@ -9188,27 +7923,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -9218,14 +7937,6 @@
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     }
    ],
@@ -9249,9 +7960,6 @@
     ],
     "source": [
      "TileJSON"
-    ],
-    "projection": [
-     "proj helpers"
     ]
    },
    "dom_apis": [
@@ -9261,14 +7969,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -9347,14 +8047,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "tilejson-source",
      "size": "small",
      "name": "TileJSON source (fetch + XYZ)",
@@ -9390,30 +8082,14 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -9462,14 +8138,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "multi-tile-layers",
      "size": "medium",
@@ -9532,27 +8200,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -9665,14 +8317,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "tilejson-source",
      "size": "small",
      "name": "TileJSON source (fetch + XYZ)",
@@ -9712,18 +8356,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -9755,39 +8390,20 @@
     "geometry": [
      "Point"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "interaction": [
      "Draw"
     ]
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
     {
      "id": "icon-style",
      "size": "medium",
      "name": "Icon style (image load, anchor, scale, rotation, color)",
      "seen": [
       "Icon"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -9840,26 +8456,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -9901,14 +8500,6 @@
      "seen": [
       "Link"
      ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
     }
    ],
    "manual_override": false,
@@ -9931,31 +8522,12 @@
     "source": [
      "ImageTile",
      "tile source options"
-    ],
-    "event": [
-     "map events beyond facade set"
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
     {
      "id": "xyz-options",
      "size": "small",
@@ -9998,14 +8570,6 @@
      "seen": [
       "multiple tile layers"
      ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
     }
    ],
    "manual_override": false,
@@ -10044,14 +8608,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "render-hooks",
      "size": "big",
@@ -10097,8 +8653,7 @@
      "GeoJSON"
     ],
     "projection": [
-     "fromLonLat",
-     "proj helpers"
+     "fromLonLat"
     ]
    },
    "dom_apis": [],
@@ -10114,27 +8669,11 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "heatmap-layer",
      "size": "big",
      "name": "Heatmap layer (deferred in RUST_PORT.md)",
      "seen": [
       "HeatmapLayer"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
      ]
     }
    ],
@@ -10307,9 +8846,6 @@
      "Style",
      "Text"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "event": [
      "tileLoadFunction etc"
     ]
@@ -10318,14 +8854,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
     {
      "id": "icon-style",
      "size": "medium",
@@ -10459,14 +8987,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
      "id": "image-layer",
      "size": "big",
      "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
@@ -10543,22 +9063,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -10661,10 +9165,6 @@
      "Polygon",
      "geometry methods"
     ],
-    "misc": [
-     "Collection/Observable",
-     "coordinate/sphere/math/color/transform helpers"
-    ],
     "interaction": [
      "Draw"
     ],
@@ -10694,23 +9194,6 @@
      "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
      "seen": [
       "geometry methods"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "coordinate/sphere/math/color/transform helpers",
-      "Collection/Observable"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -10760,9 +9243,6 @@
      "Point",
      "geometry methods"
     ],
-    "misc": [
-     "coordinate/sphere/math/color/transform helpers"
-    ],
     "interaction": [
      "Draw",
      "Modify"
@@ -10781,22 +9261,6 @@
      "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
      "seen": [
       "geometry methods"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -10853,14 +9317,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "tilejson-source",
      "size": "small",
      "name": "TileJSON source (fetch + XYZ)",
@@ -10893,18 +9349,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10939,14 +9386,6 @@
      "name": "Geolocation",
      "seen": [
       "Geolocation"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -10987,14 +9426,6 @@
    "status": "small-gap",
    "effort": 1,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -11112,8 +9543,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "geom-methods",
@@ -11121,23 +9552,6 @@
      "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
      "seen": [
       "geometry methods"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers",
-      "conditions"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -11192,14 +9606,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
@@ -11227,9 +9633,6 @@
     "source": [
      "OSM"
     ],
-    "misc": [
-     "coordinate/sphere/math/color/transform helpers"
-    ],
     "control": [
      "MousePosition",
      "control defaults"
@@ -11239,34 +9642,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11287,9 +9665,6 @@
     "source": [
      "OSM"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "misc": [
      "extent helpers"
     ]
@@ -11297,27 +9672,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11337,7 +9694,6 @@
      "GeoTIFF/DataTile/GeoZarr"
     ],
     "projection": [
-     "proj helpers",
      "proj4 register"
     ],
     "misc": [
@@ -11364,15 +9720,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
      ]
     },
     {
@@ -11418,34 +9765,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
-     "id": "zoomtoextent",
-     "size": "small",
-     "name": "ZoomToExtent control",
-     "seen": [
-      "ZoomToExtent"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11552,7 +9874,7 @@
     {
      "id": "helper-modules",
      "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
+     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
       "coordinate/sphere/math/color/transform helpers"
      ]
@@ -12014,11 +10336,7 @@
      "OSM"
     ],
     "projection": [
-     "fromLonLat",
-     "proj helpers"
-    ],
-    "misc": [
-     "coordinate/sphere/math/color/transform helpers"
+     "fromLonLat"
     ],
     "control": [
      "Overlay",
@@ -12028,26 +10346,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "overlay-extra",
      "size": "small",
@@ -12084,30 +10385,14 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
     {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -12156,14 +10441,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
      "id": "dragrotatezoom",
      "size": "small",
      "name": "DragRotateAndZoom / DblClickDragZoom interactions",
@@ -12177,14 +10454,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -12220,18 +10489,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12257,18 +10517,9 @@
     "location/history",
     "DOM events"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12291,18 +10542,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12419,14 +10661,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "style-integration",
      "size": "oos",
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
@@ -12478,18 +10712,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12520,32 +10745,12 @@
     ],
     "geometry": [
      "Polygon"
-    ],
-    "projection": [
-     "proj helpers"
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12594,14 +10799,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "link-interaction",
      "size": "medium",
      "name": "Link interaction (URL state)",
@@ -12638,15 +10835,6 @@
      "ImageTile",
      "tile source options"
     ],
-    "projection": [
-     "proj helpers"
-    ],
-    "misc": [
-     "coordinate/sphere/math/color/transform helpers"
-    ],
-    "event": [
-     "map events beyond facade set"
-    ],
     "control": [
      "Overlay"
     ]
@@ -12655,34 +10843,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
     {
      "id": "xyz-options",
      "size": "small",
@@ -12716,7 +10879,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "layer-options",
@@ -12732,14 +10895,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -12772,11 +10927,7 @@
     ],
     "projection": [
      "View projection option",
-     "proj helpers",
      "proj4 register"
-    ],
-    "event": [
-     "map events beyond facade set"
     ],
     "control": [
      "ScaleLine",
@@ -12799,30 +10950,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
     {
      "id": "map-export",
      "size": "medium",
@@ -12877,8 +11004,7 @@
      "OSM"
     ],
     "projection": [
-     "View projection option",
-     "proj helpers"
+     "View projection option"
     ],
     "control": [
      "ScaleLine",
@@ -12892,30 +11018,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "view-projection",
      "size": "big",
@@ -12967,14 +11069,6 @@
      ]
     },
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
@@ -13021,18 +11115,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13073,14 +11158,6 @@
      "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
      "seen": [
       "ImageLayer"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -13230,7 +11307,6 @@
     ],
     "projection": [
      "View projection option",
-     "proj helpers",
      "proj4 register"
     ],
     "misc": [
@@ -13249,15 +11325,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -13280,14 +11347,6 @@
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "Capabilities/GetFeatureInfo/IIIFInfo"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -13396,10 +11455,9 @@
     {
      "id": "helper-modules",
      "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
+     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
-      "proj helpers",
-      "extent helpers"
+      "proj helpers"
      ]
     },
     {
@@ -13408,14 +11466,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -13469,7 +11519,6 @@
      "OSM"
     ],
     "projection": [
-     "proj helpers",
      "proj4 register"
     ],
     "misc": [
@@ -13487,29 +11536,12 @@
    "effort": 3,
    "missing": [
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
-    {
      "id": "image-layer",
      "size": "big",
      "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
      "seen": [
       "ImageLayer",
       "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -13552,14 +11584,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "view-projection",
      "size": "big",
      "name": "View projection other than EPSG:3857 and proj4 register in facade",
@@ -13588,18 +11612,9 @@
    "dom_apis": [
     "DOM events"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13638,14 +11653,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -13692,18 +11699,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13732,26 +11730,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13781,7 +11762,6 @@
     "projection": [
      "View projection option",
      "fromLonLat",
-     "proj helpers",
      "proj4 register"
     ],
     "control": [
@@ -13795,22 +11775,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "view-constraints",
      "size": "small",
@@ -13858,9 +11822,6 @@
     "projection": [
      "fromLonLat"
     ],
-    "event": [
-     "map events beyond facade set"
-    ],
     "control": [
      "Control base",
      "control defaults"
@@ -13885,18 +11846,9 @@
     {
      "id": "control-defaults",
      "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
+     "name": "Control base class with a custom element (defaults()/extend are done)",
      "seen": [
-      "control defaults",
       "Control base"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
      ]
     },
     {
@@ -13905,14 +11857,6 @@
      "name": "Map canvas export (toDataURL / rendercomplete / print)",
      "seen": [
       "map export"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -13967,14 +11911,6 @@
      ]
     },
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
@@ -14019,9 +11955,6 @@
      "Stroke",
      "Style"
     ],
-    "geometry": [
-     "geometry methods"
-    ],
     "interaction": [
      "Select",
      "conditions"
@@ -14031,33 +11964,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "geom-methods",
-     "size": "small",
-     "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-     "seen": [
-      "geometry methods"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "conditions"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -14103,25 +12012,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "conditions"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -14154,9 +12047,6 @@
     "format": [
      "GeoJSON"
     ],
-    "geometry": [
-     "geometry methods"
-    ],
     "view": [
      "View options extent/resolutions/enableRotation"
     ],
@@ -14171,33 +12061,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "geom-methods",
-     "size": "small",
-     "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-     "seen": [
-      "geometry methods"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "conditions"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -14244,7 +12110,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "multi-tile-layers",
@@ -14252,14 +12118,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -14502,22 +12360,6 @@
      ]
     },
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
@@ -14551,16 +12393,8 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "multi-tile-layers",
      "size": "medium",
@@ -14599,18 +12433,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -14658,14 +12483,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -14781,14 +12598,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "graticule-layer",
      "size": "medium",
      "name": "Graticule layer",
@@ -14841,14 +12650,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "style-integration",
      "size": "oos",
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
@@ -14891,18 +12692,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -14941,14 +12733,6 @@
      "seen": [
       "multiple tile layers"
      ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
-     ]
     }
    ],
    "manual_override": false,
@@ -14979,26 +12763,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -15030,14 +12797,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
     {
      "id": "image-layer",
      "size": "big",
@@ -15107,30 +12866,6 @@
      "name": "Declutter (needs Text/Icon bounding boxes)",
      "seen": [
       "declutter"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -15208,14 +12943,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "layer-options",
      "size": "small",
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
@@ -15269,22 +12996,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "extent helpers"
-     ]
-    },
     {
      "id": "render-hooks",
      "size": "big",
@@ -15368,7 +13079,7 @@
     {
      "id": "helper-modules",
      "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
+     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
       "coordinate/sphere/math/color/transform helpers"
      ]
@@ -15446,8 +13157,7 @@
     ],
     "geometry": [
      "LineString",
-     "Point",
-     "geometry methods"
+     "Point"
     ],
     "render": [
      "canvas prerender/postrender hook",
@@ -15460,14 +13170,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "geom-methods",
-     "size": "small",
-     "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-     "seen": [
-      "geometry methods"
-     ]
-    },
     {
      "id": "render-hooks",
      "size": "big",
@@ -15502,18 +13204,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -15536,7 +13229,6 @@
      "tile source options"
     ],
     "event": [
-     "map events beyond facade set",
      "source load events"
     ]
    },
@@ -15544,25 +13236,9 @@
     "setTimeout/Interval",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
-     "id": "map-events",
-     "size": "small",
-     "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-     "seen": [
-      "map events beyond facade set"
-     ]
-    },
     {
      "id": "source-load-events",
      "size": "small",
@@ -15607,16 +13283,8 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "multi-tile-layers",
      "size": "medium",
@@ -15666,14 +13334,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "offscreen",
      "size": "oos",
@@ -15804,8 +13464,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "flat-style",
@@ -15813,14 +13473,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
      ]
     },
     {
@@ -15872,14 +13524,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -15948,14 +13592,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "text-style",
      "size": "big",
@@ -16033,22 +13669,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -16097,14 +13717,6 @@
    "effort": 1,
    "missing": [
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "layer-options",
      "size": "small",
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
@@ -16151,26 +13763,9 @@
     "DOM elements",
     "Promise/async"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -16200,26 +13795,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "conditions"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -16341,14 +13919,6 @@
      ]
     },
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
@@ -16429,14 +13999,6 @@
      ]
     },
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
@@ -16502,14 +14064,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "layer-options",
      "size": "small",
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
@@ -16568,22 +14122,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "text-style",
      "size": "big",
      "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
@@ -16636,27 +14174,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "helper-modules",
      "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
+     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
       "Collection/Observable"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -16719,14 +14241,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "layer-options",
      "size": "small",
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
@@ -16771,9 +14285,6 @@
      "Fill",
      "Stroke",
      "Style"
-    ],
-    "projection": [
-     "proj helpers"
     ]
    },
    "dom_apis": [
@@ -16790,22 +14301,6 @@
      "name": "Vector loading strategies and async loader (bbox)",
      "seen": [
       "loadingstrategy"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
      ]
     },
     {
@@ -17175,22 +14670,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "xyz-options",
      "size": "small",
      "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
@@ -17254,22 +14733,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "use-geographic",
      "size": "medium",
      "name": "useGeographic / user projection",
@@ -17328,22 +14791,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "niche-format",
      "size": "oos",
@@ -17407,25 +14854,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "source-load-events",
      "size": "small",
@@ -17501,22 +14932,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -17564,27 +14979,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -17664,22 +15063,6 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -17730,14 +15113,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "multi-tile-layers",
      "size": "medium",
@@ -17793,27 +15168,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -17854,14 +15213,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -17899,18 +15250,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": true,
    "note": "Uses WebGLTile layer with a plain ImageTile source and no style: treated as a normal tile layer. Check: the page title says WebGL, so the rendering parity test is meaningless; port as a plain tile example or drop."
   },
@@ -17955,22 +15297,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -18091,9 +15417,6 @@
     "style": [
      "flat style objects"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "external": [
      "geotiff"
     ],
@@ -18119,28 +15442,12 @@
      ]
     },
     {
-     "id": "geojson-format",
-     "size": "small",
-     "name": "GeoJSON format class (readFeatures/writeFeatures, projection options)",
-     "seen": [
-      "GeoJSON"
-     ]
-    },
-    {
      "id": "geotiff",
      "size": "oos",
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr",
       "geotiff"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers"
      ]
     },
     {
@@ -18195,18 +15502,9 @@
     "fetch",
     "Promise/async"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": true,
    "note": "Uses RegularShape with rotation per feature and a fetch; confirm RegularShape rotation in style function is applied (facade lists rotation)."
   },
@@ -18236,14 +15534,6 @@
    "status": "small-gap",
    "effort": 1,
    "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "wkb-format",
      "size": "small",
@@ -18282,14 +15572,6 @@
    "status": "small-gap",
    "effort": 1,
    "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "wkt-format",
      "size": "small",
@@ -18376,17 +15658,9 @@
    "effort": 3,
    "missing": [
     {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
-    {
      "id": "helper-modules",
      "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
+     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
       "proj helpers"
      ]
@@ -18457,9 +15731,6 @@
      "TileWMS",
      "tile source options"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "misc": [
      "extent helpers"
     ]
@@ -18469,28 +15740,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -18567,14 +15821,6 @@
      "seen": [
       "map events beyond facade set"
      ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
     }
    ],
    "manual_override": false,
@@ -18619,14 +15865,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     }
    ],
@@ -18674,14 +15912,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
     {
      "id": "image-layer",
      "size": "big",
@@ -18766,14 +15996,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "xyz-options",
      "size": "small",
      "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
@@ -18816,14 +16038,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "control-defaults",
-     "size": "small",
-     "name": "controls defaults()/extend and Control base class with element",
-     "seen": [
-      "control defaults"
-     ]
-    },
     {
      "id": "image-layer",
      "size": "big",
@@ -18896,14 +16110,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "wms-tile-source",
      "size": "medium",
      "name": "TileWMS source (BBOX request, tile grid, projection)",
@@ -18939,7 +16145,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "multi-tile-layers",
@@ -18947,14 +16153,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -18991,9 +16189,6 @@
      "StadiaMaps",
      "TileWMS"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "misc": [
      "extent helpers"
     ]
@@ -19006,15 +16201,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -19029,14 +16215,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     },
     {
@@ -19074,9 +16252,6 @@
      "layer options",
      "multiple tile layers (2 `new` sites)"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "misc": [
      "extent helpers"
     ]
@@ -19089,15 +16264,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -19112,14 +16278,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "stadia-source",
-     "size": "small",
-     "name": "StadiaMaps source (XYZ preset)",
-     "seen": [
-      "StadiaMaps"
      ]
     },
     {
@@ -19153,9 +16311,6 @@
      "WMTS",
      "tile source options"
     ],
-    "projection": [
-     "proj helpers"
-    ],
     "misc": [
      "extent helpers"
     ]
@@ -19165,28 +16320,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -19266,8 +16404,7 @@
      "tile source options"
     ],
     "projection": [
-     "View projection option",
-     "proj helpers"
+     "View projection option"
     ],
     "misc": [
      "extent helpers"
@@ -19281,28 +16418,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
-    {
      "id": "multi-tile-layers",
      "size": "medium",
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
      ]
     },
     {
@@ -19401,8 +16521,7 @@
      "WMTS"
     ],
     "projection": [
-     "fromLonLat",
-     "proj helpers"
+     "fromLonLat"
     ],
     "misc": [
      "extent helpers"
@@ -19412,15 +16531,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Facade exports of pure helper modules: ol/proj (toLonLat, transform, transformExtent, get), ol/extent, ol/coordinate, ol/sphere, ol/math, ol/color, ol/events/condition, Collection/unByKey",
-     "seen": [
-      "proj helpers",
-      "extent helpers"
-     ]
-    },
     {
      "id": "wmts-source",
      "size": "big",
@@ -19480,14 +16590,6 @@
      ]
     },
     {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
-    {
      "id": "wmts-source",
      "size": "big",
      "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
@@ -19516,18 +16618,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -19557,14 +16650,6 @@
    "status": "blocked-feature",
    "effort": 2,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "use-geographic",
      "size": "medium",
@@ -19606,14 +16691,6 @@
    "effort": 2,
    "missing": [
     {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
-    {
      "id": "use-geographic",
      "size": "medium",
      "name": "useGeographic / user projection",
@@ -19649,14 +16726,6 @@
    "status": "small-gap",
    "effort": 1,
    "missing": [
-    {
-     "id": "imagetile-source",
-     "size": "small",
-     "name": "ImageTile source (XYZ-like: url template, tileSize, attributions)",
-     "seen": [
-      "ImageTile"
-     ]
-    },
     {
      "id": "xyz-options",
      "size": "small",
@@ -19748,14 +16817,6 @@
    "status": "small-gap",
    "effort": 1,
    "missing": [
-    {
-     "id": "osm-source",
-     "size": "small",
-     "name": "OSM source (XYZ preset with OSM url and attribution)",
-     "seen": [
-      "OSM"
-     ]
-    },
     {
      "id": "zoomslider",
      "size": "small",
