@@ -1,0 +1,215 @@
+{
+ "_comment": "OpenLayers module path -> export name -> facade:<ol-wasm export> | alias:<file in rust/site/alias>:<export>. Run gen_shims.py to regenerate shims.",
+ "facade": [
+  "Map",
+  "View",
+  "Feature",
+  "Overlay",
+  "TileLayer",
+  "VectorLayer",
+  "XYZ",
+  "VectorSource",
+  "fromLonLat",
+  "defaults",
+  "Zoom",
+  "Rotate",
+  "Attribution",
+  "ScaleLine",
+  "MousePosition",
+  "FullScreen",
+  "DragPan",
+  "MouseWheelZoom",
+  "DoubleClickZoom",
+  "PinchZoom",
+  "PinchRotate",
+  "KeyboardPan",
+  "KeyboardZoom",
+  "DragRotate",
+  "DragZoom",
+  "Select",
+  "Translate",
+  "Draw",
+  "Modify",
+  "Snap",
+  "Style",
+  "Fill",
+  "Stroke",
+  "Circle",
+  "RegularShape",
+  "Point",
+  "LineString",
+  "Polygon",
+  "MultiPoint",
+  "MultiLineString",
+  "MultiPolygon"
+ ],
+ "modules": {
+  "ol/Map.js": {
+   "default": "facade:Map"
+  },
+  "ol/View.js": {
+   "default": "facade:View"
+  },
+  "ol/Feature.js": {
+   "default": "facade:Feature"
+  },
+  "ol/Overlay.js": {
+   "default": "facade:Overlay"
+  },
+  "ol/layer/Tile.js": {
+   "default": "facade:TileLayer"
+  },
+  "ol/layer/Vector.js": {
+   "default": "facade:VectorLayer"
+  },
+  "ol/source/XYZ.js": {
+   "default": "facade:XYZ"
+  },
+  "ol/source/Vector.js": {
+   "default": "facade:VectorSource"
+  },
+  "ol/source/OSM.js": {
+   "default": "alias:osm.js:OSM"
+  },
+  "ol/format/GeoJSON.js": {
+   "default": "alias:geojson.js:GeoJSON"
+  },
+  "ol/proj.js": {
+   "fromLonLat": "facade:fromLonLat",
+   "toLonLat": "alias:proj.js:toLonLat",
+   "transform": "alias:proj.js:transform"
+  },
+  "ol/geom/Point.js": {
+   "default": "facade:Point"
+  },
+  "ol/geom/LineString.js": {
+   "default": "facade:LineString"
+  },
+  "ol/geom/Polygon.js": {
+   "default": "facade:Polygon"
+  },
+  "ol/geom/MultiPoint.js": {
+   "default": "facade:MultiPoint"
+  },
+  "ol/geom/MultiLineString.js": {
+   "default": "facade:MultiLineString"
+  },
+  "ol/geom/MultiPolygon.js": {
+   "default": "facade:MultiPolygon"
+  },
+  "ol/style/Style.js": {
+   "default": "facade:Style"
+  },
+  "ol/style/Fill.js": {
+   "default": "facade:Fill"
+  },
+  "ol/style/Stroke.js": {
+   "default": "facade:Stroke"
+  },
+  "ol/style/Circle.js": {
+   "default": "facade:Circle"
+  },
+  "ol/style/RegularShape.js": {
+   "default": "facade:RegularShape"
+  },
+  "ol/style.js": {
+   "Style": "facade:Style",
+   "Fill": "facade:Fill",
+   "Stroke": "facade:Stroke",
+   "Circle": "facade:Circle",
+   "RegularShape": "facade:RegularShape"
+  },
+  "ol/control/Zoom.js": {
+   "default": "facade:Zoom"
+  },
+  "ol/control/Rotate.js": {
+   "default": "facade:Rotate"
+  },
+  "ol/control/Attribution.js": {
+   "default": "facade:Attribution"
+  },
+  "ol/control/ScaleLine.js": {
+   "default": "facade:ScaleLine"
+  },
+  "ol/control/MousePosition.js": {
+   "default": "facade:MousePosition"
+  },
+  "ol/control/FullScreen.js": {
+   "default": "facade:FullScreen"
+  },
+  "ol/control/defaults.js": {
+   "defaults": "alias:controls.js:defaults"
+  },
+  "ol/control.js": {
+   "Zoom": "facade:Zoom",
+   "Rotate": "facade:Rotate",
+   "Attribution": "facade:Attribution",
+   "ScaleLine": "facade:ScaleLine",
+   "MousePosition": "facade:MousePosition",
+   "FullScreen": "facade:FullScreen",
+   "defaults": "alias:controls.js:defaults"
+  },
+  "ol/interaction/DragPan.js": {
+   "default": "facade:DragPan"
+  },
+  "ol/interaction/MouseWheelZoom.js": {
+   "default": "facade:MouseWheelZoom"
+  },
+  "ol/interaction/DoubleClickZoom.js": {
+   "default": "facade:DoubleClickZoom"
+  },
+  "ol/interaction/PinchZoom.js": {
+   "default": "facade:PinchZoom"
+  },
+  "ol/interaction/PinchRotate.js": {
+   "default": "facade:PinchRotate"
+  },
+  "ol/interaction/KeyboardPan.js": {
+   "default": "facade:KeyboardPan"
+  },
+  "ol/interaction/KeyboardZoom.js": {
+   "default": "facade:KeyboardZoom"
+  },
+  "ol/interaction/DragRotate.js": {
+   "default": "facade:DragRotate"
+  },
+  "ol/interaction/DragZoom.js": {
+   "default": "facade:DragZoom"
+  },
+  "ol/interaction/Select.js": {
+   "default": "facade:Select"
+  },
+  "ol/interaction/Translate.js": {
+   "default": "facade:Translate"
+  },
+  "ol/interaction/Draw.js": {
+   "default": "facade:Draw"
+  },
+  "ol/interaction/Modify.js": {
+   "default": "facade:Modify"
+  },
+  "ol/interaction/Snap.js": {
+   "default": "facade:Snap"
+  },
+  "ol/interaction/defaults.js": {
+   "defaults": "facade:defaults"
+  },
+  "ol/interaction.js": {
+   "DragPan": "facade:DragPan",
+   "MouseWheelZoom": "facade:MouseWheelZoom",
+   "DoubleClickZoom": "facade:DoubleClickZoom",
+   "PinchZoom": "facade:PinchZoom",
+   "PinchRotate": "facade:PinchRotate",
+   "KeyboardPan": "facade:KeyboardPan",
+   "KeyboardZoom": "facade:KeyboardZoom",
+   "DragRotate": "facade:DragRotate",
+   "DragZoom": "facade:DragZoom",
+   "Select": "facade:Select",
+   "Translate": "facade:Translate",
+   "Draw": "facade:Draw",
+   "Modify": "facade:Modify",
+   "Snap": "facade:Snap",
+   "defaults": "facade:defaults"
+  }
+ }
+}
