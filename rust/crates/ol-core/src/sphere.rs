@@ -86,7 +86,7 @@ mod tests {
         assert!((l - 2.0 * 111195.0797).abs() < 0.1);
         // 1 x 1 degree square at the equator, ~ 12364 km2
         let ring = vec![[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
-        let a = get_polygon_area(&[ring.clone()], DEFAULT_RADIUS);
+        let a = get_polygon_area(std::slice::from_ref(&ring), DEFAULT_RADIUS);
         assert!((a / 1e6 - 12364.0).abs() < 10.0, "{a}");
         let hole = vec![
             [0.25, 0.25],

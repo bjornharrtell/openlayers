@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 41,
+ "mappable": 71,
  "examples": {
   "accessible": {
    "modules": [
@@ -26,7 +26,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/source/StadiaMaps.js",
     "ol/style/Icon.js"
    ],
    "mappable": false
@@ -40,10 +39,8 @@
     "ol/proj.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/easing.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "arcgis-image": {
    "modules": [
@@ -94,8 +91,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/proj.js#useGeographic",
-    "ol/source/ImageTile.js"
+    "ol/proj.js#useGeographic"
    ],
    "mappable": false
   },
@@ -115,8 +111,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/events/condition.js",
-    "ol/extent.js",
     "ol/interaction/DragBox.js"
    ],
    "mappable": false
@@ -246,7 +240,6 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/source/Cluster.js",
     "ol/style/Text.js"
    ],
@@ -277,9 +270,7 @@
    ],
    "unmapped": [
     "monotone-chain-convex-hull",
-    "ol/extent.js",
     "ol/source/Cluster.js",
-    "ol/source/ImageTile.js",
     "ol/style/Icon.js",
     "ol/style/Text.js"
    ],
@@ -394,7 +385,6 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#transformExtent",
     "ol/proj/proj4.js",
     "ol/source/GeoTIFF.js",
     "ol/source/TileDebug.js",
@@ -483,8 +473,7 @@
    ],
    "unmapped": [
     "ol/layer/Image.js",
-    "ol/source/Raster.js",
-    "ol/source/StadiaMaps.js"
+    "ol/source/Raster.js"
    ],
    "mappable": false
   },
@@ -502,7 +491,6 @@
     "ol/source/Raster.js"
    ],
    "unmapped": [
-    "ol/coordinate.js",
     "ol/layer/Image.js",
     "ol/layer/WebGLTile.js",
     "ol/source/DataTile.js",
@@ -522,10 +510,8 @@
     "ol/source/Vector.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/geom/Circle.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "custom-controls": {
    "modules": [
@@ -554,10 +540,8 @@
     "ol/source/Vector.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/geom/Circle.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "custom-interactions": {
    "modules": [
@@ -594,9 +578,7 @@
     "d3-fetch",
     "d3-geo",
     "d3-selection",
-    "ol/extent.js",
     "ol/layer/Layer.js",
-    "ol/source/StadiaMaps.js",
     "topojson-client"
    ],
    "mappable": false
@@ -628,7 +610,6 @@
    ],
    "unmapped": [
     "ol-mapbox-style",
-    "ol/extent.js",
     "ol/geom/Polygon.js#fromExtent",
     "ol/layer/Group.js"
    ],
@@ -642,10 +623,8 @@
     "ol/math.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/math.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "double-click-drag-zoom": {
    "modules": [
@@ -681,8 +660,7 @@
     "ol/format/IGC.js",
     "ol/format/KML.js",
     "ol/format/TopoJSON.js",
-    "ol/interaction/DragAndDrop.js",
-    "ol/source/ImageTile.js"
+    "ol/interaction/DragAndDrop.js"
    ],
    "mappable": false
   },
@@ -764,8 +742,7 @@
     "ol/format/KML.js",
     "ol/format/TopoJSON.js",
     "ol/interaction/DragAndDrop.js",
-    "ol/layer/VectorImage.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/VectorImage.js"
    ],
    "mappable": false
   },
@@ -796,10 +773,8 @@
     "ol/source/OSM.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/proj.js#get"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "draw-and-modify-geodesic": {
    "modules": [
@@ -824,8 +799,7 @@
    ],
    "unmapped": [
     "ol/geom/GeometryCollection.js",
-    "ol/geom/Polygon.js#circular",
-    "ol/sphere.js"
+    "ol/geom/Polygon.js#circular"
    ],
    "mappable": false
   },
@@ -881,10 +855,8 @@
     "ol/source/ImageTile.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "draw-shapes": {
    "modules": [
@@ -943,10 +915,8 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/format/KML.js",
     "ol/source/Cluster.js",
-    "ol/source/StadiaMaps.js",
     "ol/style/Text.js"
    ],
    "mappable": false
@@ -970,11 +940,9 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/format/KML.js",
     "ol/has.js",
     "ol/render.js",
-    "ol/source/StadiaMaps.js",
     "ol/style/Icon.js"
    ],
    "mappable": false
@@ -1023,7 +991,6 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/proj.js#get",
     "ol/proj/proj4.js",
     "ol/render/Feature.js",
     "proj4"
@@ -1110,7 +1077,6 @@
     "ol/source/OSM.js"
    ],
    "unmapped": [
-    "ol/events/condition.js",
     "ol/interaction/Extent.js"
    ],
    "mappable": false
@@ -1126,9 +1092,7 @@
     "ol/source/OSM.js"
    ],
    "unmapped": [
-    "ol/events/condition.js",
-    "ol/interaction/Extent.js",
-    "ol/proj.js#transformExtent"
+    "ol/interaction/Extent.js"
    ],
    "mappable": false
   },
@@ -1167,8 +1131,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/Observable.js",
-    "ol/easing.js",
     "ol/render.js"
    ],
    "mappable": false
@@ -1194,7 +1156,6 @@
    "unmapped": [
     "ol/format/Polyline.js",
     "ol/render.js",
-    "ol/source/ImageTile.js",
     "ol/style/Icon.js"
    ],
    "mappable": false
@@ -1212,8 +1173,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLVector.js",
-    "ol/source/StadiaMaps.js"
+    "ol/layer/WebGLVector.js"
    ],
    "mappable": false
   },
@@ -1249,9 +1209,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/extent.js",
-    "ol/render.js",
-    "ol/source/StadiaMaps.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -1277,8 +1235,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -1294,8 +1251,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/interaction/DragRotateAndZoom.js",
-    "ol/source/ImageTile.js"
+    "ol/interaction/DragRotateAndZoom.js"
    ],
    "mappable": false
   },
@@ -1345,10 +1301,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/geom/Circle.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "geojson-vt": {
    "modules": [
@@ -1628,8 +1582,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/format/GPX.js",
-    "ol/source/ImageTile.js"
+    "ol/format/GPX.js"
    ],
    "mappable": false
   },
@@ -1660,8 +1613,7 @@
    ],
    "unmapped": [
     "ol/format/KML.js",
-    "ol/layer/Heatmap.js",
-    "ol/source/StadiaMaps.js"
+    "ol/layer/Heatmap.js"
    ],
    "mappable": false
   },
@@ -1677,8 +1629,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/layer/Heatmap.js",
-    "ol/source/StadiaMaps.js"
+    "ol/layer/Heatmap.js"
    ],
    "mappable": false
   },
@@ -1753,7 +1704,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/source/StadiaMaps.js",
     "ol/style/Icon.js"
    ],
    "mappable": false
@@ -1814,8 +1764,7 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/layer/WebGLVector.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLVector.js"
    ],
    "mappable": false
   },
@@ -1855,8 +1804,7 @@
    ],
    "unmapped": [
     "ol/format/IGC.js",
-    "ol/render.js",
-    "ol/source/OSM.js#ATTRIBUTION"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -1882,10 +1830,8 @@
     "ol/proj.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "image-load-events": {
    "modules": [
@@ -1929,10 +1875,8 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/easing.js",
     "ol/proj.js#useGeographic",
-    "ol/render.js",
-    "ol/source/StadiaMaps.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -1977,8 +1921,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/format/KML.js",
-    "ol/source/ImageTile.js"
+    "ol/format/KML.js"
    ],
    "mappable": false
   },
@@ -1997,8 +1940,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/format/KML.js",
-    "ol/source/StadiaMaps.js"
+    "ol/format/KML.js"
    ],
    "mappable": false
   },
@@ -2016,8 +1958,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/format/KML.js",
-    "ol/source/StadiaMaps.js"
+    "ol/format/KML.js"
    ],
    "mappable": false
   },
@@ -2047,8 +1988,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/render.js",
-    "ol/source/StadiaMaps.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -2061,7 +2001,6 @@
     "ol/source/TileJSON.js"
    ],
    "unmapped": [
-    "ol/proj.js#transformExtent",
     "ol/source/TileJSON.js"
    ],
    "mappable": false
@@ -2091,8 +2030,7 @@
     "ol/source/OSM.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -2106,8 +2044,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/render.js",
-    "ol/source/ImageTile.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -2121,8 +2058,7 @@
     "ol/source/OSM.js"
    ],
    "unmapped": [
-    "ol/render.js",
-    "ol/source/ImageTile.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -2178,7 +2114,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/proj.js#get",
     "ol/style/Icon.js"
    ],
    "mappable": false
@@ -2222,10 +2157,8 @@
     "ol/layer/Tile.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "localized-openstreetmap": {
    "modules": [
@@ -2234,10 +2167,8 @@
     "ol/layer/Tile.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/source/OSM.js#ATTRIBUTION"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "magnify": {
    "modules": [
@@ -2249,8 +2180,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/render.js",
-    "ol/source/ImageTile.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -2324,7 +2254,6 @@
    "unmapped": [
     "ol/format/MVT.js",
     "ol/layer/VectorTile.js",
-    "ol/proj.js#get",
     "ol/source/VectorTile.js",
     "ol/style/Icon.js",
     "ol/style/Text.js",
@@ -2355,7 +2284,6 @@
     "ol/source/mapserver.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/layer/Image.js",
     "ol/source/Image.js",
     "ol/source/mapserver.js"
@@ -2412,11 +2340,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/Observable.js",
-    "ol/sphere.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "measure-style": {
    "modules": [
@@ -2439,7 +2364,6 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/sphere.js",
     "ol/style/Text.js"
    ],
    "mappable": false
@@ -2535,11 +2459,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/events/condition.js",
-    "ol/extent.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "modify-test": {
    "modules": [
@@ -2569,10 +2490,8 @@
     "ol/layer/Tile.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/coordinate.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "moveend": {
    "modules": [
@@ -2583,10 +2502,8 @@
     "ol/proj.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/extent.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "multiple-cogs": {
    "modules": [
@@ -2598,9 +2515,7 @@
     "ol/source/GeoTIFF.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#transformExtent",
     "ol/proj/proj4.js",
     "ol/source/GeoTIFF.js",
     "proj4"
@@ -2616,10 +2531,8 @@
     "ol/layer/Tile.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/control/ZoomToExtent.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "numpytile": {
    "modules": [
@@ -2775,10 +2688,8 @@
     "ol/proj.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/coordinate.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "overviewmap": {
    "modules": [
@@ -2868,7 +2779,6 @@
    "unmapped": [
     "ol/layer/WebGLTile.js",
     "ol/proj.js#useGeographic",
-    "ol/source/ImageTile.js",
     "pmtiles"
    ],
    "mappable": false
@@ -2902,8 +2812,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/geom/Polygon.js#fromExtent",
-    "ol/proj.js#get"
+    "ol/geom/Polygon.js#fromExtent"
    ],
    "mappable": false
   },
@@ -2933,11 +2842,8 @@
     "ol/proj.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/coordinate.js",
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "preload": {
    "modules": [
@@ -2965,8 +2871,6 @@
     "html2canvas",
     "jspdf",
     "ol/format/WMTSCapabilities.js",
-    "ol/proj.js#get",
-    "ol/proj.js#getPointResolution",
     "ol/proj/proj4.js",
     "ol/source/WMTS.js",
     "proj4"
@@ -2983,11 +2887,8 @@
     "ol/proj.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/proj.js#get",
-    "ol/proj.js#getPointResolution"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "raster": {
    "modules": [
@@ -3004,7 +2905,6 @@
     "d3-selection",
     "d3-transition",
     "ol/layer/Image.js",
-    "ol/source/ImageTile.js",
     "ol/source/Raster.js"
    ],
    "mappable": false
@@ -3037,7 +2937,6 @@
    ],
    "unmapped": [
     "ol/layer/Image.js",
-    "ol/source/ImageTile.js",
     "ol/source/Raster.js"
    ],
    "mappable": false
@@ -3091,11 +2990,8 @@
     "ol/tilegrid/TileGrid.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/format/WMTSCapabilities.js",
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#get",
-    "ol/proj.js#transformExtent",
     "ol/proj/proj4.js",
     "ol/source/TileImage.js",
     "ol/source/TileWMS.js",
@@ -3120,9 +3016,7 @@
     "ol/style/Stroke.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/layer/Graticule.js",
-    "ol/proj.js#get",
     "ol/proj.js#getTransform",
     "ol/proj/proj4.js",
     "ol/source/TileDebug.js",
@@ -3143,7 +3037,6 @@
     "ol/source/OSM.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/layer/Image.js",
     "ol/proj/proj4.js",
     "ol/source/ImageStatic.js",
@@ -3169,8 +3062,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -3224,7 +3116,6 @@
     "ol/source/OSM.js"
    ],
    "unmapped": [
-    "ol/proj.js#transformExtent",
     "ol/proj/proj4.js",
     "proj4"
    ],
@@ -3257,7 +3148,6 @@
    ],
    "unmapped": [
     "ol/layer/Image.js",
-    "ol/source/ImageTile.js",
     "ol/source/Raster.js"
    ],
    "mappable": false
@@ -3275,10 +3165,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/events/condition.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "select-hover-features": {
    "modules": [
@@ -3293,10 +3181,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/events/condition.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "select-multiple-features": {
    "modules": [
@@ -3309,10 +3195,8 @@
     "ol/proj.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/events/condition.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "semi-transparent-layer": {
    "modules": [
@@ -3402,7 +3286,6 @@
    ],
    "unmapped": [
     "ol/layer/Image.js",
-    "ol/source/ImageTile.js",
     "ol/source/Raster.js"
    ],
    "mappable": false
@@ -3414,10 +3297,8 @@
     "ol/layer/Tile.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "simple": {
    "modules": [
@@ -3501,10 +3382,8 @@
     "ol/proj.js",
     "ol/source/StadiaMaps.js"
    ],
-   "unmapped": [
-    "ol/source/StadiaMaps.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "stamen": {
    "modules": [
@@ -3514,10 +3393,8 @@
     "ol/proj.js",
     "ol/source/StadiaMaps.js"
    ],
-   "unmapped": [
-    "ol/source/StadiaMaps.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "static-attribution": {
    "modules": [
@@ -3541,7 +3418,6 @@
     "ol/source/ImageStatic.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/layer/Image.js",
     "ol/proj/Projection.js",
     "ol/source/ImageStatic.js"
@@ -3563,8 +3439,6 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/extent.js",
-    "ol/source/ImageTile.js",
     "ol/style/Text.js"
    ],
    "mappable": false
@@ -3594,7 +3468,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/render.js"
    ],
    "mappable": false
@@ -3667,10 +3540,8 @@
     "ol/layer/Tile.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "tile-transitions": {
    "modules": [
@@ -3679,10 +3550,8 @@
     "ol/layer/Tile.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "tiled-layer-rendering-in-offscreen-canvas": {
    "modules": [
@@ -3691,10 +3560,8 @@
     "ol/layer/Tile.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "tiled-layer-rendering-in-offscreen-canvas.worker": {
    "modules": [
@@ -3760,8 +3627,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/format/TopoJSON.js",
-    "ol/source/ImageTile.js"
+    "ol/format/TopoJSON.js"
    ],
    "mappable": false
   },
@@ -3804,8 +3670,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -3852,10 +3717,8 @@
     "ol/layer/Tile.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/events/condition.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "utfgrid": {
    "modules": [
@@ -3891,7 +3754,6 @@
    "unmapped": [
     "ol/format/EsriJSON.js",
     "ol/loadingstrategy.js",
-    "ol/source/ImageTile.js",
     "ol/tilegrid.js"
    ],
    "mappable": false
@@ -3916,7 +3778,6 @@
    "unmapped": [
     "ol/format/EsriJSON.js",
     "ol/loadingstrategy.js",
-    "ol/source/ImageTile.js",
     "ol/tilegrid.js"
    ],
    "mappable": false
@@ -4012,9 +3873,7 @@
    ],
    "unmapped": [
     "ol/format/OSMXML.js",
-    "ol/loadingstrategy.js",
-    "ol/proj.js#transformExtent",
-    "ol/source/ImageTile.js"
+    "ol/loadingstrategy.js"
    ],
    "mappable": false
   },
@@ -4099,8 +3958,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/loadingstrategy.js",
-    "ol/source/ImageTile.js"
+    "ol/loadingstrategy.js"
    ],
    "mappable": false
   },
@@ -4122,7 +3980,6 @@
    "unmapped": [
     "ol/loadingstrategy.js",
     "ol/proj.js#useGeographic",
-    "ol/source/ImageTile.js",
     "ol/tilegrid.js"
    ],
    "mappable": false
@@ -4143,8 +4000,7 @@
    ],
    "unmapped": [
     "ol/format/WFS.js",
-    "ol/format/filter.js",
-    "ol/source/ImageTile.js"
+    "ol/format/filter.js"
    ],
    "mappable": false
   },
@@ -4196,8 +4052,7 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/render.js",
-    "ol/source/ImageTile.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -4225,8 +4080,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -4239,8 +4093,7 @@
     "ol/source/OSM.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -4252,8 +4105,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -4265,8 +4117,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/source/ImageTile.js"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -4319,7 +4170,6 @@
     "ol/has.js",
     "ol/layer/Flow.js",
     "ol/layer/WebGLVector.js",
-    "ol/proj.js#get",
     "ol/source/DataTile.js",
     "ol/tilegrid.js"
    ],
@@ -4396,7 +4246,6 @@
    ],
    "unmapped": [
     "ol/proj.js#addCoordinateTransforms",
-    "ol/proj.js#addProjection",
     "ol/proj/Projection.js",
     "ol/source/TileWMS.js"
    ],
@@ -4414,8 +4263,6 @@
     "ol/tilegrid/TileGrid.js"
    ],
    "unmapped": [
-    "ol/extent.js",
-    "ol/proj.js#get",
     "ol/source/TileWMS.js",
     "ol/tilegrid/TileGrid.js"
    ],
@@ -4549,9 +4396,6 @@
     "ol/source/TileWMS.js"
    ],
    "unmapped": [
-    "ol/extent.js",
-    "ol/proj.js#transformExtent",
-    "ol/source/StadiaMaps.js",
     "ol/source/TileWMS.js"
    ],
    "mappable": false
@@ -4567,10 +4411,7 @@
     "ol/source/TileWMS.js"
    ],
    "unmapped": [
-    "ol/extent.js",
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#transformExtent",
-    "ol/source/StadiaMaps.js",
     "ol/source/TileWMS.js"
    ],
    "mappable": false
@@ -4587,8 +4428,6 @@
     "ol/tilegrid/WMTS.js"
    ],
    "unmapped": [
-    "ol/extent.js",
-    "ol/proj.js#get",
     "ol/source/WMTS.js",
     "ol/tilegrid/WMTS.js"
    ],
@@ -4615,8 +4454,6 @@
     "ol/tilegrid/WMTS.js"
    ],
    "unmapped": [
-    "ol/extent.js",
-    "ol/proj.js#get",
     "ol/source/WMTS.js",
     "ol/tilegrid/WMTS.js"
    ],
@@ -4649,8 +4486,6 @@
     "ol/tilegrid/WMTS.js"
    ],
    "unmapped": [
-    "ol/extent.js",
-    "ol/proj.js#get",
     "ol/source/WMTS.js",
     "ol/tilegrid/WMTS.js"
    ],
@@ -4678,10 +4513,8 @@
     "ol/layer/Tile.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "xyz-esri": {
    "modules": [
@@ -4693,8 +4526,7 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
-    "ol/source/ImageTile.js"
+    "ol/proj.js#useGeographic"
    ],
    "mappable": false
   },
@@ -4708,8 +4540,7 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
-    "ol/source/ImageTile.js"
+    "ol/proj.js#useGeographic"
    ],
    "mappable": false
   },
@@ -4720,10 +4551,8 @@
     "ol/layer/Tile.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/source/ImageTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "zoomify": {
    "modules": [
@@ -4803,80 +4632,6 @@
    "xyz-esri",
    "xyz-retina"
   ],
-  "ol/source/ImageTile.js": [
-   "azure-maps",
-   "clusters-dynamic",
-   "drag-and-drop",
-   "drag-and-drop-image-vector",
-   "draw-modify-trace-snap",
-   "feature-move-animation",
-   "full-screen",
-   "full-screen-drag-rotate-and-zoom",
-   "gpx",
-   "icon-sprite-webgl",
-   "image-filter",
-   "kml",
-   "layer-opacity",
-   "layer-spy",
-   "layer-swipe",
-   "load-events",
-   "magnify",
-   "pmtiles-image",
-   "popup",
-   "raster",
-   "region-growing",
-   "reusable-source",
-   "sea-level",
-   "shaded-relief",
-   "side-by-side",
-   "street-labels",
-   "tile-load-events",
-   "tile-transitions",
-   "tiled-layer-rendering-in-offscreen-canvas",
-   "topojson",
-   "tracing",
-   "vector-esri",
-   "vector-esri-edit",
-   "vector-osm",
-   "vector-wfs",
-   "vector-wfs-geographic",
-   "vector-wfs-getfeature",
-   "webgl-layer-swipe",
-   "webgl-sea-level",
-   "webgl-shaded-relief",
-   "webgl-tile-style",
-   "webgl-tiles",
-   "xyz",
-   "xyz-esri",
-   "xyz-retina",
-   "zoom-constrained"
-  ],
-  "ol/extent.js": [
-   "box-selection",
-   "cluster",
-   "clusters-dynamic",
-   "d3",
-   "declutter-group",
-   "earthquake-clusters",
-   "earthquake-custom-symbol",
-   "flight-animation",
-   "mapserver-cgi",
-   "modify-scale-and-rotate",
-   "moveend",
-   "multiple-cogs",
-   "reprojection",
-   "reprojection-by-code",
-   "reprojection-image",
-   "static-image",
-   "street-labels",
-   "style-renderer",
-   "wms-custom-tilegrid-512x256",
-   "wms-time",
-   "wms-time-webgl",
-   "wmts",
-   "wmts-dimensions",
-   "wmts-ign"
-  ],
   "ol/layer/Image.js": [
    "arcgis-image",
    "cog-math-raster",
@@ -4899,26 +4654,6 @@
    "wms-image-custom-proj",
    "wms-image-svg",
    "wms-no-proj"
-  ],
-  "ol/source/StadiaMaps.js": [
-   "animated-gif",
-   "color-manipulation",
-   "d3",
-   "earthquake-clusters",
-   "earthquake-custom-symbol",
-   "filter-points-webgl",
-   "flight-animation",
-   "heatmap-earthquakes",
-   "heatmap-trajectories",
-   "icon-negative",
-   "immediate-geographic",
-   "kml-earthquakes",
-   "kml-timezones",
-   "layer-clipping-vector",
-   "stadia-maps",
-   "stamen",
-   "wms-time",
-   "wms-time-webgl"
   ],
   "ol/source/GeoTIFF.js": [
    "cog",
@@ -4954,22 +4689,6 @@
    "style-renderer",
    "synthetic-points",
    "webgl-layer-swipe"
-  ],
-  "ol/proj.js#get": [
-   "draw-and-modify-features",
-   "equal-earth-geojson",
-   "line-arrows",
-   "mapbox-vector-tiles-advanced",
-   "polygon-wrapping",
-   "print-to-scale",
-   "projection-and-scale",
-   "reprojection",
-   "reprojection-by-code",
-   "wind",
-   "wms-custom-tilegrid-512x256",
-   "wmts",
-   "wmts-dimensions",
-   "wmts-ign"
   ],
   "ol/proj.js#useGeographic": [
    "azure-maps",
@@ -5158,27 +4877,6 @@
    "geozarr-storytelling",
    "geozarr-stretch"
   ],
-  "ol/proj.js#transformExtent": [
-   "cog-modeltransformation",
-   "extent-interaction-modify",
-   "layer-extent",
-   "multiple-cogs",
-   "reprojection",
-   "scaleline-indiana-east",
-   "vector-osm",
-   "wms-time",
-   "wms-time-webgl"
-  ],
-  "ol/events/condition.js": [
-   "box-selection",
-   "extent-interaction",
-   "extent-interaction-modify",
-   "modify-scale-and-rotate",
-   "select-features",
-   "select-hover-features",
-   "select-multiple-features",
-   "two-finger-pan-scroll"
-  ],
   "ol-mapbox-style": [
    "declutter-group",
    "mapbox-style",
@@ -5315,12 +5013,6 @@
    "google",
    "screen-capture"
   ],
-  "ol/coordinate.js": [
-   "contour-interpolation",
-   "mouse-position",
-   "overlay",
-   "popup"
-  ],
   "ol/has.js": [
    "canvas-gradient-pattern",
    "earthquake-custom-symbol",
@@ -5379,16 +5071,6 @@
    "geozarr-dimensions",
    "geozarr-storytelling"
   ],
-  "ol/easing.js": [
-   "animation",
-   "feature-animation",
-   "immediate-geographic"
-  ],
-  "ol/geom/Circle.js": [
-   "custom-circle-render",
-   "custom-hit-detection-renderer",
-   "geojson"
-  ],
   "ol/geom/Polygon.js#fromExtent": [
    "declutter-group",
    "polygon-wrapping",
@@ -5419,11 +5101,6 @@
    "ogc-vector-tiles",
    "ogc-vector-tiles-geographic"
   ],
-  "ol/sphere.js": [
-   "draw-and-modify-geodesic",
-   "measure",
-   "measure-style"
-  ],
   "ol/tilegrid/WMTS.js": [
    "wmts",
    "wmts-dimensions",
@@ -5440,10 +5117,6 @@
   "jspdf": [
    "export-pdf",
    "print-to-scale"
-  ],
-  "ol/Observable.js": [
-   "feature-animation",
-   "measure"
   ],
   "ol/control/OverviewMap.js": [
    "overviewmap",
@@ -5477,17 +5150,9 @@
    "drag-and-drop-image-vector",
    "image-vector-layer"
   ],
-  "ol/proj.js#getPointResolution": [
-   "print-to-scale",
-   "projection-and-scale"
-  ],
   "ol/source/ImageStatic.js": [
    "reprojection-image",
    "static-image"
-  ],
-  "ol/source/OSM.js#ATTRIBUTION": [
-   "igc",
-   "localized-openstreetmap"
   ],
   "ol/source/Source.js": [
    "mapbox-layer",
@@ -5574,9 +5239,6 @@
   "ol/color.js": [
    "export-map"
   ],
-  "ol/control/ZoomToExtent.js": [
-   "navigation-controls"
-  ],
   "ol/format/IIIFInfo.js": [
    "iiif"
   ],
@@ -5628,13 +5290,7 @@
   "ol/layer/WebGLVectorTile.js": [
    "webgl-vector-tiles"
   ],
-  "ol/math.js": [
-   "device-orientation"
-  ],
   "ol/proj.js#addCoordinateTransforms": [
-   "wms-custom-proj"
-  ],
-  "ol/proj.js#addProjection": [
    "wms-custom-proj"
   ],
   "ol/proj.js#getTransform": [

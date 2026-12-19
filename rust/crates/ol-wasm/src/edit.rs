@@ -88,7 +88,7 @@ fn cond_arg(v: &JsValue, keep: &mut Keep) -> Result<Option<Condition>, JsValue> 
     if v.is_undefined() || v.is_null() {
         return Ok(None);
     }
-    if let Some(name) = v.as_string() {
+    if let Some(name) = crate::helpers::cond_name(v) {
         return cond::named_condition(&name)
             .map(Some)
             .ok_or_else(|| err(format!("unsupported condition: {name}")));
@@ -460,7 +460,7 @@ impl SelectJs {
     pub fn new(o: &JsValue) -> Result<SelectJs, JsValue> {
         let mut keep = Keep::default();
         let c = get(o, "condition");
-        let (mode, extra) = if let Some(name) = c.as_string() {
+        let (mode, extra) = if let Some(name) = crate::helpers::cond_name(&c) {
             cond::select_condition(&name)
                 .ok_or_else(|| err(format!("unsupported condition: {name}")))?
         } else {

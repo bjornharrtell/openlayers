@@ -169,7 +169,8 @@ macro_rules! geometry_class {
                 self.h.rc.geom.borrow().extent().to_vec()
             }
             /// An independent copy (not linked to a feature).
-            pub fn clone(&self) -> JsValue {
+            #[wasm_bindgen(js_name = clone)]
+            pub fn clone_geometry(&self) -> JsValue {
                 wrap_geometry(self.h.rc.current(), None)
             }
             /// The closest point of the geometry to `point`.
@@ -327,7 +328,8 @@ impl CircleGeom {
     pub fn get_extent(&self) -> Vec<f64> {
         self.get().extent().to_vec()
     }
-    pub fn clone(&self) -> CircleGeom {
+    #[wasm_bindgen(js_name = clone)]
+    pub fn clone_circle(&self) -> CircleGeom {
         CircleGeom::from_circle(self.get())
     }
     #[wasm_bindgen(js_name = intersectsCoordinate)]

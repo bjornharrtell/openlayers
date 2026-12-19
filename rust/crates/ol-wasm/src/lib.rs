@@ -920,6 +920,8 @@ pub struct Map {
     target: Rc<RefCell<JsValue>>,
     target_el: Rc<RefCell<Option<web_sys::HtmlElement>>>,
     host: Rc<MapHost>,
+    controls: controls::JsList,
+    overlays: controls::JsList,
     listeners: Listeners,
     disposed: Rc<Cell<bool>>,
 }
@@ -968,6 +970,22 @@ fn parse(options: &JsValue) -> Result<Parsed, String> {
     Ok((target, layers, cell, interactions))
 }
 
+/// `originalEvent` of a pointer-derived map event.
+fn detail_object(d: &ol_web::PointerDetail) -> JsValue {
+    let o = Object::new();
+    let set = |k: &str, v: &JsValue| {
+        let _ = Reflect::set(&o, &JsValue::from_str(k), v);
+    };
+    set("shiftKey", &d.shift.into());
+    set("altKey", &d.alt.into());
+    set("ctrlKey", &d.ctrl.into());
+    set("metaKey", &d.meta.into());
+    set("button", &JsValue::from_f64(d.button as f64));
+    set("pointerType", &JsValue::from_str(&d.pointer_type));
+    set("isPrimary", &d.primary.into());
+    o.into()
+}
+
 fn make_sink(listeners: Listeners, host: Rc<MapHost>) -> EventSink {
     Rc::new(move |e: MapEvent| {
         host.handle_event(&e);
@@ -985,6 +1003,7 @@ fn make_sink(listeners: Listeners, host: Rc<MapHost>) -> EventSink {
         }
         if let Some(p) = e.pixel {
             set("pixel", &Array::of2(&p[0].into(), &p[1].into()));
+            set("originalEvent", &detail_object(&e.detail));
         }
         for f in fs {
             if let Err(err) = f.call1(&JsValue::NULL, &ev) {
@@ -1007,7 +1026,8 @@ impl Map {
         let handle = Rc::new(RefCell::new(None));
         let disposed = Rc::new(Cell::new(false));
         let host = MapHost::new(view.clone(), layers.clone(), target_el.clone());
-        controls::initial_controls(&host, &get(options, "controls"))?;
+        let controls_list: controls::JsList = Rc::new(RefCell::new(Vec::new()));
+        controls::initial_controls(&host, &controls_list, &get(options, "controls"))?;
         interactions
             .edit_env()
             .set_context(Some(layers.clone()), Some(view.clone()));
@@ -1040,6 +1060,8 @@ impl Map {
             target: Rc::new(RefCell::new(get(options, "target"))),
             target_el,
             host,
+            controls: controls_list,
+            overlays: Rc::new(RefCell::new(Vec::new())),
             listeners,
             disposed,
         })
@@ -1133,23 +1155,67 @@ impl Map {
     /// Adds a control (`new Zoom()`, ...). Throws if `c` is not a control.
     #[wasm_bindgen(js_name = addControl)]
     pub fn add_control(&self, c: &JsValue) -> Result<(), JsValue> {
-        controls::add_control(&self.host, c)
+        controls::add_control(&self.host, &self.controls, c)
+    }
+
+    /// The live control list (`getArray/getLength/item/push/remove/clear/
+    /// extend`; no events).
+    #[wasm_bindgen(js_name = getControls)]
+    pub fn get_controls(&self) -> controls::ControlCollection {
+        controls::ControlCollection {
+            host: self.host.clone(),
+            list: self.controls.clone(),
+        }
+    }
+
+    /// The live overlay list.
+    #[wasm_bindgen(js_name = getOverlays)]
+    pub fn get_overlays(&self) -> controls::OverlayCollection {
+        controls::OverlayCollection {
+            host: self.host.clone(),
+            list: self.overlays.clone(),
+        }
+    }
+
+    /// Css pixel of a DOM event (or an object with `clientX/clientY`, or
+    /// with an `originalEvent`) relative to the map element.
+    #[wasm_bindgen(js_name = getEventPixel)]
+    pub fn get_event_pixel(&self, event: &JsValue) -> Option<Vec<f64>> {
+        let src = if get(event, "originalEvent").is_object() {
+            get(event, "originalEvent")
+        } else {
+            event.clone()
+        };
+        let (x, y) = (
+            get(&src, "clientX").as_f64()?,
+            get(&src, "clientY").as_f64()?,
+        );
+        let el = self.target_el.borrow().clone()?;
+        let r = el.get_bounding_client_rect();
+        Some(ol_web::logic::relative_pos([x, y], [r.left(), r.top()]).to_vec())
+    }
+
+    /// `getCoordinateFromPixel(getEventPixel(event))`.
+    #[wasm_bindgen(js_name = getEventCoordinate)]
+    pub fn get_event_coordinate(&self, event: &JsValue) -> Option<Vec<f64>> {
+        let p = self.get_event_pixel(event)?;
+        self.get_coordinate_from_pixel(&Array::of2(&p[0].into(), &p[1].into()))
     }
 
     /// Returns whether the control was on the map.
     #[wasm_bindgen(js_name = removeControl)]
     pub fn remove_control(&self, c: &JsValue) -> bool {
-        controls::remove_control(&self.host, c)
+        controls::remove_control(&self.host, &self.controls, c)
     }
 
     #[wasm_bindgen(js_name = addOverlay)]
     pub fn add_overlay(&self, o: &JsValue) -> Result<(), JsValue> {
-        controls::add_overlay(&self.host, o)
+        controls::add_overlay(&self.host, &self.overlays, o)
     }
 
     #[wasm_bindgen(js_name = removeOverlay)]
     pub fn remove_overlay(&self, o: &JsValue) -> bool {
-        controls::remove_overlay(&self.host, o)
+        controls::remove_overlay(&self.host, &self.overlays, o)
     }
 
     /// `[width, height]` in css pixels, or undefined before the map is ready.
@@ -1175,10 +1241,13 @@ impl Map {
         self.view.read(|v| v.resolution())
     }
 
-    /// Events: moveend, movestart, click, pointermove, postrender. The
-    /// listener receives `{type, coordinate, pixel}` (coordinate/pixel only
-    /// for click and pointermove). Returns a key `{type, listener, key}`
-    /// for `un(key)`.
+    /// Events: moveend, movestart, click, singleclick, dblclick,
+    /// pointermove, pointerdrag, postrender, rendercomplete, loadstart,
+    /// loadend. The listener receives `{type, coordinate, pixel,
+    /// originalEvent: {shiftKey, altKey, ctrlKey, metaKey, button,
+    /// pointerType, isPrimary}}` (the last three groups for pointer events
+    /// only). Returns a key `{type, listener, key, unlisten}` for
+    /// `un(key)` / `unByKey`.
     pub fn on(&self, typ: &str, f: &Function) -> Result<JsValue, JsValue> {
         self.add_listener(typ, f, false)
     }

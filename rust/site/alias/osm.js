@@ -1,15 +1,3 @@
-// ol/source/OSM.js: the facade has no OSM class; it is an XYZ source with the
-// OpenStreetMap url and attribution. Returns a plain facade XYZ (so
-// `instanceof OSM` is not supported).
-import {XYZ} from '../ol/_runtime.js';
-
+// ol/source/OSM.js ATTRIBUTION (the OSM class itself is a facade export).
 export const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-export function OSM(options = {}) {
-  return new XYZ({
-    url: options.url ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    maxZoom: options.maxZoom ?? 19,
-    attributions: options.attributions ?? ATTRIBUTION,
-  });
-}
+  '&#169; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors.';

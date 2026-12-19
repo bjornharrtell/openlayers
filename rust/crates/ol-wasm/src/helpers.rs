@@ -699,6 +699,19 @@ fn is_mac() -> bool {
         .is_some_and(|p| p.contains("Mac"))
 }
 
+/// The name of a condition given as a string or as one of the
+/// `ol/events/condition` functions (they carry a `_condName` property), so
+/// interactions can use the native condition instead of calling JS.
+pub(crate) fn cond_name(v: &JsValue) -> Option<String> {
+    if let Some(s) = v.as_string() {
+        return Some(s);
+    }
+    if v.is_function() {
+        return get(v, "_condName").as_string();
+    }
+    None
+}
+
 /// Evaluates the `ol/events/condition` predicate `name` on a map event
 /// (`{type, originalEvent: {shiftKey, ...}}`). The JS condition functions
 /// of `ol/events/condition` are wrappers around this.

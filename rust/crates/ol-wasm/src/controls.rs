@@ -86,6 +86,27 @@ control_class!(Attribution, "Attribution", ol_controls::Attribution);
 control_class!(ScaleLine, "ScaleLine", ol_controls::ScaleLine);
 control_class!(MousePosition, "MousePosition", ol_controls::MousePosition);
 control_class!(FullScreen, "FullScreen", ol_controls::FullScreen);
+control_class!(ZoomToExtent, "ZoomToExtent", ol_controls::ZoomToExtent);
+
+#[wasm_bindgen(js_class = ZoomToExtent)]
+impl ZoomToExtent {
+    /// `new ZoomToExtent({extent, label, tipLabel, duration})`; `extent`
+    /// defaults to the whole EPSG:3857 world (OpenLayers: the view
+    /// projection extent). `className` is ignored.
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> ZoomToExtent {
+        let extent = crate::array_arg(&get(options, "extent")).and_then(|a| {
+            let n = |i| a.get(i).as_f64();
+            Some([n(0)?, n(1)?, n(2)?, n(3)?])
+        });
+        ZoomToExtent::wrap(ol_controls::ZoomToExtent::new(
+            extent,
+            &str_opt(options, "label", "E"),
+            &str_opt(options, "tipLabel", "Fit to extent"),
+            get(options, "duration").as_f64().unwrap_or(0.0),
+        ))
+    }
+}
 
 #[wasm_bindgen(js_class = Zoom)]
 impl Zoom {
@@ -290,37 +311,148 @@ impl Overlay {
 }
 
 /// Map side: the controls given in options, or the defaults.
-pub(crate) fn initial_controls(host: &Rc<MapHost>, option: &JsValue) -> Result<(), JsValue> {
+pub(crate) fn initial_controls(
+    host: &Rc<MapHost>,
+    list: &JsList,
+    option: &JsValue,
+) -> Result<(), JsValue> {
     if option.is_undefined() || option.is_null() {
-        host.add_control(ol_controls::Zoom::new(1.0, 250.0));
-        host.add_control(ol_controls::Rotate::new(true, "\u{21e7}", 250.0));
-        host.add_control(ol_controls::Attribution::new(true, None, "i", "\u{203a}"));
+        for c in [
+            Zoom::wrap(ol_controls::Zoom::new(1.0, 250.0)).into(),
+            Rotate::wrap(ol_controls::Rotate::new(true, "\u{21e7}", 250.0)).into(),
+            Attribution::wrap(ol_controls::Attribution::new(true, None, "i", "\u{203a}")).into(),
+        ] as [JsValue; 3]
+        {
+            add_control(host, list, &c)?;
+        }
         return Ok(());
     }
-    if let Some(list) = crate::array_arg(option) {
-        for c in list.iter() {
-            add_control(host, &c)?;
+    if let Some(items) = crate::array_arg(option) {
+        for c in items.iter() {
+            add_control(host, list, &c)?;
         }
     }
     Ok(())
 }
 
-pub(crate) fn add_control(host: &Rc<MapHost>, c: &JsValue) -> Result<(), JsValue> {
-    let c = control_of(c).ok_or_else(|| JsValue::from_str("not a control"))?;
-    host.add_control(c);
+/// The JS objects of the controls (or overlays) of a map, in order, so
+/// `getControls()` / `getOverlays()` return the objects that were added.
+pub(crate) type JsList = Rc<RefCell<Vec<JsValue>>>;
+
+pub(crate) fn add_control(host: &Rc<MapHost>, list: &JsList, c: &JsValue) -> Result<(), JsValue> {
+    let inner = control_of(c).ok_or_else(|| JsValue::from_str("not a control"))?;
+    if !host.controls().iter().any(|x| Rc::ptr_eq(x, &inner)) {
+        list.borrow_mut().push(c.clone());
+    }
+    host.add_control(inner);
     Ok(())
 }
 
-pub(crate) fn remove_control(host: &Rc<MapHost>, c: &JsValue) -> bool {
-    control_of(c).is_some_and(|c| host.remove_control(&c))
+pub(crate) fn remove_control(host: &Rc<MapHost>, list: &JsList, c: &JsValue) -> bool {
+    let Some(inner) = control_of(c) else {
+        return false;
+    };
+    list.borrow_mut()
+        .retain(|j| control_of(j).is_none_or(|x| !Rc::ptr_eq(&x, &inner)));
+    host.remove_control(&inner)
 }
 
-pub(crate) fn add_overlay(host: &Rc<MapHost>, o: &JsValue) -> Result<(), JsValue> {
-    let o = overlay_of(o).ok_or_else(|| JsValue::from_str("not an overlay"))?;
-    host.add_overlay(o);
+pub(crate) fn add_overlay(host: &Rc<MapHost>, list: &JsList, o: &JsValue) -> Result<(), JsValue> {
+    let inner = overlay_of(o).ok_or_else(|| JsValue::from_str("not an overlay"))?;
+    if !host.overlays().iter().any(|x| Rc::ptr_eq(x, &inner)) {
+        list.borrow_mut().push(o.clone());
+    }
+    host.add_overlay(inner);
     Ok(())
 }
 
-pub(crate) fn remove_overlay(host: &Rc<MapHost>, o: &JsValue) -> bool {
-    overlay_of(o).is_some_and(|o| host.remove_overlay(&o))
+pub(crate) fn remove_overlay(host: &Rc<MapHost>, list: &JsList, o: &JsValue) -> bool {
+    let Some(inner) = overlay_of(o) else {
+        return false;
+    };
+    list.borrow_mut()
+        .retain(|j| overlay_of(j).is_none_or(|x| !Rc::ptr_eq(&x, &inner)));
+    host.remove_overlay(&inner)
 }
+
+macro_rules! js_collection {
+    ($name:ident, $js:literal, $add:ident, $remove:ident, $what:literal) => {
+        /// Live list of the map's
+        #[doc = $what]
+        /// like `ol/Collection`: `getArray/getLength/length/item/push/
+        /// remove/clear/extend`. No events; `insertAt` appends.
+        #[wasm_bindgen(js_name = $js)]
+        pub struct $name {
+            pub(crate) host: Rc<MapHost>,
+            pub(crate) list: JsList,
+        }
+        #[wasm_bindgen(js_class = $js)]
+        impl $name {
+            #[wasm_bindgen(js_name = getArray)]
+            pub fn get_array(&self) -> Array {
+                self.list.borrow().iter().cloned().collect()
+            }
+            #[wasm_bindgen(js_name = getLength)]
+            pub fn get_length(&self) -> u32 {
+                self.list.borrow().len() as u32
+            }
+            #[wasm_bindgen(getter)]
+            pub fn length(&self) -> u32 {
+                self.get_length()
+            }
+            pub fn item(&self, i: u32) -> JsValue {
+                self.list
+                    .borrow()
+                    .get(i as usize)
+                    .cloned()
+                    .unwrap_or(JsValue::UNDEFINED)
+            }
+            /// Appends; returns the new length.
+            pub fn push(&self, v: &JsValue) -> Result<u32, JsValue> {
+                $add(&self.host, &self.list, v)?;
+                Ok(self.get_length())
+            }
+            #[wasm_bindgen(js_name = insertAt)]
+            pub fn insert_at(&self, _index: u32, v: &JsValue) -> Result<(), JsValue> {
+                $add(&self.host, &self.list, v)
+            }
+            pub fn extend(&self, items: &JsValue) -> Result<(), JsValue> {
+                if let Some(a) = crate::array_arg(items) {
+                    for v in a.iter() {
+                        $add(&self.host, &self.list, &v)?;
+                    }
+                }
+                Ok(())
+            }
+            /// Returns the removed object, or undefined.
+            pub fn remove(&self, v: &JsValue) -> JsValue {
+                if $remove(&self.host, &self.list, v) {
+                    v.clone()
+                } else {
+                    JsValue::UNDEFINED
+                }
+            }
+            pub fn clear(&self) {
+                let all: Vec<JsValue> = self.list.borrow().clone();
+                for v in all {
+                    $remove(&self.host, &self.list, &v);
+                }
+            }
+        }
+    };
+}
+
+js_collection!(
+    ControlCollection,
+    "ControlCollection",
+    add_control,
+    remove_control,
+    "controls"
+);
+js_collection!(
+    OverlayCollection,
+    "OverlayCollection",
+    add_overlay,
+    remove_overlay,
+    "overlays"
+);
