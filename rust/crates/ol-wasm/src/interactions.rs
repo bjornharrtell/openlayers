@@ -307,9 +307,11 @@ pub(crate) fn initial_interactions(opt: &JsValue) -> Result<Rc<InteractionSet>, 
         return Ok(default_set(&DefaultOptions::default()));
     }
     let set = InteractionSet::new();
-    for v in Array::from(opt).iter() {
-        let c = interaction_cell_of(&v).ok_or("unsupported interaction")?;
-        set.push(c);
+    if let Some(list) = crate::array_arg(opt) {
+        for v in list.iter() {
+            let c = interaction_cell_of(&v).ok_or("unsupported interaction")?;
+            set.push(c);
+        }
     }
     Ok(Rc::new(set))
 }

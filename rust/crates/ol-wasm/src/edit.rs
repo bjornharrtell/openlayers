@@ -122,8 +122,8 @@ fn layers_arg(v: &JsValue) -> Result<LayersOpt, JsValue> {
         });
         return Ok((None, Some(p)));
     }
-    if Array::is_array(v) {
-        let ids = Array::from(v)
+    if let Some(list) = crate::array_arg(v) {
+        let ids = list
             .iter()
             .map(|l| {
                 layer_cell_of(&l)
@@ -177,8 +177,8 @@ fn features_arg(v: &JsValue) -> Result<Option<FeatureList>, JsValue> {
     if let Some(s) = select_of(v) {
         return Ok(Some(FeatureList::Select(s)));
     }
-    if Array::is_array(v) {
-        let cells = Array::from(v)
+    if let Some(list) = crate::array_arg(v) {
+        let cells = list
             .iter()
             .map(|f| feature_cell_arg(&f))
             .collect::<Result<Vec<_>, _>>()?;

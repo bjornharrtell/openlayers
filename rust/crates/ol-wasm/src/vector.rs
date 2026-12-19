@@ -336,8 +336,7 @@ fn color_arg(v: &JsValue) -> Result<Option<String>, JsValue> {
     if let Some(s) = v.as_string() {
         return Ok(Some(s));
     }
-    if Array::is_array(v) {
-        let a = Array::from(v);
+    if let Some(a) = crate::array_arg(v) {
         let n = |i| a.get(i).as_f64();
         if let (Some(r), Some(g), Some(b)) = (n(0), n(1), n(2)) {
             return Ok(Some(format!("rgba({r},{g},{b},{})", n(3).unwrap_or(1.0))));
@@ -409,12 +408,8 @@ impl JsStroke {
             width: num(o, "width"),
             line_cap: get(o, "lineCap").as_string(),
             line_join: get(o, "lineJoin").as_string(),
-            line_dash: Array::is_array(&dash).then(|| {
-                Array::from(&dash)
-                    .iter()
-                    .filter_map(|x| x.as_f64())
-                    .collect()
-            }),
+            line_dash: crate::array_arg(&dash)
+                .map(|d| d.iter().filter_map(|x| x.as_f64()).collect()),
             line_dash_offset: num(o, "lineDashOffset"),
             miter_limit: num(o, "miterLimit"),
         };
@@ -530,8 +525,8 @@ impl JsStyle {
 
 /// A Style, an array of Styles.
 fn styles_arg(v: &JsValue) -> Result<Vec<FeatureStyle>, JsValue> {
-    if Array::is_array(v) {
-        return Array::from(v).iter().map(|s| one_style(&s)).collect();
+    if let Some(a) = crate::array_arg(v) {
+        return a.iter().map(|s| one_style(&s)).collect();
     }
     Ok(vec![one_style(v)?])
 }
@@ -685,8 +680,8 @@ impl VectorSource {
             s.set_url(&u);
         }
         let fs = get(options, "features");
-        if Array::is_array(&fs) {
-            let cells = Array::from(&fs)
+        if let Some(list) = crate::array_arg(&fs) {
+            let cells = list
                 .iter()
                 .map(|f| feature_cell_arg(&f))
                 .collect::<Result<Vec<_>, _>>()?;
@@ -714,7 +709,9 @@ impl VectorSource {
     }
     #[wasm_bindgen(js_name = addFeatures)]
     pub fn add_features(&self, fs: &JsValue) -> Result<(), JsValue> {
-        let cells = Array::from(fs)
+        let list = crate::array_arg(fs)
+            .ok_or_else(|| JsValue::from_str("addFeatures expects an array of features"))?;
+        let cells = list
             .iter()
             .map(|f| feature_cell_arg(&f))
             .collect::<Result<Vec<_>, _>>()?;

@@ -297,8 +297,10 @@ pub(crate) fn initial_controls(host: &Rc<MapHost>, option: &JsValue) -> Result<(
         host.add_control(ol_controls::Attribution::new(true, None, "i", "\u{203a}"));
         return Ok(());
     }
-    for c in Array::from(option).iter() {
-        add_control(host, &c)?;
+    if let Some(list) = crate::array_arg(option) {
+        for c in list.iter() {
+            add_control(host, &c)?;
+        }
     }
     Ok(())
 }

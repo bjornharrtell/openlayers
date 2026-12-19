@@ -76,13 +76,20 @@ impl Xyz {
     }
 }
 
+/// The value as a JS array, or `None` when it is not one (`undefined`,
+/// `null`, a string, ...). `Array::from` throws on `undefined`, so optional
+/// option values must go through this.
+pub(crate) fn array_arg(v: &JsValue) -> Option<Array> {
+    Array::is_array(v).then(|| v.clone().unchecked_into::<Array>())
+}
+
 /// `attributions`: a string or an array of strings (joined with a space).
 fn attributions_arg(v: &JsValue) -> String {
     if let Some(s) = v.as_string() {
         return s;
     }
-    if Array::is_array(v) {
-        return Array::from(v)
+    if let Some(a) = array_arg(v) {
+        return a
             .iter()
             .filter_map(|x| x.as_string())
             .collect::<Vec<_>>()
@@ -419,11 +426,13 @@ fn view_from_options(options: &JsValue) -> CoreView {
     if get(options, "constrainResolution").is_truthy() {
         v.set_constrain_resolution(true);
     }
-    let c = Array::from(&get(options, "center"));
-    let center = [
-        c.get(0).as_f64().unwrap_or(0.0),
-        c.get(1).as_f64().unwrap_or(0.0),
-    ];
+    let center = match array_arg(&get(options, "center")) {
+        Some(c) => [
+            c.get(0).as_f64().unwrap_or(0.0),
+            c.get(1).as_f64().unwrap_or(0.0),
+        ],
+        None => [0.0, 0.0],
+    };
     let resolution = match (
         get(options, "resolution").as_f64(),
         get(options, "zoom").as_f64(),
@@ -439,7 +448,7 @@ fn view_from_options(options: &JsValue) -> CoreView {
 }
 
 fn extent_arg(e: &JsValue) -> Option<[f64; 4]> {
-    let a = Array::from(e);
+    let a = array_arg(e)?;
     if a.length() != 4 {
         return None;
     }
@@ -449,13 +458,15 @@ fn extent_arg(e: &JsValue) -> Option<[f64; 4]> {
 
 /// `padding` as `[top, right, bottom, left]`.
 fn padding_arg(p: &JsValue) -> [f64; 4] {
-    let a = Array::from(p);
+    let Some(a) = array_arg(p) else {
+        return [0.0; 4];
+    };
     let n = |i| a.get(i).as_f64().unwrap_or(0.0);
     [n(0), n(1), n(2), n(3)]
 }
 
 fn coord_arg(c: &JsValue) -> Option<[f64; 2]> {
-    let a = Array::from(c);
+    let a = array_arg(c)?;
     Some([a.get(0).as_f64()?, a.get(1).as_f64()?])
 }
 
@@ -732,9 +743,11 @@ type Parsed = (
 fn parse(options: &JsValue) -> Result<Parsed, String> {
     let target = resolve_target(&get(options, "target"))?;
     let layers = Rc::new(LayerSet::new());
-    for l in Array::from(&get(options, "layers")).iter() {
-        let cell = layer_cell_of(&l).ok_or("unsupported layer")?;
-        layers.push(cell);
+    if let Some(ls) = array_arg(&get(options, "layers")) {
+        for l in ls.iter() {
+            let cell = layer_cell_of(&l).ok_or("unsupported layer")?;
+            layers.push(cell);
+        }
     }
     let v = get(options, "view");
     let cell = get(&v, "_id")
