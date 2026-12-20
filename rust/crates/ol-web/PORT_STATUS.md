@@ -160,3 +160,42 @@ wiring, WMS servers, hidpi behaviour on real servers.
   `sync_vectors`' list (visible GeoJson/VectorTile layers by z-order).
 - Unverified at runtime (no browser/GPU): scissor units/orientation,
   background blending, frame wiring, vector layer clip index mapping.
+
+## Flat styles (phase 7, `flat-style`)
+
+- `flat_expr.rs`: expression parser/evaluator (`Expr`, `Val`, `Ctx`).
+  Operators: get (with array index), has, id, geometry-type (Multi* ->
+  simple type), resolution, zoom (Web Mercator, 256 px), var, literal,
+  case, match, interpolate (linear/exponential; number or color output,
+  RGBA component-wise as in `ol/expr/cpu.js`), step, == != < <= > >= !,
+  all, any, between, + - * / % ^, abs floor ceil round sqrt clamp min
+  max, in, concat, to-string, to-number, number-format (fixed digits
+  only), upcase, downcase, coalesce, color, string/number/boolean
+  (first matching type). Light typing: values are coerced when used.
+  Unknown operators and wrong arity are parse errors.
+- `flat_style.rs`: `FlatStyle::parse` (object, array of objects, rule
+  array `[{filter, style, else}]`) and `evaluate(ctx) -> Vec<FeatureStyle>`;
+  `FlatCache` caches parsed styles by JSON text. A style without
+  `get/has/id/geometry-type/var/resolution/zoom` is evaluated once
+  (`constant()`), so the facade makes it a `StyleDef::Static`.
+- z-index: each flat style gives one `FeatureStyle` with its `z-index`;
+  styles of a feature are ordered by z-index, ties by rule/array order.
+- Occurring in examples/*.js (grep): keys stroke-{color,width,
+  line-cap,line-join,line-dash,line-dash-offset,miter-limit}, fill-color,
+  circle-{radius,fill-color,stroke-color,stroke-width}, shape-{points,
+  radius,radius2,angle,rotation,fill-color,stroke-*}, icon-{src,anchor,
+  anchor-*-units,color,opacity,scale,size,offset,width,height,
+  displacement,rotate-with-view}, text-{value,font,fill-color,
+  stroke-color,stroke-width,offset-y,overflow,rotate-with-view},
+  z-index; expressions get, ==, resolution, <=, >=, >, <, var,
+  geometry-type, interpolate (linear/exponential), match, coalesce, all,
+  *, -, /, abs, zoom, id, string, number, line-metric (WebGL only).
+- Unsupported (warned once, key ignored): fill-pattern-*,
+  stroke-pattern-*, stroke-offset, circle/shape opacity/scale/
+  displacement/rotation/rotate-with-view, text-justify/repeat/
+  keep-upright, *-declutter-mode, icon-offset-origin. Unknown keys: same.
+  Not supported expressions: `line-metric`, `band`, `palette`,
+  `interpolate-hcl/lab`, `cubic-bezier`, `to-boolean`, `length`, `array`,
+  `time`: parse error (style rejected).
+- `var` evaluates to null: layer `variables` / `updateStyleVariables`
+  are not implemented (the examples that use `var` are WebGL/raster).

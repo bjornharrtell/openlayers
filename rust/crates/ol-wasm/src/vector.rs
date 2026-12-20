@@ -1012,6 +1012,15 @@ pub(crate) fn style_def_arg(v: &JsValue) -> Result<StyleDef, JsValue> {
             if out.is_null() || out.is_undefined() {
                 return None;
             }
+            if crate::flat::is_flat(&out) {
+                return match crate::flat::flat_from_function(&out, cell, res) {
+                    Ok(s) => Some(s),
+                    Err(e) => {
+                        web_sys::console::error_1(&e);
+                        None
+                    }
+                };
+            }
             match styles_arg(&out) {
                 Ok(s) => Some(s),
                 Err(e) => {
@@ -1020,6 +1029,9 @@ pub(crate) fn style_def_arg(v: &JsValue) -> Result<StyleDef, JsValue> {
                 }
             }
         })));
+    }
+    if crate::flat::is_flat(v) {
+        return crate::flat::flat_style_def(v);
     }
     styles_arg(v).map(StyleDef::Static)
 }

@@ -612,3 +612,30 @@ Shared by `TileLayer`, `VectorLayer`, `ImageLayer`, `VectorTileLayer`
   `source` through `set('source', ...)` only stores a property.
 - Unverified at runtime (no browser/GPU): all of the above, including
   the observable events and the visual result of scissor/background.
+
+## Flat styles (phase 7, `flat-style`)
+
+- `flat.rs`: `style_def_arg` (used by `style` options and `setStyle` of
+  VectorLayer/VectorTileLayer/Feature/Select/Modify) accepts a plain
+  object, a non-empty array of plain objects (flat styles or rules
+  `{filter, style, else}`), or a function returning one; `Style`
+  instances/arrays and null behave as before. The JS value is converted
+  to JSON once per `setStyle`; parsed styles are cached by JSON text
+  (a new object with identical content reuses the parse). Expression-free
+  styles become `StyleDef::Static`; others a `StyleDef::Func` evaluated
+  per feature and resolution, so the existing per-feature/tile style
+  cache applies. A function returning a flat style is re-parsed from the
+  cache on each call (JSON conversion per call: slower than returning a
+  `Style`).
+- Unsupported keys: logged once with `console.warn` and ignored; a
+  structurally invalid style (non-object, unknown operator, wrong arity,
+  object without any symbolizer key, non-literal `icon-src`) throws
+  `Invalid flat style: ...` at `setStyle`/option time (from a style
+  function it is logged and the feature gets no style). Keys and
+  expressions: see ol-web PORT_STATUS.
+- `ol/style/flat.js` is only referenced in JSDoc `import()` types in
+  examples; no import alias is needed. `layer.setStyle(obj)` /
+  `getStyle()` return the value given.
+- Unverified at runtime (no browser/GPU): conversion of real JS style
+  objects through `JSON.stringify`, console warnings, rendering of the
+  produced styles. Native tests cover parsing, evaluation and conversion.

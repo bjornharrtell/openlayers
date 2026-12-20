@@ -8,6 +8,7 @@
 #![cfg(target_arch = "wasm32")]
 mod controls;
 mod edit;
+mod flat;
 mod formats;
 mod geojson;
 mod helpers;

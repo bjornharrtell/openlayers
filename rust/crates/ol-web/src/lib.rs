@@ -4,6 +4,8 @@
 mod browser_style;
 pub mod condition;
 pub mod edit;
+pub mod flat_expr;
+pub mod flat_style;
 pub mod formats;
 pub mod geomjson;
 pub mod image_layers;
