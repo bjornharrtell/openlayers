@@ -485,7 +485,7 @@ ol-controls scale). Facade glue (wasm32) is only type-checked.
 
 # Vector formats: KML, GPX, TopoJSON, WKT, Polyline, WKB
 
-- Classes `KML`, `GPX`, `TopoJSON`, `WKT`, `Polyline`, `WKB` (`ol-wasm/src/formats.rs`, logic in `ol-web/src/formats.rs`), imports `ol/format/<Name>.js` in `rust/site/exports.json`. `check_imports.py` fully mappable examples 86 -> 93.
+- Classes `KML`, `GPX`, `TopoJSON`, `WKT`, `Polyline`, `WKB` (`ol-wasm/src/formats.rs`, logic in `ol-web/src/formats.rs`), imports `ol/format/<Name>.js` in `rust/site/exports.json`. `check_imports.py` fully mappable examples 86 -> 93 on the original base (98 after rebasing onto the vector tile work).
 - Common: `{dataProjection = 'EPSG:4326', featureProjection}` in the constructor and per call, `readFeatures`, `readFeature`, `readGeometry`, `writeFeatures`, `writeFeature`, `writeGeometry`, `getType`. Sources may be a string, an XML Document/Element (serialized with XMLSerializer) or, for WKB, an ArrayBuffer/Uint8Array. Writers return strings (WKB with `hex: false`: Uint8Array); no `writeFeaturesNode`/object variants.
 - KML options `extractStyles`, `showPointNames`, `defaultStyle`; read features get their own `Style` objects (stroke, fill, Icon with hotSpot anchor, name label). `readName` works; `readNetworkLinks` throws (unsupported), as do gx:Track, `writeStyles`, `iconUrlFunction`, `crossOrigin`. `readGeometry` of a GeometryCollection (e.g. mixed MultiGeometry) is `undefined`, as GeometryCollection is not a facade class.
 - GPX `readMetadata`; TopoJSON `layerName`, `layers` (read only); WKT `splitCollection`; Polyline `factor`, `geometryLayout` XY/XYZ; WKB `splitCollection`, `hex`, `littleEndian`, `ewkb`, `srid` (true: from `dataProjection`, number, false).
