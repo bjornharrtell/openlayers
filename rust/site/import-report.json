@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 90,
+ "mappable": 98,
  "examples": {
   "accessible": {
    "modules": [
@@ -135,7 +135,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/format/KML.js",
     "ol/has.js"
    ],
    "mappable": false
@@ -644,10 +643,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/format/GPX.js",
     "ol/format/IGC.js",
-    "ol/format/KML.js",
-    "ol/format/TopoJSON.js",
     "ol/interaction/DragAndDrop.js"
    ],
    "mappable": false
@@ -670,10 +666,7 @@
    ],
    "unmapped": [
     "fflate",
-    "ol/format/GPX.js",
     "ol/format/IGC.js",
-    "ol/format/KML.js",
-    "ol/format/TopoJSON.js",
     "ol/interaction/DragAndDrop.js"
    ],
    "mappable": false
@@ -698,10 +691,7 @@
     "ol/tilegrid.js"
    ],
    "unmapped": [
-    "ol/format/GPX.js",
     "ol/format/IGC.js",
-    "ol/format/KML.js",
-    "ol/format/TopoJSON.js",
     "ol/interaction/DragAndDrop.js"
    ],
    "mappable": false
@@ -723,10 +713,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/format/GPX.js",
     "ol/format/IGC.js",
-    "ol/format/KML.js",
-    "ol/format/TopoJSON.js",
     "ol/interaction/DragAndDrop.js",
     "ol/layer/VectorImage.js"
    ],
@@ -901,7 +888,6 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/format/KML.js",
     "ol/source/Cluster.js"
    ],
    "mappable": false
@@ -925,7 +911,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/format/KML.js",
     "ol/has.js",
     "ol/render.js"
    ],
@@ -1030,8 +1015,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "jspdf",
-    "ol/format/WKT.js"
+    "jspdf"
    ],
    "mappable": false
   },
@@ -1136,7 +1120,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/format/Polyline.js",
     "ol/render.js"
    ],
    "mappable": false
@@ -1558,10 +1541,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/format/GPX.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "graticule": {
    "modules": [
@@ -1589,7 +1570,6 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/format/KML.js",
     "ol/layer/Heatmap.js"
    ],
    "mappable": false
@@ -1886,10 +1866,8 @@
     "ol/source/ImageTile.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/format/KML.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "kml-earthquakes": {
    "modules": [
@@ -1905,10 +1883,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/format/KML.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "kml-timezones": {
    "modules": [
@@ -1923,10 +1899,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/format/KML.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "layer-clipping": {
    "modules": [
@@ -2613,10 +2587,8 @@
     "ol/proj.js",
     "ol/source/VectorTile.js"
    ],
-   "unmapped": [
-    "ol/format/TopoJSON.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "overlay": {
    "modules": [
@@ -3552,10 +3524,8 @@
     "ol/source/ImageTile.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/format/TopoJSON.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "topolis": {
    "modules": [
@@ -4103,10 +4073,8 @@
     "ol/source/OSM.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/format/WKB.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "wkt": {
    "modules": [
@@ -4118,10 +4086,8 @@
     "ol/source/OSM.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/format/WKT.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "wms-capabilities": {
    "modules": [
@@ -4618,19 +4584,6 @@
    "vector-tiles-reprojected",
    "wms-image-custom-proj"
   ],
-  "ol/format/KML.js": [
-   "canvas-gradient-pattern",
-   "drag-and-drop",
-   "drag-and-drop-custom-kmz",
-   "drag-and-drop-custom-mvt",
-   "drag-and-drop-image-vector",
-   "earthquake-clusters",
-   "earthquake-custom-symbol",
-   "heatmap-earthquakes",
-   "kml",
-   "kml-earthquakes",
-   "kml-timezones"
-  ],
   "ol/source/TileWMS.js": [
    "epsg-4326",
    "getfeatureinfo-tile",
@@ -4748,14 +4701,6 @@
    "filter-webgl-line",
    "igc"
   ],
-  "ol/format/TopoJSON.js": [
-   "drag-and-drop",
-   "drag-and-drop-custom-kmz",
-   "drag-and-drop-custom-mvt",
-   "drag-and-drop-image-vector",
-   "osm-vector-tiles",
-   "topojson"
-  ],
   "ol/loadingstrategy.js": [
    "mapserver-ogc-features",
    "vector-esri",
@@ -4779,13 +4724,6 @@
    "wms-image",
    "wms-image-custom-proj",
    "wms-no-proj"
-  ],
-  "ol/format/GPX.js": [
-   "drag-and-drop",
-   "drag-and-drop-custom-kmz",
-   "drag-and-drop-custom-mvt",
-   "drag-and-drop-image-vector",
-   "gpx"
   ],
   "ol/format/WMTSCapabilities.js": [
    "print-to-scale",
@@ -4924,10 +4862,6 @@
    "vector-esri",
    "vector-esri-edit"
   ],
-  "ol/format/WKT.js": [
-   "export-pdf",
-   "wkt"
-  ],
   "ol/geom/Polygon.js#circular": [
    "draw-and-modify-geodesic",
    "tissot"
@@ -5039,14 +4973,8 @@
   "ol/format/OSMXML.js": [
    "vector-osm"
   ],
-  "ol/format/Polyline.js": [
-   "feature-move-animation"
-  ],
   "ol/format/WFS.js": [
    "vector-wfs-getfeature"
-  ],
-  "ol/format/WKB.js": [
-   "wkb"
   ],
   "ol/format/WMSCapabilities.js": [
    "wms-capabilities"

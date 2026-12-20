@@ -13,9 +13,11 @@
   "Fill",
   "FullScreen",
   "GeoJSON",
+  "GPX",
   "Icon",
   "ImageTile",
   "KeyboardPan",
+  "KML",
   "KeyboardZoom",
   "LineString",
   "Map",
@@ -31,6 +33,7 @@
   "PinchZoom",
   "Point",
   "Polygon",
+  "Polyline",
   "RegularShape",
   "Rotate",
   "ScaleLine",
@@ -45,10 +48,13 @@
   "TileGrid",
   "TileLayer",
   "Text",
+  "TopoJSON",
   "Translate",
   "VectorLayer",
   "VectorSource",
   "View",
+  "WKB",
+  "WKT",
   "XYZ",
   "Zoom",
   "ZoomToExtent",
@@ -163,6 +169,24 @@
   },
   "ol/format/GeoJSON.js": {
    "default": "facade:GeoJSON"
+  },
+  "ol/format/KML.js": {
+   "default": "facade:KML"
+  },
+  "ol/format/GPX.js": {
+   "default": "facade:GPX"
+  },
+  "ol/format/TopoJSON.js": {
+   "default": "facade:TopoJSON"
+  },
+  "ol/format/WKT.js": {
+   "default": "facade:WKT"
+  },
+  "ol/format/Polyline.js": {
+   "default": "facade:Polyline"
+  },
+  "ol/format/WKB.js": {
+   "default": "facade:WKB"
   },
   "ol/proj.js": {
    "fromLonLat": "facade:fromLonLat",

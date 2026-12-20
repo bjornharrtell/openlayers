@@ -980,7 +980,7 @@ impl JsStyle {
 }
 
 /// A Style, an array of Styles.
-fn styles_arg(v: &JsValue) -> Result<Vec<FeatureStyle>, JsValue> {
+pub(crate) fn styles_arg(v: &JsValue) -> Result<Vec<FeatureStyle>, JsValue> {
     if let Some(a) = crate::array_arg(v) {
         return a.iter().map(|s| one_style(&s)).collect();
     }
@@ -1137,6 +1137,9 @@ impl VectorSource {
         // view projection of the map the source ends up in (lazily).
         if let Some(fp) = proj("featureProjection") {
             s.set_feature_projection(Some(&fp));
+        }
+        if let Some(fc) = crate::formats::format_of(&format) {
+            s.set_format(Some((fc.kind.clone(), fc.reader())));
         }
         if let Some(u) = get(options, "url").as_string() {
             s.set_url(&u);

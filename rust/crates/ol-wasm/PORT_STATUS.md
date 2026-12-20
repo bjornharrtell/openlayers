@@ -482,3 +482,16 @@ ol-controls scale). Facade glue (wasm32) is only type-checked.
 - Unverified at runtime: everything (no browser, GPU or real tile servers);
   compile/clippy/native tests only. A live source object is not shared with
   the layer (`getSource` returns a snapshot).
+
+# Vector formats: KML, GPX, TopoJSON, WKT, Polyline, WKB
+
+- Classes `KML`, `GPX`, `TopoJSON`, `WKT`, `Polyline`, `WKB` (`ol-wasm/src/formats.rs`, logic in `ol-web/src/formats.rs`), imports `ol/format/<Name>.js` in `rust/site/exports.json`. `check_imports.py` fully mappable examples 86 -> 93.
+- Common: `{dataProjection = 'EPSG:4326', featureProjection}` in the constructor and per call, `readFeatures`, `readFeature`, `readGeometry`, `writeFeatures`, `writeFeature`, `writeGeometry`, `getType`. Sources may be a string, an XML Document/Element (serialized with XMLSerializer) or, for WKB, an ArrayBuffer/Uint8Array. Writers return strings (WKB with `hex: false`: Uint8Array); no `writeFeaturesNode`/object variants.
+- KML options `extractStyles`, `showPointNames`, `defaultStyle`; read features get their own `Style` objects (stroke, fill, Icon with hotSpot anchor, name label). `readName` works; `readNetworkLinks` throws (unsupported), as do gx:Track, `writeStyles`, `iconUrlFunction`, `crossOrigin`. `readGeometry` of a GeometryCollection (e.g. mixed MultiGeometry) is `undefined`, as GeometryCollection is not a facade class.
+- GPX `readMetadata`; TopoJSON `layerName`, `layers` (read only); WKT `splitCollection`; Polyline `factor`, `geometryLayout` XY/XYZ; WKB `splitCollection`, `hex`, `littleEndian`, `ewkb`, `srid` (true: from `dataProjection`, number, false).
+- `VectorSource({url, format})` with any of these loads through fetch: text for all but `WKB({hex: false})`, which loads as ArrayBuffer. The format's projections apply (feature projection follows the map view as for GeoJSON unless given). Features read from KML keep their derived style (own feature style). Without `format` the source still loads GeoJSON. Files touched outside this part (additive): `ol-web/src/vector.rs` (`set_format`, `set_from_payload`), `ol-web/src/web.rs` (`load_geojson` fetches bytes or text), `ol-web/src/lib.rs`, `ol-wasm/src/vector.rs` (format hookup, `styles_arg` visibility), `ol-wasm/src/lib.rs`, `site/site_lib.py` (scan `format_class!`).
+
+## Unverified (no browser)
+- All JS-facing behavior: constructors, XMLSerializer path for Document/Element sources, Uint8Array/ArrayBuffer handling, VectorSource loading with these formats (fetch, array buffer), `_id` lookup of the format object in `VectorSource`. Only the Rust cores are tested natively.
+- A `WKT`/`Polyline` source reads one feature per response (as OpenLayers).
+- KML icon scale uses the declared `gx:w`/`gx:h`; KML `gx:x`/`gx:y` offsets use the top-left origin of this port's Icon.

@@ -3,7 +3,8 @@
 //! `featureProjection` conversion, and KML style descriptors turned into
 //! render styles. Pure Rust, tested natively.
 use crate::geomjson::transform_geometry;
-use ol_format::{gpx, kml, polyline, topojson, wkb, wkt};
+pub use ol_format::{gpx, kml, topojson};
+use ol_format::{polyline, wkb, wkt};
 use ol_geom::geo_types::Geometry as G;
 use ol_geom::{Feature, Geometry, Layout};
 use ol_render::style::{
@@ -92,6 +93,19 @@ pub enum Output {
 }
 
 impl Kind {
+    /// OpenLayers `getType()`: how a source loads the data.
+    pub fn format_type(&self) -> &'static str {
+        match self {
+            Kind::Kml { .. } | Kind::Gpx => "xml",
+            Kind::TopoJson(_) => "json",
+            Kind::Wkb(o) if !o.hex => "arraybuffer",
+            _ => "text",
+        }
+    }
+    /// Binary input (`ArrayBuffer`) is understood.
+    pub fn accepts_bytes(&self) -> bool {
+        matches!(self, Kind::Wkb(_))
+    }
     /// The response must be fetched as bytes.
     pub fn is_binary(&self) -> bool {
         matches!(self, Kind::Wkb(o) if !o.hex)

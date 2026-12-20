@@ -8,12 +8,14 @@
 #![cfg(target_arch = "wasm32")]
 mod controls;
 mod edit;
+mod formats;
 mod geojson;
 mod helpers;
 mod interactions;
 mod tilegrid;
 mod vector;
 mod vtile;
+pub use formats::{Gpx, Kml, Polyline, TopoJson, Wkb, Wkt};
 pub use geojson::*;
 pub use helpers::*;
 use interactions::{initial_interactions, InteractionCollection};
