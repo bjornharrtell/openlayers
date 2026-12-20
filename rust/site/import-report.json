@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 86,
+ "mappable": 90,
  "examples": {
   "accessible": {
    "modules": [
@@ -168,10 +168,7 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
-    "ol/source/TileDebug.js",
-    "ol/source/VectorTile.js"
+    "ol/source/TileDebug.js"
    ],
    "mappable": false
   },
@@ -704,7 +701,6 @@
     "ol/format/GPX.js",
     "ol/format/IGC.js",
     "ol/format/KML.js",
-    "ol/format/MVT.js",
     "ol/format/TopoJSON.js",
     "ol/interaction/DragAndDrop.js"
    ],
@@ -1298,9 +1294,7 @@
    ],
    "unmapped": [
     "geojson-vt",
-    "ol/layer/VectorTile.js",
-    "ol/proj/Projection.js",
-    "ol/source/VectorTile.js"
+    "ol/proj/Projection.js"
    ],
    "mappable": false
   },
@@ -2199,12 +2193,8 @@
     "ol/layer/VectorTile.js",
     "ol/source/VectorTile.js"
    ],
-   "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "mapbox-vector-tiles-advanced": {
    "modules": [
@@ -2221,12 +2211,8 @@
     "ol/style/Text.js",
     "ol/tilegrid/TileGrid.js"
    ],
-   "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "mapguide-untiled": {
    "modules": [
@@ -2551,8 +2537,6 @@
    ],
    "unmapped": [
     "ol-mapbox-style",
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
     "ol/source/OGCVectorTile.js"
    ],
    "mappable": false
@@ -2603,8 +2587,6 @@
     "ol/source/OGCVectorTile.js"
    ],
    "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
     "ol/source/OGCVectorTile.js"
    ],
    "mappable": false
@@ -2618,8 +2600,6 @@
     "ol/source/OGCVectorTile.js"
    ],
    "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
     "ol/source/OGCVectorTile.js"
    ],
    "mappable": false
@@ -2634,9 +2614,7 @@
     "ol/source/VectorTile.js"
    ],
    "unmapped": [
-    "ol/format/TopoJSON.js",
-    "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js"
+    "ol/format/TopoJSON.js"
    ],
    "mappable": false
   },
@@ -3824,12 +3802,8 @@
     "ol/layer/VectorTile.js",
     "ol/source/VectorTile.js"
    ],
-   "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "vector-tile-selection": {
    "modules": [
@@ -3842,12 +3816,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "vector-tiles-4326": {
    "modules": [
@@ -3858,9 +3828,7 @@
     "ol/tilegrid.js"
    ],
    "unmapped": [
-    "ol-mapbox-style",
-    "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js"
+    "ol-mapbox-style"
    ],
    "mappable": false
   },
@@ -3876,9 +3844,7 @@
    ],
    "unmapped": [
     "ol-mapbox-style",
-    "ol/layer/VectorTile.js",
     "ol/proj/proj4.js",
-    "ol/source/VectorTile.js",
     "proj4"
    ],
    "mappable": false
@@ -4081,9 +4047,7 @@
     "ol/source/VectorTile.js"
    ],
    "unmapped": [
-    "ol/format/MVT.js",
-    "ol/layer/WebGLVectorTile.js",
-    "ol/source/VectorTile.js"
+    "ol/layer/WebGLVectorTile.js"
    ],
    "mappable": false
   },
@@ -4654,20 +4618,6 @@
    "vector-tiles-reprojected",
    "wms-image-custom-proj"
   ],
-  "ol/layer/VectorTile.js": [
-   "canvas-tiles-tms",
-   "geojson-vt",
-   "mapbox-vector-tiles",
-   "mapbox-vector-tiles-advanced",
-   "ogc-api-tiles-ol-mapbox-style",
-   "ogc-vector-tiles",
-   "ogc-vector-tiles-geographic",
-   "osm-vector-tiles",
-   "vector-tile-info",
-   "vector-tile-selection",
-   "vector-tiles-4326",
-   "vector-tiles-reprojected"
-  ],
   "ol/format/KML.js": [
    "canvas-gradient-pattern",
    "drag-and-drop",
@@ -4693,30 +4643,6 @@
    "wms-tiled-wrap-180",
    "wms-time",
    "wms-time-webgl"
-  ],
-  "ol/format/MVT.js": [
-   "canvas-tiles-tms",
-   "drag-and-drop-custom-mvt",
-   "mapbox-vector-tiles",
-   "mapbox-vector-tiles-advanced",
-   "ogc-api-tiles-ol-mapbox-style",
-   "ogc-vector-tiles",
-   "ogc-vector-tiles-geographic",
-   "vector-tile-info",
-   "vector-tile-selection",
-   "webgl-vector-tiles"
-  ],
-  "ol/source/VectorTile.js": [
-   "canvas-tiles-tms",
-   "geojson-vt",
-   "mapbox-vector-tiles",
-   "mapbox-vector-tiles-advanced",
-   "osm-vector-tiles",
-   "vector-tile-info",
-   "vector-tile-selection",
-   "vector-tiles-4326",
-   "vector-tiles-reprojected",
-   "webgl-vector-tiles"
   ],
   "ol/View.js#getView": [
    "cog",

@@ -547,6 +547,14 @@ impl Feature {
         self.c.rc.set_own_style(def);
         Ok(())
     }
+    /// Geometry type name (`RenderFeature#getType`), or undefined.
+    #[wasm_bindgen(js_name = getType)]
+    pub fn get_type(&self) -> JsValue {
+        match self.c.rc.geometry() {
+            Some(g) => JsValue::from_str(type_name(&g)),
+            None => JsValue::UNDEFINED,
+        }
+    }
 }
 
 pub(crate) fn feature_cell_arg(v: &JsValue) -> Result<Rc<FeatureCell>, JsValue> {

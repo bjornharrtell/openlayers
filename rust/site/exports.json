@@ -37,6 +37,9 @@
   "Select",
   "Snap",
   "StadiaMaps",
+  "MVT",
+  "VectorTileLayer",
+  "VectorTileSource",
   "Stroke",
   "Style",
   "TileGrid",
@@ -426,6 +429,15 @@
   },
   "ol/source/ImageTile.js": {
    "default": "facade:ImageTile"
+  },
+  "ol/layer/VectorTile.js": {
+   "default": "facade:VectorTileLayer"
+  },
+  "ol/source/VectorTile.js": {
+   "default": "facade:VectorTileSource"
+  },
+  "ol/format/MVT.js": {
+   "default": "facade:MVT"
   },
   "ol/source/StadiaMaps.js": {
    "default": "facade:StadiaMaps"

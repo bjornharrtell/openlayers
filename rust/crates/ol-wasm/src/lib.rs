@@ -13,6 +13,7 @@ mod helpers;
 mod interactions;
 mod tilegrid;
 mod vector;
+mod vtile;
 pub use geojson::*;
 pub use helpers::*;
 use interactions::{initial_interactions, InteractionCollection};
@@ -30,6 +31,7 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 pub use tilegrid::*;
 pub use vector::*;
+pub use vtile::*;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
@@ -350,6 +352,7 @@ fn wrap_layer(cell: Rc<LayerCell>) -> JsValue {
     match cell.kind() {
         LayerKind::Xyz => TileLayer { cell, id }.into(),
         LayerKind::GeoJson => VectorLayer { cell, id }.into(),
+        LayerKind::VectorTile => vtile::wrap(cell, id),
     }
 }
 

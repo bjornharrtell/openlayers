@@ -43,3 +43,38 @@ max_zoom now).
 ## Unverified at runtime (no GPU/browser)
 Compositing order, opacity blending with fallbacks, eviction under load,
 and the whole `web.rs` frame/fetch flow are compile-checked only.
+
+# Phase 6, step 8: vector tile layers
+
+`vector_tiles.rs` (pure, native tests) + `web.rs` glue.
+
+- `VtSpec`: url templates (`{z}/{x}/{y}`, `{-y}`, `{a-c}`, several urls
+  picked by `(x+y) % n`) or a `tileUrlFunction`, min/max zoom, `tileSize`
+  (default 512), MVT options. Grid: `TileGrid::for_extent` of the view
+  projection extent. A `projection` differing from the view is not
+  reprojected (not checked for vector tiles yet).
+- Planning reuses `TileModel::plan` (same 16-request limit, round robin
+  with XYZ layers). Overzoom: `zoom_for_resolution` clamps to max zoom, so
+  the maxZoom tiles are reused. Responses are fetched as ArrayBuffer and
+  decoded by `ol_format::mvt::read_features` straight into map coordinates.
+- `VtLayer` keeps a per-tile feature cache (LRU, 256 tiles, visible tiles
+  never evicted). Each tile caches its styled features by (style
+  generation, resolution if a style function was used): a pan only styles
+  newly visible tiles; a zoom step or `setStyle` restyles.
+- Rendering choice: MERGED per layer. All styled features of the visible
+  tiles are pushed as one vector slot (`Renderer::set_vector_layers`)
+  when `VtLayer::version` changes; the renderer's existing slot overlay
+  (re-raster after the view settles, stretched during gestures) applies.
+  Per-tile textures were not used (would need new gpu.rs code). The
+  ol-render side needed no change (`ol-render/src/vtile.rs` not created).
+  Cost: the slot is re-rasterized whenever the visible set changes.
+- Vector tile layers are `LayerKind::VectorTile`, state is in a
+  thread-local registry keyed by `LayerCell::uid` (LayerCell untouched
+  except the enum variant). They sort with vector layers by z-index.
+- Hit testing: `hit_layers` (used by forEachFeatureAtPixel) calls
+  `vector_tiles::hit_layer`; same tolerance logic as `style_hits`.
+  Wrapper features are `FeatureCell`s (get/getProperties/getId/getGeometry).
+- Not done: declutter, per-tile texture compositing, tile fade, abort,
+  retry, reprojection, feature dedup across tile borders.
+- Unverified at runtime (no browser/GPU/tile server): fetch and decode
+  flow, frame-loop wiring in web.rs, actual drawing.

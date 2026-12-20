@@ -164,3 +164,10 @@ itself; each layer has its own uniform (matrix + opacity).
   measured.
 - Only Point icons are drawn (as with Circle); text on MultiPolygon uses the
   first ring of each polygon.
+
+# Phase 6, step 8: vector tiles
+
+No ol-render change. Vector tiles are drawn as ordinary vector slots
+(merged styled features of the visible tiles; see ol-web/PORT_STATUS.md).
+No `vtile.rs` was needed. Unverified: drawing at runtime, large slot
+re-raster cost for dense tiles.

@@ -464,3 +464,21 @@ ol-controls scale). Facade glue (wasm32) is only type-checked.
 - Files outside this part touched (additive): `ol-web/src/web.rs` (provider
   install, 6 lines), `ol-web/src/lib.rs`, `ol-web/Cargo.toml` (web-sys
   features).
+
+# Vector tile layers (Phase 6, step 8)
+
+- `MVT({layers, layerName, idProperty})` (`ol/format/MVT.js`;
+  `featureClass` ignored), `VectorTileSource({url|urls, format, maxZoom,
+  minZoom, tileSize=512, attributions, projection, tileUrlFunction})`
+  (`ol/source/VectorTile.js`), `VectorTileLayer({source, style, declutter,
+  opacity, visible, zIndex})` (`ol/layer/VectorTile.js`) with
+  `get/setSource` (snapshot source), `get/setStyle`, opacity, visible,
+  zIndex. `declutter`, `renderMode`, `background` are ignored.
+- `Feature#getType()` added. `forEachFeatureAtPixel`, `getFeaturesAtPixel`,
+  `hasFeatureAtPixel` include vector tile layers; features carry the source
+  layer name in `layer` (or `layerName`).
+- `check_imports.py` fully mappable: 86 -> 90.
+- Release wasm size: 4582094 bytes (raw).
+- Unverified at runtime: everything (no browser, GPU or real tile servers);
+  compile/clippy/native tests only. A live source object is not shared with
+  the layer (`getSource` returns a snapshot).
