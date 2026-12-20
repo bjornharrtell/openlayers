@@ -1,5 +1,6 @@
 //! wgpu renderer (WebGPU only; wasm32 only). Draws XYZ tiles then vector
 //! fill/stroke.
+use crate::clip::{extent_quad, premultiplied, LayerClip};
 use crate::images::{image_quad, stage_order, ImageLayerSpec, Stage};
 use crate::label::{ImageProvider, TextProvider};
 use crate::overlay::{overlay_matrix, Settle, ViewState};
@@ -86,6 +87,10 @@ pub struct Renderer {
     text: Option<Rc<dyn TextProvider>>,
     /// Device pixels per CSS pixel for icon/label scaling.
     pixel_ratio: f32,
+    /// Per tile/image layer id: this frame's clip (see `set_layer_clips`).
+    clips: HashMap<u32, LayerClip>,
+    /// Clips of the `set_vector_layers` layers, same order.
+    vector_clips: Vec<LayerClip>,
 }
 
 /// Cached state of one vector layer.
@@ -270,7 +275,18 @@ impl Renderer {
             images: None,
             text: None,
             pixel_ratio: web_sys::window().map_or(1.0, |w| w.device_pixel_ratio() as f32),
+            clips: HashMap::new(),
+            vector_clips: Vec::new(),
         })
+    }
+
+    /// Per-frame draw options: hidden layers, extent scissors and
+    /// backgrounds. `layers` is keyed by tile/image layer id (missing: draw
+    /// normally); `vectors` follows the `set_vector_layers` order (missing
+    /// entries draw normally). Scissors are in framebuffer pixels.
+    pub fn set_layer_clips(&mut self, layers: HashMap<u32, LayerClip>, vectors: Vec<LayerClip>) {
+        self.clips = layers;
+        self.vector_clips = vectors;
     }
 
     /// Install the icon image and label text providers; re-rasterizes all
@@ -966,15 +982,17 @@ impl Renderer {
         self.cache.begin_frame(used);
         self.evict_tiles();
 
-        // (uniform bind, [(quad buffer, tile bind)]) per layer, bottom first.
+        // (uniform bind, [(quad buffer, tile bind)], clip, background quad)
+        // per layer, bottom first.
         let mut layer_draws = Vec::new();
         for s in &seq {
             let (id, grid, plan, ui) = match s {
                 Ok(p) => &plans[*p],
                 Err(j) => {
                     let l = &self.image_layers[*j];
+                    let clip = self.clips.get(&l.spec.id).copied().unwrap_or_default();
                     let mut draws = Vec::new();
-                    if let Some((tile, ext)) = &l.image {
+                    if let (Some((tile, ext)), false) = (&l.image, clip.hidden) {
                         let quad: Vec<Vertex> = image_quad(ext)
                             .iter()
                             .map(|q| Vertex {
@@ -986,10 +1004,11 @@ impl Renderer {
                             draws.push((b, &tile.bind));
                         }
                     }
-                    layer_draws.push((&l.bind, draws));
+                    layer_draws.push((&l.bind, draws, clip, None));
                     continue;
                 }
             };
+            let clip = self.clips.get(id).copied().unwrap_or_default();
             let jobs = plan
                 .fallbacks
                 .iter()
@@ -997,6 +1016,9 @@ impl Renderer {
                 .chain(plan.direct.iter().map(|t| (*t, *t, [0.0, 0.0, 1.0, 1.0])));
             let mut draws = Vec::new();
             for (t, src, uv) in jobs {
+                if clip.hidden {
+                    break;
+                }
                 if let Some(tile) = self.tiles.get(&TileKey {
                     layer: *id,
                     coord: src,
@@ -1019,11 +1041,30 @@ impl Renderer {
                     }
                 }
             }
+            // The background covers the layer extent, else the viewport
+            // (a quad of the visible extent), under the layer's tiles.
+            let bg = match (clip.hidden, clip.background) {
+                (false, Some(c)) => {
+                    // Same viewport as the clip matrix above.
+                    let ext = clip.extent.unwrap_or_else(|| view.calculate_extent(w, h));
+                    let op = match ui {
+                        Some(i) => clamp_opacity(self.tile_layers[*i].spec.opacity),
+                        None => self.tile_opacity,
+                    };
+                    let pm = premultiplied(c, op);
+                    let verts: Vec<Vertex> = extent_quad(&ext)
+                        .iter()
+                        .map(|p| Vertex { pos: *p, a: pm })
+                        .collect();
+                    self.buf(&verts)
+                }
+                _ => None,
+            };
             let ub = match ui {
                 None => &self.uniform_bind,
                 Some(i) => &self.tile_layers[*i].bind,
             };
-            layer_draws.push((ub, draws));
+            layer_draws.push((ub, draws, clip, bg));
         }
 
         let tv = frame.texture.create_view(&Default::default());
@@ -1051,7 +1092,20 @@ impl Renderer {
                 multiview_mask: None,
             });
             pass.set_pipeline(&self.tex_pipe);
-            for (ub, draws) in &layer_draws {
+            let full = [0, 0, self.config.width, self.config.height];
+            let set_clip = |pass: &mut wgpu::RenderPass<'_>, c: &LayerClip| {
+                let s = c.scissor.unwrap_or(full);
+                pass.set_scissor_rect(s[0], s[1], s[2], s[3]);
+            };
+            for (ub, draws, clip, bg) in &layer_draws {
+                set_clip(&mut pass, clip);
+                if let Some(b) = bg {
+                    pass.set_pipeline(&self.color_pipe);
+                    pass.set_bind_group(0, *ub, &[]);
+                    pass.set_vertex_buffer(0, b.slice(..));
+                    pass.draw(0..6, 0..1);
+                    pass.set_pipeline(&self.tex_pipe);
+                }
                 pass.set_bind_group(0, *ub, &[]);
                 for (b, bind) in draws {
                     pass.set_bind_group(1, *bind, &[]);
@@ -1059,6 +1113,7 @@ impl Renderer {
                     pass.draw(0..6, 0..1);
                 }
             }
+            pass.set_scissor_rect(full[0], full[1], full[2], full[3]);
             if let Some((vb, ib, n)) = &self.tris {
                 pass.set_pipeline(&self.color_pipe);
                 pass.set_bind_group(0, &self.uniform_bind, &[]);
@@ -1068,7 +1123,17 @@ impl Renderer {
             }
             // Rasterized vector layers, composited over the tiles in order.
             pass.set_pipeline(&self.tex_pipe);
-            for slot in &self.slots {
+            let offset = self.slots.len().saturating_sub(self.extra_layers.len());
+            for (i, slot) in self.slots.iter().enumerate() {
+                let clip = i
+                    .checked_sub(offset)
+                    .and_then(|k| self.vector_clips.get(k))
+                    .copied()
+                    .unwrap_or_default();
+                if clip.hidden {
+                    continue;
+                }
+                set_clip(&mut pass, &clip);
                 if let Some(o) = &slot.overlay {
                     pass.set_bind_group(0, &slot.bind, &[]);
                     pass.set_bind_group(1, &o.bind, &[]);

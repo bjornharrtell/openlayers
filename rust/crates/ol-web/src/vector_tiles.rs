@@ -526,21 +526,24 @@ pub fn visible_wanted(
     w: f64,
     h: f64,
 ) -> Vec<(u32, TileGrid, Vec<TileCoord>)> {
-    let (ext, res, vext) = view.read(|v| {
+    let (ext, res, vext, zoom) = view.read(|v| {
         (
             v.calculate_extent(w, h),
             v.resolution(),
             v.projection().extent,
+            v.zoom(),
         )
     });
     let mut out = Vec::new();
     for c in layers.ordered().into_iter().rev() {
-        if *c.kind() != LayerKind::VectorTile || !c.props().visible {
+        // Out-of-range layers request no tiles.
+        if *c.kind() != LayerKind::VectorTile || !c.in_view(res, zoom) {
             continue;
         }
         let Some(e) = entry(c.uid()) else { continue };
         let grid = e.layer.grid(vext);
         let tiles = visible_tiles(&grid, &ext, res);
+        let tiles = crate::layer_limits::filter_tiles(&grid, tiles, c.limits().extent.as_ref());
         e.layer.set_visible(tiles.clone());
         out.push((c.uid(), grid, tiles));
     }

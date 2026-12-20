@@ -7,6 +7,7 @@ pub mod edit;
 pub mod formats;
 pub mod geomjson;
 pub mod image_layers;
+pub mod layer_limits;
 pub mod load_events;
 pub mod logic;
 pub mod style_spec;

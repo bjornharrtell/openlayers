@@ -1,6 +1,7 @@
 //! Rendering: CPU rasterizer (`raster`), triangulation (`tri`), and on
 //! wasm32 the WebGPU renderer (`gpu`). The native build only has the
 //! pure-CPU parts because wgpu's WebGPU backend exists only on wasm32.
+pub mod clip;
 pub mod images;
 pub mod label;
 pub mod overlay;
@@ -12,6 +13,7 @@ pub mod tri;
 
 #[cfg(target_arch = "wasm32")]
 mod gpu;
+pub use clip::LayerClip;
 #[cfg(target_arch = "wasm32")]
 pub use gpu::Renderer;
 pub use images::ImageLayerSpec;

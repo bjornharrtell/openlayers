@@ -174,19 +174,27 @@ fn win() -> web_sys::Window {
     web_sys::window().expect("window")
 }
 
-fn visible_tiles(s: &State, grid: &TileGrid) -> Vec<TileCoord> {
+fn visible_tiles(s: &State, c: &LayerCell, grid: &TileGrid) -> Vec<TileCoord> {
     let ext = s.view.read(|v| v.calculate_extent(s.css_w, s.css_h));
     let z = grid.zoom_for_resolution(s.view.read(|v| v.resolution()));
-    grid.tiles_in_extent(&ext, z)
+    let tiles = grid.tiles_in_extent(&ext, z);
+    crate::layer_limits::filter_tiles(grid, tiles, c.limits().extent.as_ref())
 }
 
-/// Visible XYZ layers with their grid, topmost first.
+/// Layer visible (in range) at the current view, `Layer.js` inView.
+fn layer_in_view(s: &State, c: &LayerCell) -> bool {
+    let (res, zoom) = s.view.read(|v| (v.resolution(), v.zoom()));
+    c.in_view(res, zoom)
+}
+
+/// Visible XYZ layers with their grid, topmost first. Layers out of their
+/// resolution/zoom range are left out, so they request no tiles.
 fn visible_xyz(s: &State) -> Vec<(Rc<LayerCell>, TileGrid)> {
     s.layers
         .ordered()
         .into_iter()
         .rev()
-        .filter(|c| *c.kind() == LayerKind::Xyz && c.props().visible)
+        .filter(|c| *c.kind() == LayerKind::Xyz && layer_in_view(s, c))
         .filter_map(|c| s.grids.get(&c.uid()).cloned().map(|g| (c, g)))
         .collect()
 }
@@ -216,7 +224,7 @@ fn request_tiles(state: &Shared) {
         let vis = visible_xyz(s);
         let mut wanted: Vec<(u32, &TileGrid, Vec<TileCoord>)> = vis
             .iter()
-            .map(|(c, g)| (c.uid(), g, visible_tiles(s, g)))
+            .map(|(c, g)| (c.uid(), g, visible_tiles(s, c, g)))
             .collect();
         // Vector tile layers share the planner and its concurrency limit.
         let vt = crate::vector_tiles::visible_wanted(&s.layers, &s.view, s.css_w, s.css_h);
@@ -334,15 +342,18 @@ fn request_images(state: &Shared, now: f64) {
         let s = &mut *guard;
         let ext = s.view.read(|v| v.calculate_extent(s.css_w, s.css_h));
         let res = s.view.read(|v| v.resolution());
-        let ids: Vec<u32> = s
+        let ids: Vec<(u32, Option<[f64; 4]>)> = s
             .layers
             .ordered()
             .into_iter()
-            .filter(|c| *c.kind() == LayerKind::Image && c.props().visible)
-            .map(|c| c.uid())
+            .filter(|c| *c.kind() == LayerKind::Image && layer_in_view(s, c))
+            .map(|c| (c.uid(), c.limits().extent))
             .collect();
         ids.into_iter()
-            .filter_map(|id| s.images.plan(id, &ext, res, now))
+            .filter_map(|(id, le)| {
+                let ext = crate::layer_limits::image_request_extent(&ext, le.as_ref())?;
+                s.images.plan(id, &ext, res, now)
+            })
             .collect()
     };
     for r in reqs {
@@ -411,6 +422,37 @@ async fn load_tile(st: &Shared, r: &TileRequest) -> Result<(), JsValue> {
     s.renderer.add_layer_tile(r.layer, r.coord, bmp);
     s.dirty = true;
     Ok(())
+}
+
+/// Per-frame clips (in-view, extent scissor, background) of the tile and
+/// image layers by id, and of the vector layers in `sync_vectors` order.
+fn layer_clips(
+    s: &State,
+    view: &ol_core::view::View,
+) -> (
+    HashMap<u32, ol_render::LayerClip>,
+    Vec<ol_render::LayerClip>,
+) {
+    let (fw, fh) = s.renderer.size();
+    let css = [s.css_w, s.css_h];
+    let mut tiles = HashMap::new();
+    let mut vecs = Vec::new();
+    for c in s.layers.ordered() {
+        let clip = c.clip_for(view, css, [fw, fh]);
+        match c.kind() {
+            LayerKind::Xyz | LayerKind::Image => {
+                tiles.insert(c.uid(), clip);
+            }
+            LayerKind::GeoJson | LayerKind::VectorTile => {
+                // Same filter as `sync_vectors`' slot list.
+                if c.props().visible {
+                    vecs.push(clip);
+                }
+            }
+        }
+    }
+    // The sketch slot, when present, is the last one and has no clip.
+    (tiles, vecs)
 }
 
 /// Reconcile renderer state with the layer list when it (or a layer)
@@ -1085,9 +1127,11 @@ pub async fn create_map(
             s.dirty = false;
             let wanted: Vec<(u32, Vec<TileCoord>)> = visible_xyz(&s)
                 .iter()
-                .map(|(c, g)| (c.uid(), visible_tiles(&s, g)))
+                .map(|(c, g)| (c.uid(), visible_tiles(&s, c, g)))
                 .collect();
             let view = s.view.read(|v| v.clone());
+            let (clips, vclips) = layer_clips(&s, &view);
+            s.renderer.set_layer_clips(clips, vclips);
             s.renderer.render_layers(&view, None, &wanted);
             drop(s);
             sk(MapEvent::bare(MapEventType::PostRender));

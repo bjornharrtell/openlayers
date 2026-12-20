@@ -130,3 +130,33 @@ GetLegendGraphic urls, `serverType` only affects hidpi.
 
 Unverified at runtime: fetch/decode of images, event delivery, frame-loop
 wiring, WMS servers, hidpi behaviour on real servers.
+
+## Layer options (Phase 7, gap `layer-options`)
+
+- `layer_limits.rs` (pure, native tests): `in_view` (as `Layer.js`
+  inView: `minResolution <= res < maxResolution`, `minZoom < zoom <=
+  maxZoom`, zoom = `View::zoom`), `extent_overlaps`/`filter_tiles` (tiles
+  outside the layer extent are not requested or drawn),
+  `image_request_extent` (images are requested for the view/extent
+  intersection only), `coord_in_extent` (hit tests), `scissor_rect`
+  (extent to framebuffer pixel rectangle), `Background` (color or
+  resolution function).
+- Wiring: `LayerCell::{opts, update_opts, limits, in_view, clip_for}`;
+  `web.rs` `visible_xyz`, `request_images`, `vector_tiles::visible_wanted`
+  and `logic::hit_layers` use the in-view test, so out-of-range layers
+  request no tiles/images and are not hit. Per-frame `LayerClip`s
+  (`ol-render/src/clip.rs`) go to `Renderer::set_layer_clips`: hidden
+  layers are skipped, `extent` becomes a scissor rect, `background`
+  paints a premultiplied quad under the tiles (inside the extent, else
+  the viewport).
+- Vector layers: the overlay quad is drawn under the extent scissor
+  (features are clipped at pixel level, not skipped).
+- Rotation: the scissor is the bounding box of the rotated extent, so
+  with a rotated view content can show in the corners outside the
+  extent; the axis-aligned case is exact. The background quad is exact.
+- Hit tests use the pointer coordinate against the extent exactly.
+- Not done: `preload` (stored), `className` (stored), per-layer DOM.
+  Sketch overlay slot is never clipped. Vector layer clip order assumes
+  `sync_vectors`' list (visible GeoJson/VectorTile layers by z-order).
+- Unverified at runtime (no browser/GPU): scissor units/orientation,
+  background blending, frame wiring, vector layer clip index mapping.

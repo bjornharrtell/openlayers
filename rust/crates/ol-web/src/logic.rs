@@ -184,15 +184,22 @@ pub fn hit_layers(
     let Some(size) = view.size() else {
         return Vec::new();
     };
-    let (coord, res) = view.read(|v| {
+    let (coord, res, zoom) = view.read(|v| {
         (
             v.pixel_to_coordinate(pixel[0], pixel[1], size[0], size[1]),
             v.resolution(),
+            v.zoom(),
         )
     });
     let mut out = Vec::new();
     for l in layers.ordered().into_iter().rev() {
-        if *l.kind() == LayerKind::VectorTile && l.props().visible && filter(&l) {
+        // Layers out of range or extent are not hit.
+        if !l.in_view(res, zoom)
+            || !crate::layer_limits::coord_in_extent(l.limits().extent.as_ref(), coord)
+        {
+            continue;
+        }
+        if *l.kind() == LayerKind::VectorTile && filter(&l) {
             let fs = crate::vector_tiles::hit_layer(l.uid(), coord, res, tolerance_px);
             out.extend(fs.into_iter().flatten().map(|f| (f, l.clone())));
             continue;
@@ -292,6 +299,8 @@ pub struct LayerCell {
     wms: RefCell<Option<Rc<crate::wms::WmsTileCell>>>,
     /// Image source of an Image-kind layer.
     image: RefCell<Option<Rc<crate::image_layers::ImageSourceCell>>>,
+    /// Layer options (limits, extent, background; see `layer_limits`).
+    opts: RefCell<crate::layer_limits::LayerOpts>,
 }
 
 impl LayerCell {
@@ -322,7 +331,58 @@ impl LayerCell {
             hl_gen: std::cell::Cell::new(0),
             wms: RefCell::new(None),
             image: RefCell::new(None),
+            opts: RefCell::new(Default::default()),
         }
+    }
+    /// A copy of the layer options.
+    pub fn opts(&self) -> crate::layer_limits::LayerOpts {
+        self.opts.borrow().clone()
+    }
+    /// Edit the layer options; the map re-syncs on the next frame.
+    pub fn update_opts(&self, f: impl FnOnce(&mut crate::layer_limits::LayerOpts)) {
+        f(&mut self.opts.borrow_mut());
+        self.bump();
+    }
+    /// Limits and extent of the layer.
+    pub fn limits(&self) -> crate::layer_limits::LayerLimits {
+        self.opts.borrow().limits
+    }
+    /// `Layer.js` inView for the given view state.
+    pub fn in_view(&self, resolution: f64, zoom: f64) -> bool {
+        crate::layer_limits::in_view(self.props().visible, &self.limits(), resolution, zoom)
+    }
+    /// Draw options for the renderer at the given view and viewport.
+    pub fn clip_for(
+        &self,
+        view: &ol_core::view::View,
+        css: [f64; 2],
+        fb: [u32; 2],
+    ) -> ol_render::LayerClip {
+        let o = self.opts();
+        let res = view.resolution();
+        let mut c = ol_render::LayerClip {
+            hidden: !crate::layer_limits::in_view(
+                self.props().visible,
+                &o.limits,
+                res,
+                view.zoom(),
+            ),
+            ..Default::default()
+        };
+        if let Some(e) = o.limits.extent {
+            c.extent = Some(e);
+            // The renderer's clip matrix maps one map resolution unit to one
+            // framebuffer pixel (it is built from the framebuffer size), so
+            // the scissor uses the framebuffer as the viewport.
+            let fbf = [fb[0] as f64, fb[1] as f64];
+            let _ = css;
+            c.scissor = crate::layer_limits::scissor_rect(view, &e, fbf, fb);
+            c.hidden |= c.scissor.is_none();
+        }
+        if matches!(self.kind, LayerKind::Xyz | LayerKind::VectorTile) {
+            c.background = o.background.resolve(res);
+        }
+        c
     }
     /// The `TileWMS` source of this tile layer, if it has one.
     pub fn wms(&self) -> Option<Rc<crate::wms::WmsTileCell>> {
