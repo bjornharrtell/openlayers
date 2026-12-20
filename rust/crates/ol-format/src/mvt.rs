@@ -226,6 +226,66 @@ pub fn decode_layer(l: &Layer) -> Result<LayerData> {
     })
 }
 
+/// Options of `ol/format/MVT.js` that affect decoding.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MvtOptions {
+    /// Only these source layers are read (None: all).
+    pub layers: Option<Vec<String>>,
+    /// Property that receives the source layer name (default `layer`).
+    pub layer_name: Option<String>,
+    /// Property moved into the feature id (removed from the properties).
+    pub id_property: Option<String>,
+}
+
+/// Map tile units (0..`units`, y down) to the map `extent` of the tile.
+pub fn tile_to_extent(g: &OlGeom, units: f64, extent: [f64; 4]) -> OlGeom {
+    let (w, h) = (extent[2] - extent[0], extent[3] - extent[1]);
+    g.transform(|c| Coord {
+        x: extent[0] + c.x / units * w,
+        y: extent[3] - c.y / units * h,
+    })
+}
+
+/// Decode a tile into features like `MVT#readFeatures`: filtered by
+/// `opts.layers`, with the layer name and optional id property applied.
+/// With `extent` (the tile's map extent) coordinates are converted to map
+/// coordinates (y flipped); otherwise they stay in tile units. Features
+/// without a geometry are skipped.
+pub fn read_features(
+    bytes: &[u8],
+    opts: &MvtOptions,
+    extent: Option<[f64; 4]>,
+) -> Result<Vec<Feature>> {
+    let t = Tile::decode(bytes).map_err(|e| Error(e.to_string()))?;
+    let name_key = opts.layer_name.as_deref().unwrap_or("layer");
+    let mut out = Vec::new();
+    for l in &t.layers {
+        if let Some(only) = &opts.layers {
+            if !only.contains(&l.name) {
+                continue;
+            }
+        }
+        let ld = decode_layer(l)?;
+        for mut f in ld.features {
+            let Some(g) = f.geometry.take() else { continue };
+            f.geometry = Some(match extent {
+                Some(e) => tile_to_extent(&g, ld.extent as f64, e),
+                None => g,
+            });
+            if let Some(p) = &opts.id_property {
+                f.id = match f.properties.remove(p) {
+                    Some(J::String(s)) => Some(Id::String(s)),
+                    Some(v) => v.as_f64().map(Id::Number),
+                    None => None,
+                };
+            }
+            f.properties.insert(name_key.to_string(), json!(l.name));
+            out.push(f);
+        }
+    }
+    Ok(out)
+}
+
 /// Decode a whole tile.
 pub fn read_tile(bytes: &[u8]) -> Result<Vec<LayerData>> {
     let t = Tile::decode(bytes).map_err(|e| Error(e.to_string()))?;
@@ -254,6 +314,38 @@ mod tests {
         assert_eq!(f.get("k"), Some(&json!("v")));
         assert_eq!(
             f.geometry.as_ref().unwrap().geom,
+            Geometry::Point(Point::new(25.0, 17.0))
+        );
+    }
+
+    #[test]
+    fn read_features_options() {
+        let mut two = FIXTURE.to_vec();
+        let mut other = FIXTURE;
+        other[6..9].copy_from_slice(b"abc");
+        two.extend_from_slice(&other);
+        let ext = [0.0, 0.0, 4096.0, 4096.0];
+        let all = read_features(&two, &MvtOptions::default(), Some(ext)).unwrap();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].get("layer"), Some(&json!("poi")));
+        assert_eq!(all[1].get("layer"), Some(&json!("abc")));
+        // y is flipped into map space.
+        assert_eq!(
+            all[0].geometry.as_ref().unwrap().geom,
+            Geometry::Point(Point::new(25.0, 4096.0 - 17.0))
+        );
+        let o = MvtOptions {
+            layers: Some(vec!["abc".into()]),
+            layer_name: Some("src".into()),
+            id_property: Some("k".into()),
+        };
+        let f = read_features(&two, &o, None).unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].get("src"), Some(&json!("abc")));
+        assert_eq!(f[0].id, Some(Id::String("v".into())));
+        assert!(f[0].get("k").is_none());
+        assert_eq!(
+            f[0].geometry.as_ref().unwrap().geom,
             Geometry::Point(Point::new(25.0, 17.0))
         );
     }

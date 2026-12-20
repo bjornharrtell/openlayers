@@ -11,6 +11,7 @@ pub mod tile_layers;
 pub mod tile_presets;
 pub mod userproj;
 pub mod vector;
+pub mod vector_tiles;
 #[cfg(target_arch = "wasm32")]
 mod web;
 #[cfg(target_arch = "wasm32")]
