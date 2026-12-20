@@ -384,6 +384,41 @@ mod tests {
     }
 
     #[test]
+    fn geographic_and_projected_view_scale() {
+        // EPSG:4326 view: one degree is ~111 km at the equator; metric bar.
+        let g = ol_proj::get("EPSG:4326").unwrap();
+        let r = point_resolution(&g, 1.0 / 256.0, [0.0, 0.0], ScaleUnits::Metric);
+        assert!((r - 111319.49 / 256.0).abs() < 1.0, "{r}");
+        let s = compute(&g, 1.0 / 256.0, [0.0, 0.0], &ScaleOptions::default()).unwrap();
+        assert_eq!(s.suffix, "km");
+        // Degrees units in a degree view use the resolution unchanged.
+        let d = ScaleOptions {
+            units: ScaleUnits::Degrees,
+            ..Default::default()
+        };
+        assert_eq!(
+            point_resolution(&g, 0.5, [0.0, 0.0], ScaleUnits::Degrees),
+            0.5
+        );
+        assert!(compute(&g, 0.001, [0.0, 0.0], &d).is_some());
+        // Projected CRS in meters: resolution is meters per pixel.
+        let p = ol_proj::add_proj4_def(
+            "EPSG:27700",
+            "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 \
+             +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m +no_defs",
+            ol_proj::ProjOptions {
+                extent: Some([-238375.0, 0.0, 900000.0, 1376256.0]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let r = point_resolution(&p, 10.0, [400000.0, 400000.0], ScaleUnits::Metric);
+        assert!((r - 10.0).abs() < 0.1, "{r}");
+        let s = compute(&p, 10.0, [400000.0, 400000.0], &ScaleOptions::default()).unwrap();
+        assert_eq!(s.suffix, "m");
+    }
+
+    #[test]
     fn html_and_grouping() {
         assert_eq!(group_thousands(1234567), "1,234,567");
         assert_eq!(group_thousands(12), "12");

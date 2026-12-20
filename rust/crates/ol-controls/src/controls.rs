@@ -310,10 +310,12 @@ impl Control for ScaleLine {
     }
     fn render(&self, host: &MapHost) {
         let o = self.opts.get();
-        let Some(proj) = ol_proj::get("EPSG:3857") else {
+        let (c, r, code) = host
+            .view
+            .read(|v| (v.center(), v.resolution(), v.projection().code.clone()));
+        let Some(proj) = ol_proj::get(&code) else {
             return;
         };
-        let (c, r) = host.view.read(|v| (v.center(), v.resolution()));
         let Some(step) = scale::compute(&proj, r, c, &o) else {
             show(&self.el, false);
             return;
@@ -343,19 +345,19 @@ pub type CoordFormat = Box<dyn Fn([f64; 2]) -> String>;
 pub struct MousePosition {
     el: web_sys::HtmlElement,
     format: CoordFormat,
-    /// Convert from the view projection (EPSG:3857) to lon/lat first.
-    lonlat: bool,
+    /// `projection` option: view coordinates are transformed to it first.
+    target: Option<String>,
     placeholder: String,
 }
 
 impl MousePosition {
-    pub fn new(format: Option<CoordFormat>, lonlat: bool, placeholder: &str) -> Rc<Self> {
+    pub fn new(format: Option<CoordFormat>, target: Option<String>, placeholder: &str) -> Rc<Self> {
         let el = create("div", "ol-mouse-position");
         el.set_text_content(Some(placeholder));
         Rc::new(Self {
             el,
             format: format.unwrap_or_else(|| Box::new(|c| format_xy(c, 0))),
-            lonlat,
+            target,
             placeholder: placeholder.to_string(),
         })
     }
@@ -368,15 +370,17 @@ impl Control for MousePosition {
     fn on_remove(&self) {
         self.el.set_text_content(Some(&self.placeholder));
     }
-    fn on_event(&self, e: &MapEvent, _host: &MapHost) {
+    fn on_event(&self, e: &MapEvent, host: &MapHost) {
         if e.typ != MapEventType::PointerMove {
             return;
         }
         if let Some(c) = e.coordinate {
-            let c = if self.lonlat {
-                ol_proj::from_3857_to_lonlat(c)
-            } else {
-                c
+            let c = match &self.target {
+                Some(t) => {
+                    let view = host.view.read(|v| v.projection().code.clone());
+                    ol_proj::transform(c, &view, t).unwrap_or(c)
+                }
+                None => c,
             };
             self.el.set_text_content(Some(&(self.format)(c)));
         }
@@ -392,7 +396,8 @@ pub struct ZoomToExtent {
 }
 
 impl ZoomToExtent {
-    /// `extent` defaults to the whole EPSG:3857 world; `duration` ms is
+    /// `extent` defaults to the view projection extent (EPSG:3857 world
+    /// when the view has none); `duration` ms is
     /// not used by `fit` animation when 0.
     pub fn new(extent: Option<[f64; 4]>, label: &str, tip: &str, duration: f64) -> Rc<Self> {
         let el = create("div", "ol-zoom-extent ol-unselectable ol-control");
@@ -401,10 +406,12 @@ impl ZoomToExtent {
         let host = slot();
         let l = Listeners::default();
         let h = host.clone();
-        let extent = extent.unwrap_or(ol_core::tilegrid::WORLD_EXTENT);
         l.add(&b, "click", move |e| {
             e.prevent_default();
             if let Some(h) = host_of(&h) {
+                let extent = extent
+                    .or_else(|| h.view.read(|v| v.projection_extent()))
+                    .unwrap_or(ol_core::tilegrid::WORLD_EXTENT);
                 h.view.fit(ol_web::logic::FitRequest {
                     extent,
                     padding: [0.0; 4],

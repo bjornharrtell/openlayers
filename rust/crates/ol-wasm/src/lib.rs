@@ -11,6 +11,7 @@ mod edit;
 mod geojson;
 mod helpers;
 mod interactions;
+mod tilegrid;
 mod vector;
 pub use geojson::*;
 pub use helpers::*;
@@ -27,6 +28,7 @@ use ol_web::{EventSink, MapEvent, MapHandle};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
+pub use tilegrid::*;
 pub use vector::*;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
@@ -51,6 +53,10 @@ pub(crate) struct TileSpec {
     attributions: String,
     wrap_x: bool,
     tile_pixel_ratio: u32,
+    /// `projection` option (None: the view projection).
+    projection: Option<String>,
+    /// `tileGrid` option.
+    grid: Option<ol_core::tilegrid::TileGrid>,
 }
 
 /// `tileSize`: a number or `[w, h]`; the grid is square (see
@@ -86,13 +92,31 @@ impl TileSpec {
             .as_f64()
             .map_or(0, |z| (z.max(0.0) as u32).min(max_zoom));
         let attr = get(options, "attributions");
+        let grid = tilegrid::grid_of_option(&get(options, "tileGrid"))?;
+        let projection = match get(options, "projection") {
+            p if p.is_undefined() || p.is_null() => None,
+            p => Some(
+                helpers::proj_code(&p)
+                    .ok_or_else(|| JsValue::from_str("projection must be a code or Projection"))?,
+            ),
+        };
+        let (min_zoom, max_zoom, tile_size) = match &grid {
+            Some(g) => (g.min_zoom, g.max_zoom, g.tile_size),
+            None => (
+                min_zoom,
+                max_zoom,
+                tile_size_arg(&get(options, "tileSize"))?,
+            ),
+        };
         Ok(TileSpec {
             url: get(options, "url")
                 .as_string()
                 .unwrap_or_else(|| default_url.to_string()),
             min_zoom,
             max_zoom,
-            tile_size: tile_size_arg(&get(options, "tileSize"))?,
+            tile_size,
+            projection,
+            grid,
             attributions: if attr.is_undefined() {
                 default_attributions.to_string()
             } else {
@@ -114,6 +138,8 @@ impl TileSpec {
             attributions: cell.attributions(),
             wrap_x: true,
             tile_pixel_ratio: 1,
+            projection: cell.projection_code(),
+            grid: cell.custom_grid(),
         }
     }
 }
@@ -175,9 +201,13 @@ tile_source_class!(StadiaMaps, "StadiaMaps");
 #[wasm_bindgen(js_class = XYZ)]
 impl Xyz {
     /// `new XYZ({url, minZoom, maxZoom = 42 (19 here), tileSize (number or
-    /// square [w, h]), attributions, wrapX, tilePixelRatio})`. `crossOrigin`,
-    /// `projection`, `tileGrid` and load functions are ignored; a
-    /// non-square `tileSize` throws.
+    /// square [w, h]), attributions, wrapX, tilePixelRatio, projection,
+    /// tileGrid})`. `projection` must equal the view projection of the map
+    /// (no reprojection: a mismatch is reported when the layer is rendered);
+    /// without `tileGrid` the grid is the default one of the view projection
+    /// extent. `tileGrid` is a `TileGrid`, `createXYZ(...)` or
+    /// `createForProjection(...)` result. `crossOrigin` and load functions
+    /// are ignored; a non-square `tileSize` throws.
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> Result<Xyz, JsValue> {
         Ok(Xyz {
@@ -252,6 +282,8 @@ impl StadiaMaps {
                 attributions: p.attributions.join(" "),
                 wrap_x: get(options, "wrapX").as_bool().unwrap_or(true),
                 tile_pixel_ratio: p.tile_pixel_ratio,
+                projection: None,
+                grid: None,
             },
         })
     }
@@ -353,6 +385,8 @@ impl TileLayer {
             cell.set_z_index(z as i32);
         }
         cell.set_tile_options(spec.min_zoom, spec.max_zoom, spec.tile_size);
+        cell.set_projection_code(spec.projection.clone());
+        cell.set_custom_grid(spec.grid.clone());
         cell.set_attributions(&spec.attributions);
         Ok(TileLayer {
             id: register_layer(&cell),
@@ -392,6 +426,8 @@ impl TileLayer {
         }
         self.cell
             .set_tile_options(spec.min_zoom, spec.max_zoom, spec.tile_size);
+        self.cell.set_projection_code(spec.projection.clone());
+        self.cell.set_custom_grid(spec.grid.clone());
         self.cell.set_attributions(&spec.attributions);
         Ok(())
     }
@@ -601,9 +637,55 @@ impl Drop for View {
     }
 }
 
-fn view_from_options(options: &JsValue) -> CoreView {
-    let mut v = CoreView::default();
+/// `projection` option of View: a code, or a `Projection` from `get`.
+/// Unknown projections throw; EPSG:3857 is the default.
+fn view_projection_of(options: &JsValue) -> Result<ol_core::view::ViewProjection, JsValue> {
+    let p = get(options, "projection");
+    if p.is_undefined() || p.is_null() {
+        return Ok(ol_core::view::ViewProjection::web_mercator());
+    }
+    let code = helpers::proj_code(&p)
+        .ok_or_else(|| JsValue::from_str("View: projection must be a code or Projection"))?;
+    let proj = ol_proj::get(&code).ok_or_else(|| {
+        JsValue::from_str(&format!(
+            "View: unknown projection {code} (register it with addProj4Definition)"
+        ))
+    })?;
+    Ok(ol_web::userproj::view_projection(&proj))
+}
+
+/// Current view projection code of a view cell.
+fn view_code(cell: &ViewCell) -> String {
+    cell.read(|v| v.projection().code.clone())
+}
+
+fn to_user_xy(c: [f64; 2], code: &str) -> Vec<f64> {
+    ol_web::userproj::to_user_coordinate(c, code).to_vec()
+}
+
+fn from_user_xy(c: [f64; 2], code: &str) -> [f64; 2] {
+    ol_web::userproj::from_user_coordinate(c, code)
+}
+
+thread_local! {
+    /// View projection of the most recently created map; used by overlays,
+    /// which are not tied to a view until added.
+    static ACTIVE_VIEW_CODE: RefCell<String> = RefCell::new("EPSG:3857".to_string());
+}
+
+pub(crate) fn active_view_code() -> String {
+    ACTIVE_VIEW_CODE.with(|c| c.borrow().clone())
+}
+
+fn view_from_options(options: &JsValue) -> Result<CoreView, JsValue> {
+    let mut v = CoreView::with_projection(view_projection_of(options)?);
+    let code = v.projection().code.clone();
     let max = v.max_resolution;
+    if let Some(e) = extent_arg(&get(options, "extent")) {
+        // In user coordinates when a user projection is set.
+        v.extent = Some(ol_web::userproj::from_user_extent(e, &code));
+        v.center_constraint = None;
+    }
     // Limits first so the initial resolution is constrained by them.
     if let Some(z) = get(options, "minZoom").as_f64() {
         v.set_min_zoom(z);
@@ -615,10 +697,13 @@ fn view_from_options(options: &JsValue) -> CoreView {
         v.set_constrain_resolution(true);
     }
     let center = match array_arg(&get(options, "center")) {
-        Some(c) => [
-            c.get(0).as_f64().unwrap_or(0.0),
-            c.get(1).as_f64().unwrap_or(0.0),
-        ],
+        Some(c) => from_user_xy(
+            [
+                c.get(0).as_f64().unwrap_or(0.0),
+                c.get(1).as_f64().unwrap_or(0.0),
+            ],
+            &code,
+        ),
         None => [0.0, 0.0],
     };
     let resolution = match (
@@ -632,7 +717,7 @@ fn view_from_options(options: &JsValue) -> CoreView {
     v.set_resolution(resolution);
     v.set_center(center);
     v.set_rotation(get(options, "rotation").as_f64().unwrap_or(0.0));
-    v
+    Ok(v)
 }
 
 fn extent_arg(e: &JsValue) -> Option<[f64; 4]> {
@@ -691,8 +776,10 @@ fn easing_option(v: &JsValue) -> (fn(f64) -> f64, Option<ol_core::view::CustomEa
 #[wasm_bindgen(js_class = View)]
 impl View {
     #[wasm_bindgen(constructor)]
-    pub fn new(options: &JsValue) -> View {
-        wrap_view(Rc::new(ViewCell::new(view_from_options(options))))
+    pub fn new(options: &JsValue) -> Result<View, JsValue> {
+        Ok(wrap_view(Rc::new(ViewCell::new(view_from_options(
+            options,
+        )?))))
     }
     #[wasm_bindgen(getter, js_name = _id)]
     pub fn id(&self) -> u32 {
@@ -710,18 +797,27 @@ impl View {
     pub fn rotation(&self) -> f64 {
         self.get_rotation()
     }
+    /// Center in the user projection when `useGeographic()` is active,
+    /// else in the view projection.
     #[wasm_bindgen(js_name = getCenter)]
     pub fn get_center(&self) -> Vec<f64> {
-        self.cell.read(|v| v.center().to_vec())
+        let code = view_code(&self.cell);
+        to_user_xy(self.cell.read(|v| v.center()), &code)
     }
     #[wasm_bindgen(js_name = setCenter)]
     pub fn set_center(&self, c: &JsValue) {
         if let Some(c) = coord_arg(c) {
+            let c = from_user_xy(c, &view_code(&self.cell));
             self.cell.update(|v| {
                 v.cancel_animations();
                 v.set_center(c)
             });
         }
+    }
+    /// The view projection as `ProjectionInfo`.
+    #[wasm_bindgen(js_name = getProjection)]
+    pub fn get_projection(&self) -> JsValue {
+        helpers::proj_get(&JsValue::from_str(&view_code(&self.cell)))
     }
     #[wasm_bindgen(js_name = getResolution)]
     pub fn get_resolution(&self) -> f64 {
@@ -801,7 +897,9 @@ impl View {
         } else {
             coord_arg(size)?
         };
-        Some(self.cell.read(|v| v.calculate_extent(s[0], s[1])).to_vec())
+        let code = view_code(&self.cell);
+        let e = self.cell.read(|v| v.calculate_extent(s[0], s[1]));
+        Some(ol_web::userproj::to_user_extent(e, &code).to_vec())
     }
     /// `calculateExtent()` for the attached map's size.
     #[wasm_bindgen(js_name = getExtent)]
@@ -816,6 +914,7 @@ impl View {
     pub fn fit(&self, extent: &JsValue, options: &JsValue) -> Result<(), JsValue> {
         let extent = extent_arg(extent)
             .ok_or_else(|| JsValue::from_str("fit: extent must be [minX, minY, maxX, maxY]"))?;
+        let extent = ol_web::userproj::from_user_extent(extent, &view_code(&self.cell));
         self.cell.fit(FitRequest {
             extent,
             padding: padding_arg(&get(options, "padding")),
@@ -831,12 +930,13 @@ impl View {
     /// attached to a running map; the end state matches OpenLayers.
     pub fn animate(&self, options: &JsValue) {
         let (easing, custom_easing) = easing_option(&get(options, "easing"));
+        let code = view_code(&self.cell);
         let opts = AnimateOptions {
-            center: coord_arg(&get(options, "center")),
+            center: coord_arg(&get(options, "center")).map(|c| from_user_xy(c, &code)),
             resolution: get(options, "resolution").as_f64(),
             zoom: get(options, "zoom").as_f64(),
             rotation: get(options, "rotation").as_f64(),
-            anchor: coord_arg(&get(options, "anchor")),
+            anchor: coord_arg(&get(options, "anchor")).map(|c| from_user_xy(c, &code)),
             duration: get(options, "duration").as_f64().unwrap_or(1000.0),
             easing,
             custom_easing,
@@ -962,10 +1062,16 @@ fn parse(options: &JsValue) -> Result<Parsed, String> {
         }
     }
     let v = get(options, "view");
-    let cell = get(&v, "_id")
+    let existing = get(&v, "_id")
         .as_f64()
-        .and_then(|id| VIEWS.with(|m| m.borrow().get(&(id as u32)).and_then(Weak::upgrade)))
-        .unwrap_or_else(|| Rc::new(ViewCell::new(view_from_options(&v))));
+        .and_then(|id| VIEWS.with(|m| m.borrow().get(&(id as u32)).and_then(Weak::upgrade)));
+    let cell = match existing {
+        Some(c) => c,
+        None => Rc::new(ViewCell::new(
+            view_from_options(&v).map_err(|e| e.as_string().unwrap_or_default())?,
+        )),
+    };
+    ACTIVE_VIEW_CODE.with(|c| *c.borrow_mut() = view_code(&cell));
     let interactions = initial_interactions(&get(options, "interactions"))?;
     Ok((target, layers, cell, interactions))
 }
@@ -999,6 +1105,7 @@ fn make_sink(listeners: Listeners, host: Rc<MapHost>) -> EventSink {
         };
         set("type", &JsValue::from_str(e.typ.name()));
         if let Some(c) = e.coordinate {
+            let c = to_user_xy(c, &view_code(&host.view));
             set("coordinate", &Array::of2(&c[0].into(), &c[1].into()));
         }
         if let Some(p) = e.pixel {
@@ -1117,6 +1224,7 @@ impl Map {
     #[wasm_bindgen(js_name = getPixelFromCoordinate)]
     pub fn get_pixel_from_coordinate(&self, c: &JsValue) -> Option<Vec<f64>> {
         let (c, s) = (coord_arg(c)?, self.view.size()?);
+        let c = from_user_xy(c, &view_code(&self.view));
         Some(
             self.view
                 .read(|v| v.coordinate_to_pixel(c, s[0], s[1]))
@@ -1127,11 +1235,10 @@ impl Map {
     #[wasm_bindgen(js_name = getCoordinateFromPixel)]
     pub fn get_coordinate_from_pixel(&self, p: &JsValue) -> Option<Vec<f64>> {
         let (p, s) = (coord_arg(p)?, self.view.size()?);
-        Some(
-            self.view
-                .read(|v| v.pixel_to_coordinate(p[0], p[1], s[0], s[1]))
-                .to_vec(),
-        )
+        let c = self
+            .view
+            .read(|v| v.pixel_to_coordinate(p[0], p[1], s[0], s[1]));
+        Some(to_user_xy(c, &view_code(&self.view)))
     }
 
     #[wasm_bindgen(js_name = getTarget)]

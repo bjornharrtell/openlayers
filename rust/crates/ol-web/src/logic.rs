@@ -485,6 +485,9 @@ impl LayerCell {
         *self.custom_grid.borrow_mut() = g;
         self.bump();
     }
+    pub fn custom_grid(&self) -> Option<ol_core::tilegrid::TileGrid> {
+        self.custom_grid.borrow().clone()
+    }
     /// The grid for a map whose view is in `view_proj`: the explicit grid,
     /// else the default grid of the projection extent (`createXYZ`).
     pub fn tile_grid_for(
@@ -494,9 +497,7 @@ impl LayerCell {
         if let Some(g) = self.custom_grid.borrow().as_ref() {
             return g.clone();
         }
-        let ext = view_proj
-            .extent
-            .unwrap_or(ol_core::tilegrid::WORLD_EXTENT);
+        let ext = view_proj.extent.unwrap_or(ol_core::tilegrid::WORLD_EXTENT);
         ol_core::tilegrid::TileGrid::for_extent(
             ext,
             self.max_zoom.get(),

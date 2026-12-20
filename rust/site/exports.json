@@ -38,6 +38,7 @@
   "StadiaMaps",
   "Stroke",
   "Style",
+  "TileGrid",
   "TileLayer",
   "Translate",
   "VectorLayer",
@@ -106,15 +107,25 @@
   "math_toRadians",
   "proj_addProj4Definition",
   "proj_addProjection",
+  "proj_clearUserProjection",
+  "proj_fromUserCoordinate",
+  "proj_fromUserExtent",
   "proj_get",
   "proj_getPointResolution",
+  "proj_getUserProjection",
+  "proj_setUserProjection",
   "proj_toLonLat",
+  "proj_toUserCoordinate",
+  "proj_toUserExtent",
   "proj_transform",
   "proj_transformExtent",
+  "proj_useGeographic",
   "sphere_getArea",
   "sphere_getDistance",
   "sphere_getLength",
-  "sphere_offset"
+  "sphere_offset",
+  "tilegrid_createForProjection",
+  "tilegrid_createXYZ"
  ],
  "modules": {
   "ol/Map.js": {
@@ -156,7 +167,22 @@
    "get": "facade:proj_get",
    "getPointResolution": "facade:proj_getPointResolution",
    "addProjection": "facade:proj_addProjection",
-   "addProj4Definition": "facade:proj_addProj4Definition"
+   "addProj4Definition": "facade:proj_addProj4Definition",
+   "useGeographic": "facade:proj_useGeographic",
+   "setUserProjection": "facade:proj_setUserProjection",
+   "clearUserProjection": "facade:proj_clearUserProjection",
+   "getUserProjection": "facade:proj_getUserProjection",
+   "toUserCoordinate": "facade:proj_toUserCoordinate",
+   "fromUserCoordinate": "facade:proj_fromUserCoordinate",
+   "toUserExtent": "facade:proj_toUserExtent",
+   "fromUserExtent": "facade:proj_fromUserExtent"
+  },
+  "ol/tilegrid.js": {
+   "createXYZ": "facade:tilegrid_createXYZ",
+   "createForProjection": "facade:tilegrid_createForProjection"
+  },
+  "ol/tilegrid/TileGrid.js": {
+   "default": "facade:TileGrid"
   },
   "ol/geom/Point.js": {
    "default": "facade:Point"

@@ -180,14 +180,17 @@ impl ScaleLine {
 impl MousePosition {
     /// `new MousePosition({coordinateFormat, projection, digits,
     /// placeholder})`. `coordinateFormat(coord)` returns a string, or is a
-    /// template like `"{x}, {y}"`. `projection: 'EPSG:4326'` shows lon/lat
-    /// (default: view coordinates, EPSG:3857).
+    /// template like `"{x}, {y}"`. `projection` is any registered code or
+    /// `Projection`; view coordinates are transformed from the view
+    /// projection to it (default: view coordinates, or the user projection
+    /// when `useGeographic()` is active).
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> MousePosition {
-        let lonlat = matches!(
-            str_opt(options, "projection", "").as_str(),
-            "EPSG:4326" | "CRS:84"
-        );
+        // `projection` option (code or Projection); like OpenLayers the
+        // default is the user projection when one is set.
+        let target = crate::helpers::proj_code(&get(options, "projection"))
+            .or_else(ol_web::userproj::user_projection);
+        let lonlat = matches!(target.as_deref(), Some("EPSG:4326" | "CRS:84"));
         let digits = get(options, "digits")
             .as_f64()
             .unwrap_or(if lonlat { 4.0 } else { 0.0 }) as usize;
@@ -207,7 +210,7 @@ impl MousePosition {
         };
         MousePosition::wrap(ol_controls::MousePosition::new(
             format,
-            lonlat,
+            target,
             &str_opt(options, "placeholder", "\u{a0}"),
         ))
     }
@@ -268,7 +271,8 @@ impl Overlay {
             .unwrap_or_default();
         let inner = CoreOverlay::new(
             el,
-            coord_arg(&get(options, "position")),
+            coord_arg(&get(options, "position"))
+                .map(|c| ol_web::userproj::from_user_coordinate(c, &crate::active_view_code())),
             offset_arg(&get(options, "offset")),
             positioning,
             auto_pan_arg(&get(options, "autoPan")),
@@ -287,12 +291,17 @@ impl Overlay {
     }
     #[wasm_bindgen(js_name = getPosition)]
     pub fn get_position(&self) -> Option<Vec<f64>> {
-        self.inner.position().map(|p| p.to_vec())
+        self.inner
+            .position()
+            .map(|p| ol_web::userproj::to_user_coordinate(p, &crate::active_view_code()).to_vec())
     }
     /// `setPosition(undefined)` hides the overlay.
     #[wasm_bindgen(js_name = setPosition)]
     pub fn set_position(&self, p: &JsValue) {
-        self.inner.set_position(coord_arg(p));
+        self.inner.set_position(
+            coord_arg(p)
+                .map(|c| ol_web::userproj::from_user_coordinate(c, &crate::active_view_code())),
+        );
     }
     #[wasm_bindgen(js_name = getOffset)]
     pub fn get_offset(&self) -> Vec<f64> {

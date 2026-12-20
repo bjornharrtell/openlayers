@@ -355,3 +355,74 @@ event trackers in `logic.rs`. The JS-facing glue is **unverified at runtime**
   (pending tile requests go from 0 to some, and back). Additive hooks in
   ol-web: `MapEvent.detail` (`PointerDetail`), `MapEvent::bare`, the
   trackers in `logic.rs`, `LayerCell` tile options.
+
+## Phase 6 step 5: view projections and useGeographic
+
+Nothing here has run in a browser or on a GPU; pure logic is covered by
+native tests (ol-core view/tilegrid, ol-web userproj/logic/vector,
+ol-controls scale). Facade glue (wasm32) is only type-checked.
+
+- `new View({projection, center, zoom, resolution, extent, minZoom,
+  maxZoom, constrainResolution, rotation})`: `projection` is a code or a
+  `get()` result; the code must be registered (built-in 3857/4326 aliases or
+  `addProj4Definition`), else the constructor throws. ol-core `View` takes a
+  `ViewProjection` (code, extent, metersPerUnit, global, wrapX) so ol-core
+  does not depend on ol-proj. Zoom 0 resolution = longest extent side / 256
+  (3857 unchanged: 156543.03...; 4326: 360/256). A projection without extent
+  uses the globe in degrees converted by metersPerUnit. For a global
+  projection the center is clamped vertically to the extent only (x free);
+  an explicit `extent` option replaces that constraint. `getProjection()`
+  returns a `ProjectionInfo`. `fit`, `calculateExtent`, `getZoom`, animation
+  and rotation work in view units.
+- Tile grids: `ol-core TileGrid` has an explicit `origin`; `for_extent`
+  (createXYZ/createForProjection) and `with_origin` build non-3857 grids.
+  `XYZ({projection, tileGrid})`: `tileGrid` is `new TileGrid({origin|extent,
+  resolutions, tileSize, minZoom})`, `createXYZ({extent|projection, ...})` or
+  `createForProjection(p, maxZoom, tileSize)` (square tiles only). Without
+  `tileGrid` the default grid is built from the view projection extent when
+  the map syncs layers; the renderer and the tile planner use the per-layer
+  grid (origin, resolutions, tile size) and re-plan when it changes.
+- No reprojection: a tile layer whose `projection` differs from the view
+  projection is not drawn and an error naming both projections and
+  "reprojection is not supported" is logged to the console when the map
+  syncs its layers (first render), not at `addLayer`. Layers without a
+  `projection` follow the view.
+- Vector sources: `VectorSource({url, format})` reads in `dataProjection`
+  (default 4326) and converts to the feature projection. With no explicit
+  `featureProjection`, that is the view projection of the map showing the
+  source, set lazily by the frame loop before a load starts, so creation
+  order does not matter; a url source that already loaded is loaded again
+  if the map's view projection changes. An explicit `featureProjection`
+  pins it. `Feature`/geometry coordinates are in the view projection.
+  Hit tolerance is pixels * resolution, so it is in view units for any
+  projection. Draw/Modify/Snap work on the source coordinates unchanged.
+  Not checked: Draw Circle and sphere helpers still default to EPSG:3857
+  (`sphere_getLength/getArea` take a `projection` option).
+- Controls: `ScaleLine` uses the view projection and
+  `getPointResolution` (metric/imperial in a degree view via meters per
+  unit and latitude; `degrees` units use the resolution directly).
+  `MousePosition({projection})` transforms from the view projection to any
+  registered code (default: the user projection if set, else view
+  coordinates). `ZoomToExtent` defaults to the view projection extent.
+- User projection (`ol_web::userproj`, thread-local): exports
+  `useGeographic`, `setUserProjection`, `clearUserProjection`,
+  `getUserProjection`, `toUserCoordinate`, `fromUserCoordinate`,
+  `toUserExtent`, `fromUserExtent`. When set, these facade APIs convert
+  (user <-> view projection): `View` constructor `center`/`extent`,
+  `getCenter`/`setCenter`, `center` getter, `calculateExtent`/`getExtent`,
+  `fit(extent)`, `animate({center, anchor})`, `Map.getCoordinateFromPixel`,
+  `getPixelFromCoordinate`, `getEventCoordinate`, map event `coordinate`,
+  `Overlay` position (constructor, `setPosition`, `getPosition`; uses the
+  view projection of the most recently created map), `MousePosition`
+  default projection. NOT converted: `View.fit(geometry)` (not supported
+  anyway), `Feature`/geometry coordinates (they stay in the view projection;
+  convert with `fromLonLat`-style helpers or `transform`), `Draw`/`Modify`
+  results and sketches, `Select`/`Translate` coordinates, `Snap`,
+  `getCenter` on `animate` start values, `ZoomToExtent({extent})`. Unlike
+  OpenLayers, `VectorSource` GeoJSON loading is not changed by the user
+  projection: it follows the view projection.
+- `ol/proj/proj4` `register`, `ol/proj/Projection` constructor, `getTransform`
+  and `clearAllProjections` are still not mapped. `TileWMS`, `WMTS`, image
+  layers are not available.
+- Unverified at runtime: everything above in a browser; the layer-mismatch
+  error path; lazy source reload; wasm size impact.

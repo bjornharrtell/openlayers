@@ -3,10 +3,10 @@
  "note": "Runtime caveat: nothing in the facade has been run in a browser (see ol-wasm/PORT_STATUS.md); `ready` means features exist on paper.",
  "total": 286,
  "status_counts": {
-  "blocked-feature": 138,
+  "blocked-feature": 130,
   "out-of-scope": 78,
-  "ready": 38,
-  "small-gap": 32
+  "ready": 43,
+  "small-gap": 35
  },
  "gap_catalogue": {
   "arcgis-source": {
@@ -197,6 +197,14 @@
    "size": "small",
    "name": "Polyline format"
   },
+  "proj4-register": {
+   "size": "small",
+   "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite"
+  },
+  "projection-class": {
+   "size": "small",
+   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()"
+  },
   "raster-source": {
    "size": "big",
    "name": "Raster source (per-pixel operations on tiles)"
@@ -204,6 +212,10 @@
   "render-hooks": {
    "size": "big",
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)"
+  },
+  "reprojection": {
+   "size": "medium",
+   "name": "Tile/image sources whose projection differs from the view projection need reprojection, which is not supported (layer-add/render error); sources in the view projection work"
   },
   "sentinel-source": {
    "size": "oos",
@@ -251,7 +263,7 @@
   },
   "use-geographic": {
    "size": "medium",
-   "name": "useGeographic / user projection"
+   "name": "useGeographic / user projection (done at the facade boundary: see PORT_STATUS)"
   },
   "utfgrid-source": {
    "size": "medium",
@@ -275,7 +287,7 @@
   },
   "view-projection": {
    "size": "big",
-   "name": "View projection other than EPSG:3857 and proj4 register in facade"
+   "name": "View projection other than EPSG:3857 (done: View projection option, grids, controls; see PORT_STATUS Phase 6 step 5); layers in another projection than the view are not reprojected"
   },
   "webgl": {
    "size": "oos",
@@ -319,7 +331,7 @@
    "id": "xyz-options",
    "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
    "size": "small",
-   "examples_using": 51,
+   "examples_using": 50,
    "sole_blocker": 5
   },
   {
@@ -334,7 +346,7 @@
    "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
    "examples_using": 44,
-   "sole_blocker": 5
+   "sole_blocker": 6
   },
   {
    "id": "webgl",
@@ -349,13 +361,6 @@
    "size": "small",
    "examples_using": 37,
    "sole_blocker": 3
-  },
-  {
-   "id": "view-projection",
-   "name": "View projection other than EPSG:3857 and proj4 register in facade",
-   "size": "big",
-   "examples_using": 34,
-   "sole_blocker": 2
   },
   {
    "id": "geotiff",
@@ -390,14 +395,14 @@
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
-   "sole_blocker": 5
+   "sole_blocker": 6
   },
   {
-   "id": "use-geographic",
-   "name": "useGeographic / user projection",
-   "size": "medium",
+   "id": "proj4-register",
+   "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+   "size": "small",
    "examples_using": 14,
-   "sole_blocker": 3
+   "sole_blocker": 0
   },
   {
    "id": "icon-style",
@@ -439,14 +444,14 @@
    "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "wms-tile-source",
    "name": "TileWMS source (BBOX request, tile grid, projection)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "mvt-format",
@@ -460,7 +465,7 @@
    "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
    "size": "oos",
    "examples_using": 9,
-   "sole_blocker": 2
+   "sole_blocker": 3
   },
   {
    "id": "raster-source",
@@ -481,7 +486,7 @@
    "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
    "size": "big",
    "examples_using": 7,
-   "sole_blocker": 1
+   "sole_blocker": 0
   },
   {
    "id": "bbox-loader",
@@ -503,6 +508,13 @@
    "size": "small",
    "examples_using": 6,
    "sole_blocker": 1
+  },
+  {
+   "id": "projection-class",
+   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
+   "size": "small",
+   "examples_using": 6,
+   "sole_blocker": 0
   },
   {
    "id": "style-geometry",
@@ -607,7 +619,7 @@
    "name": "SentinelHub source (needs GeoTIFF/DataTile)",
    "size": "oos",
    "examples_using": 4,
-   "sole_blocker": 0
+   "sole_blocker": 4
   },
   {
    "id": "tiledebug-source",
@@ -682,6 +694,13 @@
   {
    "id": "overviewmap",
    "name": "OverviewMap control",
+   "size": "medium",
+   "examples_using": 2,
+   "sole_blocker": 0
+  },
+  {
+   "id": "reprojection",
+   "name": "Tile/image sources whose projection differs from the view projection need reprojection, which is not supported (layer-add/render error); sources in the view projection work",
    "size": "medium",
    "examples_using": 2,
    "sole_blocker": 0
@@ -787,18 +806,26 @@
  ],
  "roadmap_greedy": [
   {
-   "id": "xyz-options",
-   "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
+   "id": "layer-options",
+   "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
-   "examples_using": 51,
-   "sole_blocker": 5,
-   "newly_completed": 5
+   "examples_using": 44,
+   "sole_blocker": 6,
+   "newly_completed": 6
   },
   {
    "id": "render-hooks",
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
+   "sole_blocker": 6,
+   "newly_completed": 6
+  },
+  {
+   "id": "xyz-options",
+   "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
+   "size": "small",
+   "examples_using": 50,
    "sole_blocker": 5,
    "newly_completed": 7
   },
@@ -808,31 +835,15 @@
    "size": "medium",
    "examples_using": 45,
    "sole_blocker": 2,
-   "newly_completed": 8
-  },
-  {
-   "id": "layer-options",
-   "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-   "size": "small",
-   "examples_using": 44,
-   "sole_blocker": 5,
-   "newly_completed": 6
+   "newly_completed": 9
   },
   {
    "id": "wms-tile-source",
    "name": "TileWMS source (BBOX request, tile grid, projection)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 1,
-   "newly_completed": 6
-  },
-  {
-   "id": "flat-style",
-   "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-   "size": "small",
-   "examples_using": 37,
-   "sole_blocker": 3,
-   "newly_completed": 5
+   "sole_blocker": 2,
+   "newly_completed": 8
   },
   {
    "id": "image-layer",
@@ -840,29 +851,13 @@
    "size": "big",
    "examples_using": 21,
    "sole_blocker": 2,
-   "newly_completed": 5
+   "newly_completed": 7
   },
   {
-   "id": "view-projection",
-   "name": "View projection other than EPSG:3857 and proj4 register in facade",
-   "size": "big",
-   "examples_using": 34,
-   "sole_blocker": 2,
-   "newly_completed": 9
-  },
-  {
-   "id": "view-constraints",
-   "name": "View options: extent, resolutions, enableRotation, showFullExtent",
+   "id": "flat-style",
+   "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
    "size": "small",
-   "examples_using": 20,
-   "sole_blocker": 1,
-   "newly_completed": 5
-  },
-  {
-   "id": "use-geographic",
-   "name": "useGeographic / user projection",
-   "size": "medium",
-   "examples_using": 14,
+   "examples_using": 37,
    "sole_blocker": 3,
    "newly_completed": 5
   },
@@ -895,8 +890,16 @@
    "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 5
+  },
+  {
+   "id": "view-constraints",
+   "name": "View options: extent, resolutions, enableRotation, showFullExtent",
+   "size": "small",
+   "examples_using": 20,
+   "sole_blocker": 1,
+   "newly_completed": 3
   },
   {
    "id": "text-style",
@@ -913,14 +916,6 @@
    "examples_using": 11,
    "sole_blocker": 0,
    "newly_completed": 4
-  },
-  {
-   "id": "wmts-source",
-   "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
-   "size": "big",
-   "examples_using": 7,
-   "sole_blocker": 1,
-   "newly_completed": 3
   },
   {
    "id": "overlay-extra",
@@ -952,6 +947,22 @@
    "size": "small",
    "examples_using": 4,
    "sole_blocker": 2,
+   "newly_completed": 3
+  },
+  {
+   "id": "proj4-register",
+   "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+   "size": "small",
+   "examples_using": 14,
+   "sole_blocker": 0,
+   "newly_completed": 2
+  },
+  {
+   "id": "projection-class",
+   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
+   "size": "small",
+   "examples_using": 6,
+   "sole_blocker": 0,
    "newly_completed": 3
   },
   {
@@ -1093,6 +1104,22 @@
   {
    "id": "overviewmap",
    "name": "OverviewMap control",
+   "size": "medium",
+   "examples_using": 2,
+   "sole_blocker": 0,
+   "newly_completed": 2
+  },
+  {
+   "id": "wmts-source",
+   "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
+   "size": "big",
+   "examples_using": 7,
+   "sole_blocker": 0,
+   "newly_completed": 1
+  },
+  {
+   "id": "reprojection",
+   "name": "Tile/image sources whose projection differs from the view projection need reprojection, which is not supported (layer-add/render error); sources in the view projection work",
    "size": "medium",
    "examples_using": 2,
    "sole_blocker": 0,
@@ -1263,6 +1290,7 @@
   "page-scroll",
   "simple",
   "pinch-zoom",
+  "reprojection-wgs84",
   "rotation",
   "lazy-source",
   "stadia-maps",
@@ -1270,8 +1298,10 @@
   "button-title",
   "full-screen-source",
   "teleport",
+  "xyz-esri",
   "accessible",
   "navigation-controls",
+  "xyz-retina",
   "static-attribution",
   "rectangle",
   "full-screen",
@@ -1281,10 +1311,7 @@
   "moveend",
   "es2015-custom-element",
   "es2015-custom-element-a11y",
-  "reusable-source",
-  "polygon-wrapping",
-  "device-orientation",
-  "turf"
+  "reusable-source"
  ],
  "examples": [
   {
@@ -1560,18 +1587,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -2548,19 +2566,19 @@
      ]
     },
     {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
+    {
      "id": "tiledebug-source",
      "size": "small",
      "name": "TileDebug source",
      "seen": [
       "TileDebug"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register"
      ]
     },
     {
@@ -2665,9 +2683,9 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
      "seen": [
       "proj4 register"
      ]
@@ -2737,14 +2755,6 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -2793,14 +2803,6 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -2846,14 +2848,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     },
     {
@@ -4540,7 +4534,7 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
+   "status": "small-gap",
    "effort": 2,
    "missing": [
     {
@@ -4549,14 +4543,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
      ]
     }
    ],
@@ -4588,16 +4574,8 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
-    },
     {
      "id": "wms-tile-source",
      "size": "medium",
@@ -4682,20 +4660,19 @@
      ]
     },
     {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
+    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register",
-      "View projection option"
      ]
     }
    ],
@@ -5649,8 +5626,8 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "flat-style",
@@ -5666,14 +5643,6 @@
      "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
      "seen": [
       "Overlay extras"
-     ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
      ]
     }
    ],
@@ -5778,6 +5747,14 @@
      ]
     },
     {
+     "id": "projection-class",
+     "size": "small",
+     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
+     "seen": [
+      "Projection class"
+     ]
+    },
+    {
      "id": "tile-load-fn",
      "size": "medium",
      "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
@@ -5793,14 +5770,6 @@
      "seen": [
       "VectorTileLayer",
       "VectorTileSource"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "Projection class"
      ]
     }
    ],
@@ -6120,9 +6089,9 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
      "seen": [
       "proj4 register"
      ]
@@ -7581,14 +7550,6 @@
       "ol/render hooks",
       "canvas prerender/postrender hook"
      ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
     }
    ],
    "manual_override": false,
@@ -7717,14 +7678,6 @@
      "name": "KML format (styles, icons, extended data)",
      "seen": [
       "KML"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     },
     {
@@ -8947,14 +8900,6 @@
      "seen": [
       "layer options"
      ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
     }
    ],
    "manual_override": false,
@@ -9047,7 +8992,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "bbox-loader",
@@ -9063,14 +9008,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     }
    ],
@@ -9111,14 +9048,6 @@
      "seen": [
       "ImageLayer",
       "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     },
     {
@@ -9723,9 +9652,9 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
      "seen": [
       "proj4 register"
      ]
@@ -9967,14 +9896,6 @@
      ]
     },
     {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
-    },
-    {
      "id": "vectortile-layer",
      "size": "big",
      "name": "VectorTile layer + source (MVT render path)",
@@ -10039,7 +9960,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "ogc-api-sources",
@@ -10047,14 +9968,6 @@
      "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
      "seen": [
       "OGC API"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     }
    ],
@@ -10242,14 +10155,6 @@
      "name": "VectorTile layer + source (MVT render path)",
      "seen": [
       "VectorTileLayer"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     }
    ],
@@ -10608,14 +10513,6 @@
      ]
     },
     {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -10666,14 +10563,6 @@
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
      "seen": [
       "pmtiles"
-     ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
      ]
     }
    ],
@@ -10967,12 +10856,11 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
      "seen": [
-      "proj4 register",
-      "View projection option"
+      "proj4 register"
      ]
     },
     {
@@ -11015,18 +10903,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11350,20 +11229,19 @@
      ]
     },
     {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
+    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register",
-      "View projection option"
      ]
     },
     {
@@ -11469,20 +11347,19 @@
      ]
     },
     {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
+    {
      "id": "tiledebug-source",
      "size": "small",
      "name": "TileDebug source",
      "seen": [
       "TileDebug"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register",
-      "View projection option"
      ]
     },
     {
@@ -11545,9 +11422,9 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
      "seen": [
       "proj4 register"
      ]
@@ -11580,18 +11457,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11772,24 +11640,23 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
+    {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
     {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register",
-      "View projection option"
      ]
     }
    ],
@@ -12166,14 +12033,6 @@
      "seen": [
       "SentinelHub"
      ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
     }
    ],
    "manual_override": false,
@@ -12212,14 +12071,6 @@
      "name": "SentinelHub source (needs GeoTIFF/DataTile)",
      "seen": [
       "SentinelHub"
-     ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
      ]
     }
    ],
@@ -12264,14 +12115,6 @@
      "seen": [
       "SentinelHub"
      ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
     }
    ],
    "manual_override": false,
@@ -12310,14 +12153,6 @@
      "name": "SentinelHub source (needs GeoTIFF/DataTile)",
      "seen": [
       "SentinelHub"
-     ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
      ]
     }
    ],
@@ -12606,13 +12441,19 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
      "seen": [
-      "proj4 register",
-      "Projection class",
-      "View projection option"
+      "proj4 register"
+     ]
+    },
+    {
+     "id": "projection-class",
+     "size": "small",
+     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
+     "seen": [
+      "Projection class"
      ]
     }
    ],
@@ -12650,19 +12491,19 @@
    "effort": 3,
    "missing": [
     {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
+    {
      "id": "style-integration",
      "size": "oos",
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
      "seen": [
       "ol-stac"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register"
      ]
     }
    ],
@@ -12807,12 +12648,11 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "projection-class",
+     "size": "small",
+     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
      "seen": [
-      "Projection class",
-      "View projection option"
+      "Projection class"
      ]
     }
    ],
@@ -13090,14 +12930,6 @@
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     }
    ],
@@ -13406,7 +13238,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "multi-tile-layers",
@@ -13414,14 +13246,6 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
      ]
     },
     {
@@ -14519,14 +14343,6 @@
       "VectorTileLayer",
       "VectorTileSource"
      ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
     }
    ],
    "manual_override": false,
@@ -14587,6 +14403,14 @@
      ]
     },
     {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
+    {
      "id": "style-integration",
      "size": "oos",
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
@@ -14601,15 +14425,6 @@
      "seen": [
       "VectorTileLayer",
       "VectorTileSource"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register",
-      "View projection option"
      ]
     }
    ],
@@ -14722,7 +14537,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "bbox-loader",
@@ -14730,14 +14545,6 @@
      "name": "Vector loading strategies and async loader (bbox)",
      "seen": [
       "loadingstrategy"
-     ]
-    },
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
      ]
     },
     {
@@ -15682,20 +15489,19 @@
      ]
     },
     {
+     "id": "projection-class",
+     "size": "small",
+     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
+     "seen": [
+      "Projection class"
+     ]
+    },
+    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "Projection class",
-      "View projection option"
      ]
     },
     {
@@ -15930,21 +15736,27 @@
      ]
     },
     {
+     "id": "proj4-register",
+     "size": "small",
+     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "seen": [
+      "proj4 register"
+     ]
+    },
+    {
+     "id": "projection-class",
+     "size": "small",
+     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
+     "seen": [
+      "Projection class"
+     ]
+    },
+    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "proj4 register",
-      "Projection class",
-      "View projection option"
      ]
     }
    ],
@@ -16048,12 +15860,11 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
+     "id": "projection-class",
+     "size": "small",
+     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
      "seen": [
-      "Projection class",
-      "View projection option"
+      "Projection class"
      ]
     },
     {
@@ -16311,6 +16122,9 @@
      "WMTS",
      "tile source options"
     ],
+    "projection": [
+     "layer source projection (needs reprojection unless equal to the view)"
+    ],
     "misc": [
      "extent helpers"
     ]
@@ -16325,6 +16139,14 @@
      "name": "More than one tile layer drawn at once (facade draws one)",
      "seen": [
       "multiple tile layers"
+     ]
+    },
+    {
+     "id": "reprojection",
+     "size": "medium",
+     "name": "Tile/image sources whose projection differs from the view projection need reprojection, which is not supported (layer-add/render error); sources in the view projection work",
+     "seen": [
+      "layer source projection (needs reprojection unless equal to the view)"
      ]
     },
     {
@@ -16400,8 +16222,7 @@
     ],
     "source": [
      "OSM",
-     "WMTS",
-     "tile source options"
+     "WMTS"
     ],
     "projection": [
      "View projection option"
@@ -16426,27 +16247,11 @@
      ]
     },
     {
-     "id": "view-projection",
-     "size": "big",
-     "name": "View projection other than EPSG:3857 and proj4 register in facade",
-     "seen": [
-      "View projection option"
-     ]
-    },
-    {
      "id": "wmts-source",
      "size": "big",
      "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
      "seen": [
       "WMTS"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -16521,7 +16326,8 @@
      "WMTS"
     ],
     "projection": [
-     "fromLonLat"
+     "fromLonLat",
+     "layer source projection (needs reprojection unless equal to the view)"
     ],
     "misc": [
      "extent helpers"
@@ -16531,6 +16337,14 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
+    {
+     "id": "reprojection",
+     "size": "medium",
+     "name": "Tile/image sources whose projection differs from the view projection need reprojection, which is not supported (layer-add/render error); sources in the view projection work",
+     "seen": [
+      "layer source projection (needs reprojection unless equal to the view)"
+     ]
+    },
     {
      "id": "wmts-source",
      "size": "big",
@@ -16647,18 +16461,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -16687,18 +16492,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "use-geographic",
-     "size": "medium",
-     "name": "useGeographic / user projection",
-     "seen": [
-      "useGeographic"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },

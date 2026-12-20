@@ -614,6 +614,60 @@ pub fn proj_get_point_resolution(
         u,
     ))
 }
+/// `useGeographic()`: coordinates at the facade boundary are lon/lat.
+#[wasm_bindgen(js_name = proj_useGeographic)]
+pub fn proj_use_geographic() {
+    ol_web::userproj::use_geographic();
+}
+/// `setUserProjection(projection)`.
+#[wasm_bindgen(js_name = proj_setUserProjection)]
+pub fn proj_set_user_projection(projection: &JsValue) -> Result<(), JsValue> {
+    let code = proj_code(projection).ok_or_else(|| err("expected a projection code"))?;
+    ol_web::userproj::set_user_projection(&code).map_err(err)
+}
+#[wasm_bindgen(js_name = proj_clearUserProjection)]
+pub fn proj_clear_user_projection() {
+    ol_web::userproj::clear_user_projection();
+}
+/// `getUserProjection()`: the projection, or `null`.
+#[wasm_bindgen(js_name = proj_getUserProjection)]
+pub fn proj_get_user_projection() -> JsValue {
+    match ol_web::userproj::user_projection() {
+        Some(c) => proj_get(&JsValue::from_str(&c)),
+        None => JsValue::NULL,
+    }
+}
+/// `toUserCoordinate(coordinate, sourceProjection)`.
+#[wasm_bindgen(js_name = proj_toUserCoordinate)]
+pub fn proj_to_user_coordinate(c: &JsValue, source: &JsValue) -> Result<JsValue, JsValue> {
+    let s = proj_code(source).ok_or_else(|| err("bad source projection"))?;
+    Ok(with_rest(
+        c,
+        ol_web::userproj::to_user_coordinate(coord_or_err(c)?, &s),
+    ))
+}
+/// `fromUserCoordinate(coordinate, destProjection)`.
+#[wasm_bindgen(js_name = proj_fromUserCoordinate)]
+pub fn proj_from_user_coordinate(c: &JsValue, dest: &JsValue) -> Result<JsValue, JsValue> {
+    let d = proj_code(dest).ok_or_else(|| err("bad destination projection"))?;
+    Ok(with_rest(
+        c,
+        ol_web::userproj::from_user_coordinate(coord_or_err(c)?, &d),
+    ))
+}
+#[wasm_bindgen(js_name = proj_toUserExtent)]
+pub fn proj_to_user_extent(e: &JsValue, source: &JsValue) -> Result<JsValue, JsValue> {
+    let s = proj_code(source).ok_or_else(|| err("bad source projection"))?;
+    Ok(ext_js(ol_web::userproj::to_user_extent(ext_or_err(e)?, &s)))
+}
+#[wasm_bindgen(js_name = proj_fromUserExtent)]
+pub fn proj_from_user_extent(e: &JsValue, dest: &JsValue) -> Result<JsValue, JsValue> {
+    let d = proj_code(dest).ok_or_else(|| err("bad destination projection"))?;
+    Ok(ext_js(ol_web::userproj::from_user_extent(
+        ext_or_err(e)?,
+        &d,
+    )))
+}
 /// `addProjection(projection)` for a projection obtained from `get`
 /// (re-registers it); custom projections come from `addProj4Definition`.
 #[wasm_bindgen(js_name = proj_addProjection)]

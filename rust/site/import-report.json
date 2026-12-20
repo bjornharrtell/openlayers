@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 71,
+ "mappable": 75,
  "examples": {
   "accessible": {
    "modules": [
@@ -90,10 +90,8 @@
     "ol/proj.js",
     "ol/source/ImageTile.js"
    ],
-   "unmapped": [
-    "ol/proj.js#useGeographic"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "box-selection": {
    "modules": [
@@ -432,8 +430,7 @@
    "unmapped": [
     "ol/layer/WebGLTile.js",
     "ol/source.js",
-    "ol/source/GeoTIFF.js",
-    "ol/tilegrid/TileGrid.js"
+    "ol/source/GeoTIFF.js"
    ],
    "mappable": false
   },
@@ -715,8 +712,7 @@
     "ol/format/KML.js",
     "ol/format/MVT.js",
     "ol/format/TopoJSON.js",
-    "ol/interaction/DragAndDrop.js",
-    "ol/tilegrid.js"
+    "ol/interaction/DragAndDrop.js"
    ],
    "mappable": false
   },
@@ -960,10 +956,8 @@
     "ol/proj.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/proj.js#useGeographic"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "epsg-4326": {
    "modules": [
@@ -1280,10 +1274,8 @@
     "ol/source/OSM.js",
     "ol/source/Vector.js"
    ],
-   "unmapped": [
-    "ol/proj.js#useGeographic"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "geojson": {
    "modules": [
@@ -1875,7 +1867,6 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/proj.js#useGeographic",
     "ol/render.js"
    ],
    "mappable": false
@@ -2256,8 +2247,7 @@
     "ol/layer/VectorTile.js",
     "ol/source/VectorTile.js",
     "ol/style/Icon.js",
-    "ol/style/Text.js",
-    "ol/tilegrid/TileGrid.js"
+    "ol/style/Text.js"
    ],
    "mappable": false
   },
@@ -2562,7 +2552,6 @@
    "unmapped": [
     "ol/layer/Layer.js",
     "ol/source/Source.js",
-    "ol/tilegrid.js",
     "ol/transform.js"
    ],
    "mappable": false
@@ -2590,7 +2579,6 @@
     "ol-mapbox-style",
     "ol/format/MVT.js",
     "ol/layer/VectorTile.js",
-    "ol/proj.js#useGeographic",
     "ol/source/OGCVectorTile.js"
    ],
    "mappable": false
@@ -2762,7 +2750,6 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
     "ol/source/DataTile.js",
     "pmtiles"
    ],
@@ -2778,7 +2765,6 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
     "pmtiles"
    ],
    "mappable": false
@@ -2996,8 +2982,6 @@
     "ol/source/TileImage.js",
     "ol/source/TileWMS.js",
     "ol/source/WMTS.js",
-    "ol/tilegrid.js",
-    "ol/tilegrid/TileGrid.js",
     "proj4"
    ],
    "mappable": false
@@ -3222,7 +3206,6 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
     "ol/source/SentinelHub.js"
    ],
    "mappable": false
@@ -3237,7 +3220,6 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
     "ol/source/SentinelHub.js"
    ],
    "mappable": false
@@ -3254,7 +3236,6 @@
     "@codemirror/lang-javascript",
     "codemirror",
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
     "ol/source/SentinelHub.js"
    ],
    "mappable": false
@@ -3269,7 +3250,6 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic",
     "ol/source/SentinelHub.js"
    ],
    "mappable": false
@@ -3571,10 +3551,8 @@
     "ol/source/OSM.js",
     "ol/tilegrid.js"
    ],
-   "unmapped": [
-    "ol/tilegrid.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "tilejson": {
    "modules": [
@@ -3753,8 +3731,7 @@
    ],
    "unmapped": [
     "ol/format/EsriJSON.js",
-    "ol/loadingstrategy.js",
-    "ol/tilegrid.js"
+    "ol/loadingstrategy.js"
    ],
    "mappable": false
   },
@@ -3777,8 +3754,7 @@
    ],
    "unmapped": [
     "ol/format/EsriJSON.js",
-    "ol/loadingstrategy.js",
-    "ol/tilegrid.js"
+    "ol/loadingstrategy.js"
    ],
    "mappable": false
   },
@@ -3921,8 +3897,7 @@
    "unmapped": [
     "ol-mapbox-style",
     "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js",
-    "ol/tilegrid.js"
+    "ol/source/VectorTile.js"
    ],
    "mappable": false
   },
@@ -3941,7 +3916,6 @@
     "ol/layer/VectorTile.js",
     "ol/proj/proj4.js",
     "ol/source/VectorTile.js",
-    "ol/tilegrid.js",
     "proj4"
    ],
    "mappable": false
@@ -3978,9 +3952,7 @@
     "ol/tilegrid.js"
    ],
    "unmapped": [
-    "ol/loadingstrategy.js",
-    "ol/proj.js#useGeographic",
-    "ol/tilegrid.js"
+    "ol/loadingstrategy.js"
    ],
    "mappable": false
   },
@@ -4171,7 +4143,7 @@
     "ol/layer/Flow.js",
     "ol/layer/WebGLVector.js",
     "ol/source/DataTile.js",
-    "ol/tilegrid.js"
+    "ol/tilegrid.js#wrapX"
    ],
    "mappable": false
   },
@@ -4263,8 +4235,7 @@
     "ol/tilegrid/TileGrid.js"
    ],
    "unmapped": [
-    "ol/source/TileWMS.js",
-    "ol/tilegrid/TileGrid.js"
+    "ol/source/TileWMS.js"
    ],
    "mappable": false
   },
@@ -4525,8 +4496,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -4539,8 +4509,7 @@
     "ol/source/ImageTile.js"
    ],
    "unmapped": [
-    "ol/layer/WebGLTile.js",
-    "ol/proj.js#useGeographic"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -4690,22 +4659,6 @@
    "synthetic-points",
    "webgl-layer-swipe"
   ],
-  "ol/proj.js#useGeographic": [
-   "azure-maps",
-   "edit-geographic",
-   "geographic",
-   "immediate-geographic",
-   "ogc-api-tiles-ol-mapbox-style",
-   "pmtiles-elevation",
-   "pmtiles-image",
-   "sentinel-hub",
-   "sentinel-hub-custom-format",
-   "sentinel-hub-custom-script",
-   "sentinel-hub-date-picker",
-   "vector-wfs-geographic",
-   "xyz-esri",
-   "xyz-retina"
-  ],
   "ol/proj/proj4.js": [
    "cog-modeltransformation",
    "cog-projection",
@@ -4831,18 +4784,6 @@
    "vector-tiles-4326",
    "vector-tiles-reprojected",
    "webgl-vector-tiles"
-  ],
-  "ol/tilegrid.js": [
-   "drag-and-drop-custom-mvt",
-   "offscreen-canvas",
-   "reprojection",
-   "tiled-layer-rendering-in-offscreen-canvas.worker",
-   "vector-esri",
-   "vector-esri-edit",
-   "vector-tiles-4326",
-   "vector-tiles-reprojected",
-   "vector-wfs-geographic",
-   "wind"
   ],
   "ol/View.js#getView": [
    "cog",
@@ -5054,12 +4995,6 @@
    "canvas-tiles-tms",
    "cog-modeltransformation",
    "reprojection-by-code"
-  ],
-  "ol/tilegrid/TileGrid.js": [
-   "cog-pyramid",
-   "mapbox-vector-tiles-advanced",
-   "reprojection",
-   "wms-custom-tilegrid-512x256"
   ],
   "ol/Geolocation.js": [
    "geolocation",
@@ -5334,6 +5269,9 @@
   ],
   "ol/source/mapserver.js": [
    "mapserver-cgi"
+  ],
+  "ol/tilegrid.js#wrapX": [
+   "wind"
   ],
   "topojson-client": [
    "d3"

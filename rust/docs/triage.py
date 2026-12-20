@@ -77,8 +77,11 @@ GAPS = {
     'geom-methods': ('small', 'Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)'),
     'view-fit-geometry': ('small', 'View.fit with a geometry argument'),
     # projections
-    'view-projection': ('big', 'View projection other than EPSG:3857 and proj4 register in facade'),
-    'use-geographic': ('medium', 'useGeographic / user projection'),
+    'view-projection': ('big', 'View projection other than EPSG:3857 (done: View projection option, grids, controls; see PORT_STATUS Phase 6 step 5); layers in another projection than the view are not reprojected'),
+    'reprojection': ('medium', 'Tile/image sources whose projection differs from the view projection need reprojection, which is not supported (layer-add/render error); sources in the view projection work'),
+    'proj4-register': ('small', 'proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite'),
+    'projection-class': ('small', 'ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()'),
+    'use-geographic': ('medium', 'useGeographic / user projection (done at the facade boundary: see PORT_STATUS)'),
     'view-constraints': ('small', 'View options: extent, resolutions, enableRotation, showFullExtent'),
     'helper-modules': ('small', 'Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)'),
     'flat-style': ('small', 'Flat (WebStyle) style objects such as {"stroke-color": ...} on layers/features'),
@@ -201,10 +204,12 @@ DETECT = [
      r"new View\(\{(?:(?!\}\)).)*?\b(extent|resolutions|enableRotation|showFullExtent|smoothExtentConstraint|constrainRotation|multiWorld)\s*:", 'view-constraints'),
     ('view', 'easing', imp('easing') + r"|easing\s*:", None),
     # projections
-    ('projection', 'proj4 register', r"from 'proj4'|proj/proj4\.js|fromProjectionCode", 'view-projection'),
-    ('projection', 'Projection class', imp('proj/Projection'), 'view-projection'),
-    ('projection', 'View projection option', r"new View\(\{(?:(?!\}\)).)*?\bprojection\s*:", 'view-projection'),
-    ('projection', 'useGeographic', r"useGeographic", 'use-geographic'),
+    ('projection', 'proj4 register', r"from 'proj4'|proj/proj4\.js|fromProjectionCode", 'proj4-register'),
+    ('projection', 'Projection class', imp('proj/Projection'), 'projection-class'),
+    ('projection', 'View projection option', r"new View\(\{(?:(?!\}\)).)*?\bprojection\s*:", None),
+    ('projection', 'useGeographic', r"useGeographic", None),
+    ('projection', 'layer source projection (needs reprojection unless equal to the view)',
+     r"new (?:XYZ|TileImage|TileWMS|WMTS|TileArcGISRest|OSM)\(\{[^}]*\bprojection\s*:", 'reprojection'),
     ('projection', 'proj helpers',
      r"import \{[^}]*\b(getTransform|getUserProjection|toUserCoordinate|fromUserCoordinate|toUserExtent|fromUserExtent|clearAllProjections|addCoordinateTransforms|createProjection)\b[^}]*\} from '\.\./src/ol/proj\.js'", 'helper-modules'),
     ('projection', 'fromLonLat', r"\bfromLonLat\b", None),
@@ -359,7 +364,7 @@ def classify(name):
         feats['layer'].append('multiple tile layers (%d `new` sites)' % ntile)
         add_gap('multi-tile-layers', 'multiple tile layers')
     # XYZ-ish options
-    if re.search(r"\b(tileSize|tilePixelRatio|tileGrid|wrapX)\s*:", js) and \
+    if re.search(r"\b(tileSize|tilePixelRatio|wrapX)\s*:", js) and \
             re.search(r"new (XYZ|OSM|ImageTile|TileImage|StadiaMaps)\(", js):
         add_gap('xyz-options', 'tileSize/tilePixelRatio/tileGrid/wrapX option')
         feats['source'].append('tile source options')

@@ -975,7 +975,10 @@ mod tests {
             global: false,
             wrap_x: false,
         };
-        assert!(close(n.max_resolution(), 360.0 * 111319.49079327357 / 256.0));
+        assert!(close(
+            n.max_resolution(),
+            360.0 * 111319.49079327357 / 256.0
+        ));
     }
 
     #[test]

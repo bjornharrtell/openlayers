@@ -274,7 +274,7 @@ def scan_facade_exports(src_dir):
         names.update(re.findall(r'geometry_class!\(\s*\w+,\s*\w+,\s*"([A-Z]\w*)"', t))
         names.update(re.findall(r'tile_source_class!\(\s*\w+,\s*"([A-Z]\w*)"', t))
         # helper functions are exported as <module>_<name> (helpers.rs)
-        names.update(re.findall(r'js_name = ((?:math|coordinate|extent|sphere|proj|easing|condition|events)_\w+)\)\]', t))
+        names.update(re.findall(r'js_name = ((?:math|coordinate|extent|sphere|proj|easing|condition|events|tilegrid)_\w+)\)\]', t))
         if 'js_name = fromLonLat' in t:
             names.add('fromLonLat')
         if re.search(r'pub fn defaults\(', t):
