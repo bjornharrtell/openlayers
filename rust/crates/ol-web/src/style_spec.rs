@@ -1,6 +1,7 @@
 //! Pure conversion of option values (already extracted from JS into plain
 //! Rust values by the facade) into ol-render's style model, plus default
 //! styles and hit-tolerance math. Native-testable.
+use ol_render::label::icon_hit_box;
 use ol_render::style::Stroke;
 use ol_render::style::{parse_color, CircleStyle, FeatureStyle, Fill, ImageStyle, RegularShape};
 use ol_render::{LineCap, LineJoin};
@@ -181,6 +182,9 @@ pub fn symbol_radius_px(img: &ImageStyle) -> f32 {
     match img {
         ImageStyle::Circle(c) => c.radius + half(&c.stroke),
         ImageStyle::RegularShape(r) => r.radius.max(r.radius2.unwrap_or(0.0)) + half(&r.stroke),
+        ImageStyle::Icon(i) => icon_hit_box(i).map_or(0.0, |b| {
+            b[0].abs().max(b[1].abs()).max(b[2].abs()).max(b[3].abs())
+        }),
     }
 }
 

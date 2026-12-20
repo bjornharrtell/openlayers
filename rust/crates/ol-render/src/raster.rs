@@ -1,11 +1,17 @@
 //! CPU rasterization of vector shapes with tiny-skia into a viewport-sized
 //! pixmap. Pure (no GPU); native-testable. The renderer uploads the result
 //! as a texture and re-runs this only when the view or the data changes.
+use crate::label::{
+    bitmap_to_pixmap, icon_layout, icon_transform, label_transform, layout_label,
+    line_label_anchor, line_midpoint, ring_centroid, Affine, ImageProvider, ImageState,
+    LabelLayout, TextProvider,
+};
 use crate::shapes::Shapes;
-use crate::style::RenderFeature;
+use crate::style::{IconStyle, RenderFeature, TextPlacement, TextStyle};
 use ol_core::view::View;
 use tiny_skia::{
-    FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, StrokeDash, Transform,
+    FillRule, FilterQuality, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke,
+    StrokeDash, Transform,
 };
 
 /// Colors are straight (non-premultiplied) RGBA in 0..1.
@@ -205,6 +211,7 @@ pub fn regular_shape_path(
 fn draw_image(pm: &mut Pixmap, x: f32, y: f32, img: &crate::style::ImageStyle) {
     use crate::style::ImageStyle;
     match img {
+        ImageStyle::Icon(_) => {}
         ImageStyle::Circle(c) => {
             if c.radius > 0.0 {
                 if let Some(p) = PathBuilder::from_circle(x, y, c.radius) {
@@ -226,6 +233,8 @@ fn draw_shapes(
     style: &crate::style::FeatureStyle,
     view: &View,
     (w, h): (f64, f64),
+    ctx: &RasterCtx,
+    rep: &mut RasterReport,
 ) {
     if style.fill.is_some() || style.stroke.is_some() {
         for poly in &shapes.polygons {
@@ -245,7 +254,150 @@ fn draw_shapes(
     if let Some(img) = &style.image {
         for pt in &shapes.points {
             let [x, y] = to_pixel(view, *pt, w, h);
-            draw_image(pm, x, y, img);
+            match img {
+                crate::style::ImageStyle::Icon(i) => draw_icon(pm, [x, y], i, ctx, rep),
+                _ => draw_image(pm, x, y, img),
+            }
+        }
+    }
+    if let Some(t) = &style.text {
+        draw_labels(pm, shapes, t, view, (w, h), ctx, rep);
+    }
+}
+
+/// Optional browser-backed providers and the device pixel ratio.
+#[derive(Clone, Copy)]
+pub struct RasterCtx<'a> {
+    pub images: Option<&'a dyn ImageProvider>,
+    pub text: Option<&'a dyn TextProvider>,
+    /// Device pixels per CSS pixel (scales icons and labels).
+    pub ratio: f32,
+}
+
+impl Default for RasterCtx<'_> {
+    fn default() -> Self {
+        Self {
+            images: None,
+            text: None,
+            ratio: 1.0,
+        }
+    }
+}
+
+/// What a rasterization pass did with icons and labels.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RasterReport {
+    /// Icons skipped because their image is still loading.
+    pub pending_images: usize,
+    pub icons_drawn: usize,
+    pub labels_drawn: usize,
+    /// `ImageProvider::generation` seen at the start of the pass.
+    pub image_generation: u64,
+}
+
+impl RasterReport {
+    /// True when an image became ready (or failed) after this pass and
+    /// some icon was skipped, so the layer must be re-rasterized.
+    pub fn needs_rerender(&self, images: Option<&dyn ImageProvider>) -> bool {
+        self.pending_images > 0 && images.is_some_and(|p| p.generation() != self.image_generation)
+    }
+}
+
+fn draw_bitmap(pm: &mut Pixmap, src: &Pixmap, t: Affine, opacity: f32) {
+    let paint = PixmapPaint {
+        opacity: opacity.clamp(0.0, 1.0),
+        quality: FilterQuality::Bilinear,
+        ..Default::default()
+    };
+    pm.draw_pixmap(0, 0, src.as_ref(), &paint, t.to_transform(), None);
+}
+
+fn draw_icon(
+    pm: &mut Pixmap,
+    pos: [f32; 2],
+    icon: &IconStyle,
+    ctx: &RasterCtx,
+    rep: &mut RasterReport,
+) {
+    let Some(images) = ctx.images else {
+        return;
+    };
+    match images.image(&icon.src, icon.cross_origin.as_deref()) {
+        ImageState::Loading => rep.pending_images += 1,
+        ImageState::Failed => {}
+        ImageState::Ready(b) => {
+            let l = icon_layout(icon, [b.width as f32, b.height as f32]);
+            let Some(src) = bitmap_to_pixmap(&b, Some(l.src), icon.color) else {
+                return;
+            };
+            let t = icon_transform(icon, &l, pos, ctx.ratio);
+            draw_bitmap(pm, &src, t, icon.opacity);
+            rep.icons_drawn += 1;
+        }
+    }
+}
+
+fn draw_label(
+    pm: &mut Pixmap,
+    anchor: [f32; 2],
+    angle: f32,
+    layout: &LabelLayout,
+    style: &TextStyle,
+    ctx: &RasterCtx,
+    rep: &mut RasterReport,
+) {
+    let Some(tp) = ctx.text else {
+        return;
+    };
+    let Some(bmp) = tp.render_label(layout, style, ctx.ratio) else {
+        return;
+    };
+    let Some(src) = bitmap_to_pixmap(&bmp, None, None) else {
+        return;
+    };
+    let t = label_transform(style, layout, anchor, angle, ctx.ratio);
+    draw_bitmap(pm, &src, t, 1.0);
+    rep.labels_drawn += 1;
+}
+
+fn draw_labels(
+    pm: &mut Pixmap,
+    shapes: &Shapes,
+    style: &TextStyle,
+    view: &View,
+    (w, h): (f64, f64),
+    ctx: &RasterCtx,
+    rep: &mut RasterReport,
+) {
+    let Some(tp) = ctx.text else {
+        return;
+    };
+    let Some(layout) = layout_label(style, tp) else {
+        return;
+    };
+    let px =
+        |l: &[[f64; 2]]| -> Vec<[f32; 2]> { l.iter().map(|p| to_pixel(view, *p, w, h)).collect() };
+    if style.placement == TextPlacement::Line && !shapes.lines.is_empty() {
+        // Straight label on one segment, rotated to its angle (no curved
+        // text path as in OL's textpath.js).
+        for l in &shapes.lines {
+            if let Some((p, a)) = line_label_anchor(&px(l), layout.text_size[0] * ctx.ratio) {
+                draw_label(pm, p, a, &layout, style, ctx, rep);
+            }
+        }
+        return;
+    }
+    for pt in &shapes.points {
+        draw_label(pm, to_pixel(view, *pt, w, h), 0.0, &layout, style, ctx, rep);
+    }
+    for l in &shapes.lines {
+        if let Some(p) = line_midpoint(&px(l)) {
+            draw_label(pm, p, 0.0, &layout, style, ctx, rep);
+        }
+    }
+    for poly in &shapes.polygons {
+        if let Some(p) = poly.first().and_then(|r| ring_centroid(&px(r))) {
+            draw_label(pm, p, 0.0, &layout, style, ctx, rep);
         }
     }
 }
@@ -271,7 +423,24 @@ pub fn rasterize_features(
     w: u32,
     h: u32,
 ) -> Option<Pixmap> {
+    rasterize_features_with(features, view, w, h, &RasterCtx::default()).map(|r| r.0)
+}
+
+/// [`rasterize_features`] with icon and text providers. Labels are drawn
+/// after the feature's geometry and image; icons whose image is still
+/// loading are skipped and counted in the report.
+pub fn rasterize_features_with(
+    features: &[RenderFeature],
+    view: &View,
+    w: u32,
+    h: u32,
+    ctx: &RasterCtx,
+) -> Option<(Pixmap, RasterReport)> {
     let mut pm = Pixmap::new(w, h)?;
+    let mut rep = RasterReport {
+        image_generation: ctx.images.map_or(0, |p| p.generation()),
+        ..Default::default()
+    };
     for (fi, si) in draw_order(features) {
         let f = &features[fi];
         let st = &f.style[si];
@@ -282,9 +451,17 @@ pub fn rasterize_features(
             },
             None => &f.shapes,
         };
-        draw_shapes(&mut pm, shapes, st, view, (w as f64, h as f64));
+        draw_shapes(
+            &mut pm,
+            shapes,
+            st,
+            view,
+            (w as f64, h as f64),
+            ctx,
+            &mut rep,
+        );
     }
-    Some(pm)
+    Some((pm, rep))
 }
 
 #[cfg(test)]
@@ -500,6 +677,150 @@ mod tests {
             rasterize_features(&[feat(pts, ci, 0)], &View::new([0.0, 0.0], 1.0), 100, 100).unwrap();
         assert_eq!(rgba(&pm, 25, 50), (0, 0, 255, 255));
         assert_eq!(px(&pm, 25 + 10, 50), 0);
+    }
+
+    #[test]
+    fn icon_pending_then_ready_signals_rerender() {
+        use crate::label::{Bitmap, FakeImages};
+        use crate::style::IconStyle;
+        let imgs = FakeImages::default();
+        let pts = Shapes {
+            points: vec![[0.0, 0.0]],
+            ..Default::default()
+        };
+        let st = FeatureStyle {
+            image: Some(ImageStyle::Icon(IconStyle {
+                src: "a.png".into(),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let fs = [feat(pts, st, 0)];
+        let v = View::new([0.0, 0.0], 1.0);
+        let ctx = RasterCtx {
+            images: Some(&imgs),
+            ..Default::default()
+        };
+        let (pm, rep) = rasterize_features_with(&fs, &v, 100, 100, &ctx).unwrap();
+        assert_eq!(px(&pm, 50, 50), 0);
+        assert_eq!((rep.pending_images, rep.icons_drawn), (1, 0));
+        assert!(!rep.needs_rerender(Some(&imgs)));
+        assert_eq!(imgs.requested(), vec!["a.png".to_string()]);
+        imgs.make_ready("a.png", Bitmap::solid(10, 10, [255, 0, 0, 255]));
+        assert!(rep.needs_rerender(Some(&imgs)));
+        let (pm, rep) = rasterize_features_with(&fs, &v, 100, 100, &ctx).unwrap();
+        assert_eq!(rgba(&pm, 50, 50), (255, 0, 0, 255));
+        assert_eq!(rgba(&pm, 45, 45), (255, 0, 0, 255));
+        assert_eq!(px(&pm, 43, 50), 0);
+        assert_eq!(rep.icons_drawn, 1);
+        assert!(!rep.needs_rerender(Some(&imgs)));
+    }
+
+    #[test]
+    fn icon_tint_opacity_scale_and_anchor() {
+        use crate::label::{Bitmap, FakeImages};
+        use crate::style::{IconAnchorUnits, IconStyle};
+        let imgs = FakeImages::default();
+        imgs.make_ready("w", Bitmap::solid(10, 10, [255, 255, 255, 255]));
+        let st = FeatureStyle {
+            image: Some(ImageStyle::Icon(IconStyle {
+                src: "w".into(),
+                color: Some([1.0, 0.0, 0.0, 1.0]),
+                opacity: 0.5,
+                scale: [2.0, 2.0],
+                anchor: [0.0, 0.0],
+                anchor_x_units: IconAnchorUnits::Pixels,
+                anchor_y_units: IconAnchorUnits::Pixels,
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let pts = Shapes {
+            points: vec![[0.0, 0.0]],
+            ..Default::default()
+        };
+        let ctx = RasterCtx {
+            images: Some(&imgs),
+            ..Default::default()
+        };
+        let (pm, _) = rasterize_features_with(
+            &[feat(pts, st, 0)],
+            &View::new([0.0, 0.0], 1.0),
+            100,
+            100,
+            &ctx,
+        )
+        .unwrap();
+        // Top-left anchored at (50,50), 20x20 after scale.
+        let c = rgba(&pm, 60, 60);
+        assert_eq!((c.1, c.2), (0, 0));
+        assert!(
+            (c.0 as i32 - 128).abs() <= 1 && (c.3 as i32 - 128).abs() <= 1,
+            "{c:?}"
+        );
+        assert_eq!(px(&pm, 48, 60), 0);
+        assert_eq!(px(&pm, 75, 60), 0);
+    }
+
+    #[test]
+    fn labels_point_and_line_placement() {
+        use crate::label::FakeText;
+        use crate::style::TextStyle;
+        let ft = FakeText::default();
+        let ctx = RasterCtx {
+            text: Some(&ft),
+            ..Default::default()
+        };
+        let v = View::new([0.0, 0.0], 1.0);
+        let ts = TextStyle {
+            text: "abcd".into(),
+            fill: Some(Fill { color: RED }),
+            ..Default::default()
+        };
+        let st = FeatureStyle {
+            text: Some(ts.clone()),
+            ..Default::default()
+        };
+        let pts = Shapes {
+            points: vec![[0.0, 0.0]],
+            ..Default::default()
+        };
+        let (pm, rep) = rasterize_features_with(&[feat(pts, st, 0)], &v, 100, 100, &ctx).unwrap();
+        assert_eq!(rep.labels_drawn, 1);
+        // 24x12 box centered on (50,50).
+        assert_eq!(rgba(&pm, 40, 46), (255, 0, 0, 255));
+        assert_eq!(px(&pm, 36, 50), 0);
+        assert_eq!(px(&pm, 50, 60), 0);
+        // Line placement: vertical line, label rotated 90 degrees.
+        let line = Shapes {
+            lines: vec![vec![[0.0, -40.0], [0.0, 40.0]]],
+            ..Default::default()
+        };
+        let st = FeatureStyle {
+            text: Some(TextStyle {
+                placement: crate::style::TextPlacement::Line,
+                ..ts
+            }),
+            ..Default::default()
+        };
+        let (pm, rep) = rasterize_features_with(&[feat(line, st, 0)], &v, 100, 100, &ctx).unwrap();
+        assert_eq!(rep.labels_drawn, 1);
+        assert_eq!(rgba(&pm, 50, 40), (255, 0, 0, 255));
+        assert_eq!(px(&pm, 40, 50), 0);
+        // No provider: labels silently skipped.
+        let st = FeatureStyle {
+            text: Some(TextStyle {
+                text: "x".into(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let pts = Shapes {
+            points: vec![[0.0, 0.0]],
+            ..Default::default()
+        };
+        let pm = rasterize_features(&[feat(pts, st, 0)], &v, 100, 100).unwrap();
+        assert_eq!(px(&pm, 50, 50), 0);
     }
 
     #[test]

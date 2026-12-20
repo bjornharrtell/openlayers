@@ -13,8 +13,9 @@ use ol_geom::feature::Id;
 use ol_geom::geo_types::{Coord, Geometry as G};
 use ol_geom::query;
 use ol_geom::{Feature, Geometry};
+use ol_render::label::icon_hit_box;
 use ol_render::shapes::{flatten_map, Shapes};
-use ol_render::style::{FeatureStyle, RenderFeature};
+use ol_render::style::{FeatureStyle, ImageStyle, RenderFeature};
 use ol_source::{ReadOptions, Uid, VectorSource};
 use serde_json::{Map, Value};
 use std::cell::{Cell, RefCell};
@@ -762,6 +763,27 @@ pub fn style_hits(g: &G<f64>, c: [f64; 2], res: f64, tol_px: f64, st: &FeatureSt
             let Some(img) = &st.image else {
                 return false;
             };
+            if let ImageStyle::Icon(icon) = img {
+                // Hit area = scaled icon box (declared size only).
+                let Some(b) = icon_hit_box(icon) else {
+                    return false;
+                };
+                let pts: Vec<Coord<f64>> = match g {
+                    G::Point(p) => vec![p.0],
+                    G::MultiPoint(m) => m.0.iter().map(|p| p.0).collect(),
+                    _ => vec![],
+                };
+                let t = tol_px;
+                return pts.iter().any(|p| {
+                    // Screen y is down; map y is up.
+                    let dx = (c[0] - p.x) / res;
+                    let dy = -(c[1] - p.y) / res;
+                    dx >= b[0] as f64 - t
+                        && dx <= b[2] as f64 + t
+                        && dy >= b[1] as f64 - t
+                        && dy <= b[3] as f64 + t
+                });
+            }
             let r = symbol_radius_px(img) as f64;
             query::distance_to_point(g, c).is_some_and(|d| d <= (r + tol_px) * res)
         }

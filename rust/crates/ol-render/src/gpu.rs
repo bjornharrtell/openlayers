@@ -1,5 +1,6 @@
 //! wgpu renderer (WebGPU only; wasm32 only). Draws XYZ tiles then vector
 //! fill/stroke.
+use crate::label::{ImageProvider, TextProvider};
 use crate::overlay::{overlay_matrix, Settle, ViewState};
 use crate::raster;
 use crate::tri;
@@ -13,6 +14,7 @@ use crate::tiles::{
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use ol_core::view::View;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use wgpu::util::DeviceExt;
 
 #[repr(C)]
@@ -67,6 +69,11 @@ pub struct Renderer {
     uniform_layout: wgpu::BindGroupLayout,
     /// rearcut-triangulated polygons (vertex-colored, GPU drawn).
     tris: Option<(wgpu::Buffer, wgpu::Buffer, u32)>,
+    /// Browser-backed icon/text providers (None: icons and labels skipped).
+    images: Option<Rc<dyn ImageProvider>>,
+    text: Option<Rc<dyn TextProvider>>,
+    /// Device pixels per CSS pixel for icon/label scaling.
+    pixel_ratio: f32,
 }
 
 /// Cached state of one vector layer.
@@ -79,6 +86,10 @@ struct Slot {
     view: Option<ViewState>,
     settle: Settle,
     dirty: bool,
+    /// Icons were skipped last pass because their image was loading.
+    pending_images: bool,
+    /// Image provider generation seen by the last pass.
+    image_gen: u64,
     /// Per-frame matrix + opacity placing the cached quad.
     uniform: wgpu::Buffer,
     bind: wgpu::BindGroup,
@@ -243,7 +254,32 @@ impl Renderer {
             slots: Vec::new(),
             uniform_layout: ubl,
             tris: None,
+            images: None,
+            text: None,
+            pixel_ratio: web_sys::window().map_or(1.0, |w| w.device_pixel_ratio() as f32),
         })
+    }
+
+    /// Install the icon image and label text providers; re-rasterizes all
+    /// vector layers.
+    pub fn set_providers(
+        &mut self,
+        images: Option<Rc<dyn ImageProvider>>,
+        text: Option<Rc<dyn TextProvider>>,
+    ) {
+        self.images = images;
+        self.text = text;
+        for s in &mut self.slots {
+            s.dirty = true;
+        }
+    }
+
+    fn slot_stale(&self, s: &Slot) -> bool {
+        s.pending_images
+            && self
+                .images
+                .as_ref()
+                .is_some_and(|p| p.generation() != s.image_gen)
     }
 
     /// Replace the GeoJSON shapes; triggers a re-rasterization.
@@ -315,6 +351,8 @@ impl Renderer {
                     view: None,
                     settle: Settle::default(),
                     dirty: true,
+                    pending_images: false,
+                    image_gen: 0,
                     uniform,
                     bind,
                 }
@@ -488,7 +526,9 @@ impl Renderer {
     /// further frame is needed so it can re-rasterize once the view settles.
     /// Hosts should keep requesting frames while this is true.
     pub fn overlay_pending(&self) -> bool {
-        self.slots.iter().any(|s| s.settle.pending())
+        self.slots
+            .iter()
+            .any(|s| s.settle.pending() || self.slot_stale(s))
     }
 
     /// Re-rasterize each layer's overlay when data/size changed or the view
@@ -513,7 +553,8 @@ impl Renderer {
             w as f64,
             h as f64,
         ];
-        if !slot.settle.should_rasterize(key, now_ms, slot.dirty) {
+        let dirty = slot.dirty || self.slot_stale(slot);
+        if !slot.settle.should_rasterize(key, now_ms, dirty) {
             return;
         }
         slot.dirty = false;
@@ -522,9 +563,18 @@ impl Renderer {
             resolution: view.resolution(),
             rotation: view.rotation(),
         });
-        let Some(pm) = raster::rasterize_features(&slot.data.features, view, w, h) else {
+        let ctx = raster::RasterCtx {
+            images: self.images.as_deref(),
+            text: self.text.as_deref(),
+            ratio: self.pixel_ratio,
+        };
+        let Some((pm, rep)) =
+            raster::rasterize_features_with(&slot.data.features, view, w, h, &ctx)
+        else {
             return;
         };
+        slot.pending_images = rep.pending_images > 0;
+        slot.image_gen = rep.image_generation;
         let size = wgpu::Extent3d {
             width: w,
             height: h,

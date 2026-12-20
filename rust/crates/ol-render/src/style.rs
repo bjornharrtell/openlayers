@@ -119,10 +119,163 @@ impl Default for RegularShape {
     }
 }
 
+/// `Icon` anchor unit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum IconAnchorUnits {
+    #[default]
+    Fraction,
+    Pixels,
+}
+
+/// Corner of the icon the anchor is measured from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum IconOrigin {
+    #[default]
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+/// `ol/style/Icon`. Pixels come from an `ImageProvider` keyed by `src`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IconStyle {
+    pub src: String,
+    /// Anchor, in `anchor_x_units`/`anchor_y_units` (default fraction 0.5).
+    pub anchor: [f32; 2],
+    pub anchor_x_units: IconAnchorUnits,
+    pub anchor_y_units: IconAnchorUnits,
+    pub anchor_origin: IconOrigin,
+    /// Tint, multiplied into the image color.
+    pub color: Option<Rgba>,
+    pub opacity: f32,
+    pub scale: [f32; 2],
+    /// Radians, clockwise.
+    pub rotation: f32,
+    /// Stored only; the rasterizer does not apply it.
+    pub rotate_with_view: bool,
+    /// Sub-rectangle size (sprite sheets), with `offset` as its origin.
+    pub size: Option<[f32; 2]>,
+    pub offset: [f32; 2],
+    pub width: Option<f32>,
+    pub height: Option<f32>,
+    /// Pixels; x right, y up.
+    pub displacement: [f32; 2],
+    pub cross_origin: Option<String>,
+    /// Declared image size (OL `imgSize`); used before the image loads.
+    pub img_size: Option<[f32; 2]>,
+}
+
+impl Default for IconStyle {
+    fn default() -> Self {
+        Self {
+            src: String::new(),
+            anchor: [0.5, 0.5],
+            anchor_x_units: IconAnchorUnits::Fraction,
+            anchor_y_units: IconAnchorUnits::Fraction,
+            anchor_origin: IconOrigin::TopLeft,
+            color: None,
+            opacity: 1.0,
+            scale: [1.0, 1.0],
+            rotation: 0.0,
+            rotate_with_view: false,
+            size: None,
+            offset: [0.0, 0.0],
+            width: None,
+            height: None,
+            displacement: [0.0, 0.0],
+            cross_origin: None,
+            img_size: None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum ImageStyle {
     Circle(CircleStyle),
     RegularShape(RegularShape),
+    Icon(IconStyle),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextAlign {
+    Left,
+    Right,
+    #[default]
+    Center,
+    End,
+    Start,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextBaseline {
+    Bottom,
+    Top,
+    #[default]
+    Middle,
+    Alphabetic,
+    Hanging,
+    Ideographic,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextPlacement {
+    #[default]
+    Point,
+    Line,
+}
+
+/// `ol/style/Text`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextStyle {
+    /// Plain text; `\n` separates lines.
+    pub text: String,
+    /// CSS font string, passed through to Canvas2D.
+    pub font: String,
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub scale: [f32; 2],
+    pub rotation: f32,
+    /// Stored only; the rasterizer does not apply it.
+    pub rotate_with_view: bool,
+    pub text_align: TextAlign,
+    pub text_baseline: TextBaseline,
+    pub placement: TextPlacement,
+    pub max_angle: f32,
+    pub overflow: bool,
+    pub fill: Option<Fill>,
+    pub stroke: Option<Stroke>,
+    pub background_fill: Option<Fill>,
+    pub background_stroke: Option<Stroke>,
+    /// top, right, bottom, left (CSS px); only used with a background.
+    pub padding: [f32; 4],
+}
+
+impl Default for TextStyle {
+    /// OpenLayers defaults: `10px sans-serif`, fill `#333`, centered.
+    fn default() -> Self {
+        Self {
+            text: String::new(),
+            font: "10px sans-serif".into(),
+            offset_x: 0.0,
+            offset_y: 0.0,
+            scale: [1.0, 1.0],
+            rotation: 0.0,
+            rotate_with_view: false,
+            text_align: TextAlign::Center,
+            text_baseline: TextBaseline::Middle,
+            placement: TextPlacement::Point,
+            max_angle: std::f32::consts::FRAC_PI_4,
+            overflow: false,
+            fill: Some(Fill {
+                color: [0.2, 0.2, 0.2, 1.0],
+            }),
+            stroke: None,
+            background_fill: None,
+            background_stroke: None,
+            padding: [0.0; 4],
+        }
+    }
 }
 
 /// Per-feature style (OL `Style`). Named `FeatureStyle` to coexist with the
@@ -133,6 +286,8 @@ pub struct FeatureStyle {
     pub stroke: Option<Stroke>,
     /// Point symbol. Points without an image are not drawn.
     pub image: Option<ImageStyle>,
+    /// Label drawn on top of the geometry and image.
+    pub text: Option<TextStyle>,
     pub z_index: Option<i32>,
     /// Name of an alternative geometry in `RenderFeature::geometries`.
     pub geometry: Option<String>,
