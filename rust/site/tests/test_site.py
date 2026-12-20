@@ -97,7 +97,7 @@ const x = await import('../src/ol/View.js');
 
     def test_problems(self):
         probs = L.find_problems(L.extract_imports(self.SRC), MODS)
-        self.assertEqual(probs, ['ol/View.js', 'ol/interaction/Draw.js', 'ol/proj.js#toLonLat', 'proj4'])
+        self.assertEqual(probs, ['ol/View.js', 'ol/interaction/Draw.js', 'ol/proj.js#toLonLat'])
         self.assertEqual(L.find_problems(L.extract_imports("import Map from 'ol/Map.js';"), MODS), [])
         self.assertEqual(L.find_problems(L.extract_imports("import {Map} from 'ol/Map.js';"), MODS), ['ol/Map.js#Map'])
 
@@ -126,6 +126,22 @@ class Shims(unittest.TestCase):
         self.assertIn('from "./_runtime.js"', s)
         self.assertIn('from "../alias/proj.js"', s)
         self.assertIn('export const toLonLat = A0.toLonLat;', s)
+
+    def test_bare_alias(self):
+        # `proj4` resolves through the import map and is not a problem.
+        src = "import proj4 from 'proj4';\nimport {register} from 'ol/proj/proj4.js';\nimport x from 'other';"
+        mods = {'ol/proj/proj4.js': {'register': 'alias:proj4-register.js:register'}}
+        self.assertEqual(L.find_problems(L.extract_imports(src), mods), ['other'])
+        im = L.build_importmap(mods, '../../')['imports']
+        self.assertEqual(im['proj4'], '../../alias/proj4.js')
+        self.assertEqual(L.rewrite_specifier('proj4'), 'proj4')
+        t = L.load_exports()
+        self.assertEqual(t['modules']['ol/proj/proj4.js'], {'register': 'alias:proj4-register.js:register'})
+        for f in L.BARE_ALIASES.values():
+            self.assertTrue(os.path.exists(os.path.join(L.SITE, f)))
+        s = L.shim_source('ol/proj/proj4.js', mods['ol/proj/proj4.js'])
+        self.assertIn('from "../../alias/proj4-register.js"', s)
+        self.assertIn('export const register = A0.register;', s)
 
     def test_runtime_single_init(self):
         s = L.runtime_source(['Map', 'View'])

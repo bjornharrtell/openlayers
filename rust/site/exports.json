@@ -31,6 +31,7 @@
   "MultiPoint",
   "MultiPolygon",
   "OSM",
+  "TileJSON",
   "Overlay",
   "PinchRotate",
   "PinchZoom",
@@ -209,6 +210,12 @@
    "fromUserCoordinate": "facade:proj_fromUserCoordinate",
    "toUserExtent": "facade:proj_toUserExtent",
    "fromUserExtent": "facade:proj_fromUserExtent"
+  },
+  "ol/proj/proj4.js": {
+   "register": "alias:proj4-register.js:register"
+  },
+  "ol/source/TileJSON.js": {
+   "default": "facade:TileJSON"
   },
   "ol/tilegrid.js": {
    "createXYZ": "facade:tilegrid_createXYZ",

@@ -58,3 +58,18 @@ facade runtime behaviour are untested; only the generators and pure
 functions are tested. Facade gaps (see `ol-wasm/PORT_STATUS.md`) mean many
 mappable examples will still behave differently: the check only tests
 imports, not the API calls used.
+
+## proj4 shim (Phase 7 step 4)
+
+- `alias/proj4.js` serves the bare `import proj4 from 'proj4'` (import map
+  entry from `site_lib.BARE_ALIASES`; `check_imports.py` no longer lists
+  `proj4`). No real proj4 is loaded. Supported: `proj4.defs(code, def)`,
+  `proj4.defs(code)`, `proj4.defs([[code, def], ...])`, `proj4(from, to,
+  coord)`, `proj4(from, to).forward/inverse`, `proj4(to, coord)`. Transforms
+  go through the facade `transform`, so codes must be registered first.
+- `alias/proj4-register.js` is `ol/proj/proj4.js`: `register(proj4)` calls
+  `addProj4Definition` for each definition added since the last call (no
+  extents; examples then call `get(code).setExtent(...)`, now supported by
+  `ProjectionInfo`). `fromProjectionCode` is not provided.
+- `ol/source/TileJSON.js` maps to the facade `TileJSON`.
+- Unverified: all of this in a browser.

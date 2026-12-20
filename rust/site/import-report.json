@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 107,
+ "mappable": 114,
  "examples": {
   "accessible": {
    "modules": [
@@ -371,10 +371,9 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj/proj4.js",
+    "ol/proj/proj4.js#fromProjectionCode",
     "ol/source/GeoTIFF.js",
-    "ol/source/TileDebug.js",
-    "proj4"
+    "ol/source/TileDebug.js"
    ],
    "mappable": false
   },
@@ -400,9 +399,7 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj/proj4.js",
-    "ol/source/GeoTIFF.js",
-    "proj4"
+    "ol/source/GeoTIFF.js"
    ],
    "mappable": false
   },
@@ -952,9 +949,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/proj/proj4.js",
-    "ol/render/Feature.js",
-    "proj4"
+    "ol/render/Feature.js"
    ],
    "mappable": false
   },
@@ -1372,9 +1367,7 @@
     "ol/View.js#withHigherResolutions",
     "ol/View.js#withLowerResolutions",
     "ol/layer/WebGLTile.js",
-    "ol/proj/proj4.js",
-    "ol/source/GeoZarr.js",
-    "proj4"
+    "ol/source/GeoZarr.js"
    ],
    "mappable": false
   },
@@ -1926,10 +1919,8 @@
     "ol/proj.js",
     "ol/source/TileJSON.js"
    ],
-   "unmapped": [
-    "ol/source/TileJSON.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "layer-group": {
    "modules": [
@@ -1942,8 +1933,7 @@
     "ol/source/TileJSON.js"
    ],
    "unmapped": [
-    "ol/layer/Group.js",
-    "ol/source/TileJSON.js"
+    "ol/layer/Group.js"
    ],
    "mappable": false
   },
@@ -2009,10 +1999,8 @@
     "ol/source/OSM.js",
     "ol/source/TileJSON.js"
    ],
-   "unmapped": [
-    "ol/source/TileJSON.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "lazy-source": {
    "modules": [
@@ -2284,10 +2272,8 @@
     "ol/source/OSM.js",
     "ol/source/TileJSON.js"
    ],
-   "unmapped": [
-    "ol/source/TileJSON.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "min-zoom": {
    "modules": [
@@ -2423,9 +2409,7 @@
    ],
    "unmapped": [
     "ol/layer/WebGLTile.js",
-    "ol/proj/proj4.js",
-    "ol/source/GeoTIFF.js",
-    "proj4"
+    "ol/source/GeoTIFF.js"
    ],
    "mappable": false
   },
@@ -2763,9 +2747,7 @@
     "html2canvas",
     "jspdf",
     "ol/format/WMTSCapabilities.js",
-    "ol/proj/proj4.js",
-    "ol/source/WMTS.js",
-    "proj4"
+    "ol/source/WMTS.js"
    ],
    "mappable": false
   },
@@ -2882,10 +2864,8 @@
    "unmapped": [
     "ol/format/WMTSCapabilities.js",
     "ol/layer/WebGLTile.js",
-    "ol/proj/proj4.js",
     "ol/source/TileImage.js",
-    "ol/source/WMTS.js",
-    "proj4"
+    "ol/source/WMTS.js"
    ],
    "mappable": false
   },
@@ -2905,9 +2885,7 @@
    "unmapped": [
     "ol/layer/Graticule.js",
     "ol/proj.js#getTransform",
-    "ol/proj/proj4.js",
-    "ol/source/TileDebug.js",
-    "proj4"
+    "ol/source/TileDebug.js"
    ],
    "mappable": false
   },
@@ -2923,11 +2901,8 @@
     "ol/source/ImageStatic.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/proj/proj4.js",
-    "proj4"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "reprojection-wgs84": {
    "modules": [
@@ -2998,11 +2973,8 @@
     "ol/proj/proj4.js",
     "ol/source/OSM.js"
    ],
-   "unmapped": [
-    "ol/proj/proj4.js",
-    "proj4"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "screen-capture": {
    "modules": [
@@ -3089,10 +3061,8 @@
     "ol/source/OSM.js",
     "ol/source/TileJSON.js"
    ],
-   "unmapped": [
-    "ol/source/TileJSON.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "sentinel-hub": {
    "modules": [
@@ -3229,9 +3199,7 @@
    ],
    "unmapped": [
     "ol/layer/Graticule.js",
-    "ol/proj/Projection.js",
-    "ol/proj/proj4.js",
-    "proj4"
+    "ol/proj/Projection.js"
    ],
    "mappable": false
   },
@@ -3245,9 +3213,7 @@
    ],
    "unmapped": [
     "ol-stac",
-    "ol/layer/WebGLTile.js",
-    "ol/proj/proj4.js",
-    "proj4"
+    "ol/layer/WebGLTile.js"
    ],
    "mappable": false
   },
@@ -3454,10 +3420,8 @@
     "ol/layer/Tile.js",
     "ol/source/TileJSON.js"
    ],
-   "unmapped": [
-    "ol/source/TileJSON.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "tissot": {
    "modules": [
@@ -3596,7 +3560,6 @@
     "ol/source/UTFGrid.js"
    ],
    "unmapped": [
-    "ol/source/TileJSON.js",
     "ol/source/UTFGrid.js"
    ],
    "mappable": false
@@ -3785,9 +3748,7 @@
     "ol/tilegrid.js"
    ],
    "unmapped": [
-    "ol-mapbox-style",
-    "ol/proj/proj4.js",
-    "proj4"
+    "ol-mapbox-style"
    ],
    "mappable": false
   },
@@ -4138,9 +4099,7 @@
     "ol/source/ImageWMS.js"
    ],
    "unmapped": [
-    "ol/proj/Projection.js",
-    "ol/proj/proj4.js",
-    "proj4"
+    "ol/proj/Projection.js"
    ],
    "mappable": false
   },
@@ -4480,38 +4439,6 @@
    "synthetic-points",
    "webgl-layer-swipe"
   ],
-  "ol/proj/proj4.js": [
-   "cog-modeltransformation",
-   "cog-projection",
-   "equal-earth-geojson",
-   "geozarr-datacube",
-   "multiple-cogs",
-   "print-to-scale",
-   "reprojection",
-   "reprojection-by-code",
-   "reprojection-image",
-   "scaleline-indiana-east",
-   "sphere-mollweide",
-   "stac-item",
-   "vector-tiles-reprojected",
-   "wms-image-custom-proj"
-  ],
-  "proj4": [
-   "cog-modeltransformation",
-   "cog-projection",
-   "equal-earth-geojson",
-   "geozarr-datacube",
-   "multiple-cogs",
-   "print-to-scale",
-   "reprojection",
-   "reprojection-by-code",
-   "reprojection-image",
-   "scaleline-indiana-east",
-   "sphere-mollweide",
-   "stac-item",
-   "vector-tiles-reprojected",
-   "wms-image-custom-proj"
-  ],
   "ol/View.js#getView": [
    "cog",
    "cog-custom-client",
@@ -4589,15 +4516,6 @@
    "region-growing",
    "sea-level",
    "shaded-relief"
-  ],
-  "ol/source/TileJSON.js": [
-   "layer-extent",
-   "layer-group",
-   "layer-zoom-limits",
-   "min-max-resolution",
-   "semi-transparent-layer",
-   "tilejson",
-   "utfgrid"
   ],
   "ol/source/WMTS.js": [
    "print-to-scale",
@@ -4920,6 +4838,9 @@
   ],
   "ol/proj.js#getTransform": [
    "reprojection-by-code"
+  ],
+  "ol/proj/proj4.js#fromProjectionCode": [
+   "cog-modeltransformation"
   ],
   "ol/render/Feature.js": [
    "equal-earth-geojson"

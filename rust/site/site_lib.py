@@ -163,6 +163,9 @@ def extract_imports(src):
     return out
 
 
+# Bare specifiers served by a file in alias/ (an import-map entry each).
+BARE_ALIASES = {'proj4': 'alias/proj4.js'}
+
 _OL_SPEC_RE = re.compile(r'^(?:\.{1,2}/src/)?(ol/.*)$')
 
 
@@ -206,6 +209,8 @@ def find_problems(imports, modules):
     problems = set()
     for imp in imports:
         kind, mod = classify_specifier(imp['spec'])
+        if kind == 'external' and mod in BARE_ALIASES:
+            continue
         if kind in ('external', 'local'):
             problems.add(mod)
         elif kind == 'ol':
@@ -333,6 +338,8 @@ def build_importmap(modules, prefix='./'):
     for mod in sorted(list(modules) + ['ol/_empty.js']):
         imports[mod] = prefix + mod
         imports['../src/' + mod] = prefix + mod
+    for spec, path in BARE_ALIASES.items():
+        imports[spec] = prefix + path
     return {'imports': imports}
 
 
