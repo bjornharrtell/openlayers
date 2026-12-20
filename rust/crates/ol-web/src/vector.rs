@@ -178,6 +178,8 @@ pub struct SourceCell {
     /// View projection of the map showing this source (set lazily by the
     /// map before a load starts, so creation order does not matter).
     view_projection: RefCell<Option<String>>,
+    /// Format of `url` data other than GeoJSON (None = GeoJSON).
+    format: RefCell<Option<(crate::formats::Kind, crate::formats::FormatReader)>>,
 }
 
 impl SourceCell {
@@ -211,6 +213,7 @@ impl SourceCell {
             projections: RefCell::new(("EPSG:4326".into(), "EPSG:3857".into())),
             feature_explicit: Cell::new(false),
             view_projection: RefCell::new(None),
+            format: RefCell::new(None),
         })
     }
 
@@ -459,6 +462,45 @@ impl SourceCell {
         }
         self.flush(&[]);
         Ok(uids.len())
+    }
+
+    /// Use a non-GeoJSON format for `url` loads.
+    pub fn set_format(&self, kind: Option<(crate::formats::Kind, crate::formats::FormatReader)>) {
+        *self.format.borrow_mut() = kind;
+    }
+    /// The format wants binary responses.
+    pub fn format_is_binary(&self) -> bool {
+        self.format
+            .borrow()
+            .as_ref()
+            .is_some_and(|f| f.0.is_binary())
+    }
+    /// Replace the contents with features read by the installed format
+    /// (GeoJSON text when none). On error the source is unchanged.
+    pub fn set_from_payload(&self, p: &crate::formats::Payload) -> Result<usize, String> {
+        let reader = self.format.borrow().as_ref().map(|f| f.1.clone());
+        let Some(reader) = reader else {
+            return match p {
+                crate::formats::Payload::Text(t) => self.set_from_text(t),
+                crate::formats::Payload::Bytes(b) => {
+                    self.set_from_text(&String::from_utf8_lossy(b))
+                }
+            };
+        };
+        let (data, feature) = self.projections();
+        let read = reader(p, &data, &feature)?;
+        self.clear();
+        let cells: Vec<Rc<FeatureCell>> = read
+            .into_iter()
+            .map(|(f, styles)| {
+                let c = FeatureCell::new(f);
+                if let Some(s) = styles {
+                    c.set_own_style(Some(StyleDef::Static(s)));
+                }
+                c
+            })
+            .collect();
+        Ok(self.add_features(&cells))
     }
 
     // ---- queries (cells) ----

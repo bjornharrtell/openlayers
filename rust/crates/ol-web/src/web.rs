@@ -477,13 +477,19 @@ async fn load_geojson(
     let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(url))
         .await?
         .dyn_into()?;
-    let text = JsFuture::from(resp.text()?)
-        .await?
-        .as_string()
-        .unwrap_or_default();
+    let payload = if src.format_is_binary() {
+        let buf = JsFuture::from(resp.array_buffer()?).await?;
+        crate::formats::Payload::Bytes(js_sys::Uint8Array::new(&buf).to_vec())
+    } else {
+        let text = JsFuture::from(resp.text()?)
+            .await?
+            .as_string()
+            .unwrap_or_default();
+        crate::formats::Payload::Text(text)
+    };
     // A newer setUrl may have superseded this load.
     if src.is_current_load(generation) {
-        src.set_from_text(&text)
+        src.set_from_payload(&payload)
             .map_err(|e| JsValue::from_str(&e))?;
         st.borrow_mut().dirty = true;
     }

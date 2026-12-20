@@ -4,6 +4,7 @@
 mod browser_style;
 pub mod condition;
 pub mod edit;
+pub mod formats;
 pub mod geomjson;
 pub mod logic;
 pub mod style_spec;
