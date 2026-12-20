@@ -9,8 +9,9 @@
 //! never re-runs a style function for a tile that is already styled. The
 //! slot is re-pushed to the renderer only when `version` changes (visible
 //! tile set, new tile, restyle).
+use crate::logic::{LayerCell, LayerKind, LayerSet, ViewCell};
 use crate::style_spec::symbol_radius_px;
-use crate::tile_layers::tile_url;
+use crate::tile_layers::{tile_url, LayerSource};
 use crate::vector::{style_hits, FeatureCell, StyleDef};
 use ol_core::tilegrid::{TileCoord, TileGrid, WORLD_EXTENT};
 use ol_format::mvt::{read_features, MvtOptions};
@@ -442,6 +443,128 @@ impl VtLayer {
     }
 }
 
+/// A vector tile layer as the map sees it: the tile state plus the layer
+/// style (kept here so `LayerCell` stays unchanged).
+pub struct VtEntry {
+    pub layer: Rc<VtLayer>,
+    style: RefCell<StyleDef>,
+    style_gen: Cell<u64>,
+}
+
+impl VtEntry {
+    pub fn new(spec: VtSpec) -> Rc<Self> {
+        Rc::new(Self {
+            layer: VtLayer::new(spec),
+            style: RefCell::new(StyleDef::Static(crate::style_spec::default_style())),
+            style_gen: Cell::new(1),
+        })
+    }
+    pub fn style(&self) -> StyleDef {
+        self.style.borrow().clone()
+    }
+    /// Replace the layer style; all tiles are styled again when shown.
+    pub fn set_style(&self, s: StyleDef) {
+        *self.style.borrow_mut() = s;
+        self.style_gen.set(self.style_gen.get() + 1);
+    }
+    pub fn style_gen(&self) -> u64 {
+        self.style_gen.get()
+    }
+    /// Style stale visible tiles (JS style functions run here).
+    pub fn refresh(&self, resolution: f64) -> bool {
+        let st = self.style();
+        self.layer.refresh(&st, self.style_gen.get(), resolution)
+    }
+}
+
+thread_local! {
+    static ENTRIES: RefCell<HashMap<u32, Rc<VtEntry>>> = RefCell::new(HashMap::new());
+}
+
+/// Register the vector tile state of the layer with `LayerCell::uid`.
+pub fn register(uid: u32, e: Rc<VtEntry>) {
+    ENTRIES.with(|m| m.borrow_mut().insert(uid, e));
+}
+
+pub fn unregister(uid: u32) {
+    ENTRIES.with(|m| m.borrow_mut().remove(&uid));
+}
+
+/// The vector tile state of a layer, if it is a vector tile layer.
+pub fn entry(uid: u32) -> Option<Rc<VtEntry>> {
+    ENTRIES.with(|m| m.borrow().get(&uid).cloned())
+}
+
+/// Render version of a vector tile layer (0 for other layers).
+pub fn version(uid: u32) -> u64 {
+    entry(uid).map_or(0, |e| e.layer.version())
+}
+
+/// Sources of all vector tile layers for `TileModel::sync`; the `url`
+/// field carries the spec key (a changed spec makes old responses stale).
+pub fn sources(layers: &LayerSet) -> Vec<LayerSource> {
+    layers
+        .ordered()
+        .into_iter()
+        .filter(|c| *c.kind() == LayerKind::VectorTile)
+        .map(|c| LayerSource {
+            id: c.uid(),
+            url: c.url(),
+            max_zoom: c.max_zoom(),
+        })
+        .collect()
+}
+
+/// Update the visible tile set of every visible vector tile layer and
+/// return `(layer uid, grid, tiles)` for the request planner, topmost
+/// layer first.
+pub fn visible_wanted(
+    layers: &LayerSet,
+    view: &ViewCell,
+    w: f64,
+    h: f64,
+) -> Vec<(u32, TileGrid, Vec<TileCoord>)> {
+    let (ext, res, vext) = view.read(|v| {
+        (
+            v.calculate_extent(w, h),
+            v.resolution(),
+            v.projection().extent,
+        )
+    });
+    let mut out = Vec::new();
+    for c in layers.ordered().into_iter().rev() {
+        if *c.kind() != LayerKind::VectorTile || !c.props().visible {
+            continue;
+        }
+        let Some(e) = entry(c.uid()) else { continue };
+        let grid = e.layer.grid(vext);
+        let tiles = visible_tiles(&grid, &ext, res);
+        e.layer.set_visible(tiles.clone());
+        out.push((c.uid(), grid, tiles));
+    }
+    out
+}
+
+/// Features of a vector tile layer for `Renderer::set_vector_layers`.
+pub fn render_data(c: &LayerCell) -> ol_render::VectorLayerData {
+    ol_render::VectorLayerData {
+        features: entry(c.uid()).map_or_else(Vec::new, |e| e.layer.render_features()),
+        opacity: c.props().opacity as f32,
+    }
+}
+
+/// Hit test of a vector tile layer; `None` when `uid` is not one.
+pub fn hit_layer(
+    uid: u32,
+    coord: [f64; 2],
+    resolution: f64,
+    tolerance_px: f64,
+) -> Option<Vec<Rc<FeatureCell>>> {
+    let e = entry(uid)?;
+    e.refresh(resolution);
+    Some(e.layer.hit(coord, resolution, tolerance_px))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -647,6 +770,32 @@ mod tests {
         assert_eq!(vt.tile_count(), 2);
         assert!(vt.has(&tc(2, 0, 0)));
         assert!(vt.has(&tc(2, 3, 0)));
+    }
+
+    #[test]
+    fn registry_and_hit_layer() {
+        let e = VtEntry::new(VtSpec {
+            max_zoom: 5,
+            ..Default::default()
+        });
+        register(987_654, e.clone());
+        let g = e.layer.grid(None);
+        e.layer.insert_tile(&g, tc(1, 1, 0), &FIXTURE).unwrap();
+        e.layer.set_visible(vec![tc(1, 1, 0)]);
+        let ext = g.tile_extent(tc(1, 1, 0));
+        let at = [
+            ext[0] + 25.0 / 4096.0 * (ext[2] - ext[0]),
+            ext[3] - 17.0 / 4096.0 * (ext[3] - ext[1]),
+        ];
+        assert_eq!(hit_layer(987_654, at, 1.0, 0.0).unwrap().len(), 1);
+        let n = e.layer.style_evals();
+        e.set_style(StyleDef::Static(Vec::new()));
+        assert!(hit_layer(987_654, at, 1.0, 0.0).unwrap().is_empty());
+        assert_eq!(e.layer.style_evals(), n);
+        assert!(hit_layer(1, at, 1.0, 0.0).is_none());
+        assert!(version(987_654) > 0);
+        unregister(987_654);
+        assert!(entry(987_654).is_none());
     }
 
     #[test]

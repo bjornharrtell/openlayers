@@ -192,6 +192,11 @@ pub fn hit_layers(
     });
     let mut out = Vec::new();
     for l in layers.ordered().into_iter().rev() {
+        if *l.kind() == LayerKind::VectorTile && l.props().visible && filter(&l) {
+            let fs = crate::vector_tiles::hit_layer(l.uid(), coord, res, tolerance_px);
+            out.extend(fs.into_iter().flatten().map(|f| (f, l.clone())));
+            continue;
+        }
         if *l.kind() != LayerKind::GeoJson || !l.props().visible || !filter(&l) {
             continue;
         }
@@ -251,6 +256,8 @@ impl Default for LayerProps {
 pub enum LayerKind {
     Xyz,
     GeoJson,
+    /// Vector tile layer; state lives in `vector_tiles::entry(uid)`.
+    VectorTile,
 }
 
 /// Layer state shared between a JS layer object and the map rendering it.

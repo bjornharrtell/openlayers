@@ -203,22 +203,48 @@ fn measure(state: &Shared, target: &Option<web_sys::HtmlElement>) {
 }
 
 fn request_tiles(state: &Shared) {
+    let mut vt_grids: HashMap<u32, TileGrid> = HashMap::new();
     let reqs: Vec<TileRequest> = {
         let mut guard = state.borrow_mut();
         let s = &mut *guard;
         let vis = visible_xyz(s);
-        let wanted: Vec<(u32, &TileGrid, Vec<TileCoord>)> = vis
+        let mut wanted: Vec<(u32, &TileGrid, Vec<TileCoord>)> = vis
             .iter()
             .map(|(c, g)| (c.uid(), g, visible_tiles(s, g)))
             .collect();
+        // Vector tile layers share the planner and its concurrency limit.
+        let vt = crate::vector_tiles::visible_wanted(&s.layers, &s.view, s.css_w, s.css_h);
+        vt_grids.extend(vt.iter().map(|(id, g, _)| (*id, g.clone())));
+        let vt_wanted: Vec<(u32, &TileGrid, Vec<TileCoord>)> = vt
+            .iter()
+            .filter_map(|(id, _, t)| Some((*id, vt_grids.get(id)?, t.clone())))
+            .collect();
+        wanted.extend(vt_wanted);
         let renderer = &s.renderer;
-        s.model
-            .plan(&wanted, |id, t| renderer.has_layer_tile(id, t))
+        s.model.plan(&wanted, |id, t| {
+            renderer.has_layer_tile(id, t)
+                || crate::vector_tiles::entry(id).is_some_and(|e| e.layer.has(t))
+        })
     };
-    for r in reqs {
+    for mut r in reqs {
         let st = state.clone();
+        let vt = crate::vector_tiles::entry(r.layer);
+        if let (Some(e), Some(g)) = (&vt, vt_grids.get(&r.layer)) {
+            match e.layer.url_for(g, r.coord) {
+                Some(u) => r.url = u,
+                None => {
+                    let mut s = st.borrow_mut();
+                    s.model.complete(r.layer, r.coord, r.generation, false);
+                    continue;
+                }
+            }
+        }
+        let grid = vt_grids.get(&r.layer).cloned();
         wasm_bindgen_futures::spawn_local(async move {
-            let res = load_tile(&st, &r).await;
+            let res = match (vt, grid) {
+                (Some(e), Some(g)) => load_vector_tile(&st, &e, &g, &r).await,
+                _ => load_tile(&st, &r).await,
+            };
             if let Err(e) = &res {
                 web_sys::console::warn_1(&format!("tile {}: {e:?}", r.url).into());
             }
@@ -229,6 +255,32 @@ fn request_tiles(state: &Shared) {
             s.dirty = true;
         });
     }
+}
+
+/// Fetch one vector tile as an ArrayBuffer and decode it into the layer's
+/// tile cache (if the request is still current).
+async fn load_vector_tile(
+    st: &Shared,
+    e: &Rc<crate::vector_tiles::VtEntry>,
+    grid: &TileGrid,
+    r: &TileRequest,
+) -> Result<(), JsValue> {
+    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(&r.url))
+        .await?
+        .dyn_into()?;
+    if !resp.ok() {
+        return Err(JsValue::from_str(&format!("http {}", resp.status())));
+    }
+    let buf = JsFuture::from(resp.array_buffer()?).await?;
+    let bytes = js_sys::Uint8Array::new(&buf).to_vec();
+    if !st.borrow().model.is_current(r.layer, r.generation) {
+        return Ok(());
+    }
+    e.layer
+        .insert_tile(grid, r.coord, &bytes)
+        .map_err(|m| JsValue::from_str(&m))?;
+    st.borrow_mut().dirty = true;
+    Ok(())
 }
 
 /// Fetch and decode one tile. The bitmap is uploaded only when the request
@@ -269,7 +321,7 @@ fn sync_layers(state: &Shared) {
         .into_iter()
         .filter(|c| *c.kind() == LayerKind::Xyz)
         .collect();
-    let sources: Vec<LayerSource> = xyz
+    let mut sources: Vec<LayerSource> = xyz
         .iter()
         .map(|c| LayerSource {
             id: c.uid(),
@@ -277,6 +329,7 @@ fn sync_layers(state: &Shared) {
             max_zoom: c.max_zoom(),
         })
         .collect();
+    sources.extend(crate::vector_tiles::sources(&s.layers));
     let res = s.model.sync(&sources);
     for id in &res.removed {
         s.grids.remove(id);
@@ -284,6 +337,9 @@ fn sync_layers(state: &Shared) {
     }
     for id in &res.cleared {
         s.renderer.clear_layer_tiles(*id);
+        if let Some(e) = crate::vector_tiles::entry(*id) {
+            e.layer.clear();
+        }
     }
     for c in &xyz {
         let vp = s.view.read(|v| v.projection().clone());
@@ -329,18 +385,31 @@ fn sync_vectors(state: &Shared) {
             .layers
             .ordered()
             .into_iter()
-            .filter(|c| *c.kind() == LayerKind::GeoJson && c.props().visible)
+            .filter(|c| {
+                matches!(*c.kind(), LayerKind::GeoJson | LayerKind::VectorTile) && c.props().visible
+            })
             .collect();
         let vcode = s.view.read(|v| v.projection().code.clone());
         (cells, s.view.read(|v| v.resolution()), vcode)
     };
     for c in &cells {
+        if *c.kind() == LayerKind::VectorTile {
+            // Tiles are styled lazily; JS style functions run here, never
+            // for tiles that are already styled at this resolution.
+            if let Some(e) = crate::vector_tiles::entry(c.uid()) {
+                e.refresh(res);
+            }
+            continue;
+        }
         if let Some(src) = c.source() {
             // Lazy: the feature projection follows the map's view.
             src.set_view_projection(&vcode);
         }
     }
     for c in &cells {
+        if *c.kind() == LayerKind::VectorTile {
+            continue;
+        }
         // No State borrow is held: JS style functions run in here.
         c.refresh(res);
         if let Some(src) = c.source() {
@@ -362,12 +431,28 @@ fn sync_vectors(state: &Shared) {
     // (a hit test may have refreshed a layer since the last push).
     let sig: Vec<(usize, u64)> = cells
         .iter()
-        .map(|c| (Rc::as_ptr(c) as usize, c.render_version()))
+        .map(|c| {
+            let v = if *c.kind() == LayerKind::VectorTile {
+                crate::vector_tiles::version(c.uid())
+            } else {
+                c.render_version()
+            };
+            (Rc::as_ptr(c) as usize, v)
+        })
         .collect();
     if s.vectors_dirty || s.vectors_sig != sig || s.sketch_slot != want_sketch {
         s.vectors_dirty = false;
         s.vectors_sig = sig;
-        let mut data: Vec<_> = cells.iter().map(|c| c.render_data()).collect();
+        let mut data: Vec<_> = cells
+            .iter()
+            .map(|c| {
+                if *c.kind() == LayerKind::VectorTile {
+                    crate::vector_tiles::render_data(c)
+                } else {
+                    c.render_data()
+                }
+            })
+            .collect();
         if want_sketch {
             // The sketch overlay is the topmost slot.
             edit.take_sketch_dirty();
