@@ -512,6 +512,7 @@ pub fn sources(layers: &LayerSet) -> Vec<LayerSource> {
             id: c.uid(),
             url: c.url(),
             max_zoom: c.max_zoom(),
+            ..Default::default()
         })
         .collect()
 }
@@ -609,6 +610,7 @@ mod tests {
             id: 1,
             url: vt.source_key(),
             max_zoom: 5,
+            ..Default::default()
         }]);
         let ext = [-1.0e7, -1.0e7, 1.0e7, 1.0e7];
         let tiles = visible_tiles(&grid, &ext, grid.resolution(2));
