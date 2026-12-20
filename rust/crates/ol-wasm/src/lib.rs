@@ -12,6 +12,7 @@ mod formats;
 mod geojson;
 mod helpers;
 mod interactions;
+mod layer_opts;
 mod tilegrid;
 mod tilejson;
 mod vector;
@@ -408,6 +409,7 @@ impl TileLayer {
         cell.set_attributions(&spec.attributions);
         cell.set_wms(wms::wms_source(&get(options, "source")));
         tilejson::attach(&get(options, "source"), &cell);
+        layer_opts::apply_options(&cell, options);
         Ok(TileLayer {
             id: register_layer(&cell),
             cell,
@@ -456,6 +458,7 @@ impl TileLayer {
         self.cell.set_custom_grid(spec.grid.clone());
         self.cell.set_attributions(&spec.attributions);
         tilejson::attach(source, &self.cell);
+        layer_opts::fire(&self.cell, "source", &JsValue::UNDEFINED);
         Ok(())
     }
     #[wasm_bindgen(js_name = getUrl)]
@@ -472,11 +475,11 @@ impl TileLayer {
     }
     #[wasm_bindgen(js_name = setZIndex)]
     pub fn set_z_index(&self, z: i32) {
-        self.cell.set_z_index(z);
+        layer_opts::set_js(&self.cell, "zIndex", &z.into());
     }
     #[wasm_bindgen(js_name = setVisible)]
     pub fn set_visible(&self, v: bool) {
-        self.cell.set_visible(v);
+        layer_opts::set_js(&self.cell, "visible", &v.into());
     }
     #[wasm_bindgen(js_name = getVisible)]
     pub fn get_visible(&self) -> bool {
@@ -484,13 +487,15 @@ impl TileLayer {
     }
     #[wasm_bindgen(js_name = setOpacity)]
     pub fn set_opacity(&self, o: f64) {
-        self.cell.set_opacity(o);
+        layer_opts::set_js(&self.cell, "opacity", &o.into());
     }
     #[wasm_bindgen(js_name = getOpacity)]
     pub fn get_opacity(&self) -> f64 {
         self.cell.props().opacity
     }
 }
+
+layer_opts::layer_common!(TileLayer);
 
 impl Drop for TileLayer {
     fn drop(&mut self) {
@@ -539,6 +544,7 @@ impl VectorLayer {
         if let Some(z) = get(options, "zIndex").as_f64() {
             cell.set_z_index(z as i32);
         }
+        layer_opts::apply_options(&cell, options);
         Ok(VectorLayer {
             id: register_layer(&cell),
             cell,
@@ -585,6 +591,7 @@ impl VectorLayer {
         let s =
             source_arg(source).ok_or_else(|| JsValue::from_str("source must be a VectorSource"))?;
         self.cell.set_source(Some(s));
+        layer_opts::fire(&self.cell, "source", &JsValue::UNDEFINED);
         Ok(())
     }
     /// A Style, an array of Styles, a function (feature, resolution) ->
@@ -614,7 +621,7 @@ impl VectorLayer {
     }
     #[wasm_bindgen(js_name = setZIndex)]
     pub fn set_z_index(&self, z: i32) {
-        self.cell.set_z_index(z);
+        layer_opts::set_js(&self.cell, "zIndex", &z.into());
     }
     #[wasm_bindgen(getter, js_name = _id)]
     pub fn id(&self) -> u32 {
@@ -622,7 +629,7 @@ impl VectorLayer {
     }
     #[wasm_bindgen(js_name = setVisible)]
     pub fn set_visible(&self, v: bool) {
-        self.cell.set_visible(v);
+        layer_opts::set_js(&self.cell, "visible", &v.into());
     }
     #[wasm_bindgen(js_name = getVisible)]
     pub fn get_visible(&self) -> bool {
@@ -630,13 +637,15 @@ impl VectorLayer {
     }
     #[wasm_bindgen(js_name = setOpacity)]
     pub fn set_opacity(&self, o: f64) {
-        self.cell.set_opacity(o);
+        layer_opts::set_js(&self.cell, "opacity", &o.into());
     }
     #[wasm_bindgen(js_name = getOpacity)]
     pub fn get_opacity(&self) -> f64 {
         self.cell.props().opacity
     }
 }
+
+layer_opts::layer_common!(VectorLayer);
 
 impl Drop for VectorLayer {
     fn drop(&mut self) {

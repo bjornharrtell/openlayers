@@ -572,6 +572,7 @@ impl ImageLayer {
             cell.set_z_index(z as i32);
         }
         set_image_source(&cell, &get(options, "source"))?;
+        crate::layer_opts::apply_options(&cell, options);
         Ok(ImageLayer {
             id: register_layer(&cell),
             cell,
@@ -592,7 +593,9 @@ impl ImageLayer {
     }
     #[wasm_bindgen(js_name = setSource)]
     pub fn set_source(&self, source: &JsValue) -> Result<(), JsValue> {
-        set_image_source(&self.cell, source)
+        set_image_source(&self.cell, source)?;
+        crate::layer_opts::fire(&self.cell, "source", &JsValue::UNDEFINED);
+        Ok(())
     }
     #[wasm_bindgen(js_name = getZIndex)]
     pub fn get_z_index(&self) -> i32 {
@@ -600,11 +603,11 @@ impl ImageLayer {
     }
     #[wasm_bindgen(js_name = setZIndex)]
     pub fn set_z_index(&self, z: i32) {
-        self.cell.set_z_index(z);
+        crate::layer_opts::set_js(&self.cell, "zIndex", &z.into());
     }
     #[wasm_bindgen(js_name = setVisible)]
     pub fn set_visible(&self, v: bool) {
-        self.cell.set_visible(v);
+        crate::layer_opts::set_js(&self.cell, "visible", &v.into());
     }
     #[wasm_bindgen(js_name = getVisible)]
     pub fn get_visible(&self) -> bool {
@@ -612,13 +615,15 @@ impl ImageLayer {
     }
     #[wasm_bindgen(js_name = setOpacity)]
     pub fn set_opacity(&self, o: f64) {
-        self.cell.set_opacity(o);
+        crate::layer_opts::set_js(&self.cell, "opacity", &o.into());
     }
     #[wasm_bindgen(js_name = getOpacity)]
     pub fn get_opacity(&self) -> f64 {
         self.cell.props().opacity
     }
 }
+
+crate::layer_opts::layer_common!(ImageLayer);
 
 impl Drop for ImageLayer {
     fn drop(&mut self) {

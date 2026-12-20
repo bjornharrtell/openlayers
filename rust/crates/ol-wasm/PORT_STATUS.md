@@ -586,3 +586,29 @@ browser, on a GPU or against a WMS server.
 - New methods: `getMinResolution`, `getMaxResolution`, `getResolutions`, `isDef`, `getConstrainedZoom/Resolution/Center`, `getResolutionForZoom`, `getZoomForResolution`.
 - Options used by examples/*.js `new View({})` (view count): extent 11, minZoom 12, maxZoom 23, rotation 7, showFullExtent 5, multiWorld 5, resolutions 3, constrainOnlyCenter 3, padding 1, constrainRotation 1, constrainResolution 1.
 - Unverified at runtime (no browser): all facade behaviour; the constraint logic itself is covered by native tests in ol-core. `smoothResolutionConstraint` is ignored.
+
+## Layer options (Phase 7, gap `layer-options`)
+
+Shared by `TileLayer`, `VectorLayer`, `ImageLayer`, `VectorTileLayer`
+(`src/layer_opts.rs`, macro `layer_common!`):
+
+- Constructor options: `minResolution`, `maxResolution`, `minZoom`,
+  `maxZoom`, `extent`, `background` (CSS color string or function of the
+  resolution returning one), `className`, `preload`, `properties`.
+- Getters/setters: `get/setMinResolution`, `MaxResolution`, `MinZoom`,
+  `MaxZoom`, `Extent`, `Background`, `getClassName`, `get/setPreload`.
+- Observable: `get/set/getProperties/setProperties/on/once/un` with
+  `change:<key>` (and `propertychange`) events `{type, key, oldValue}`
+  for `opacity`, `visible`, `zIndex`, the new options, custom properties
+  and `change:source` (fired by `setSource`). `set(key, v, silent)`.
+  Listener/property state is kept per layer cell in a thread-local table
+  (never freed). `un` takes a key object or `(type, listener)`.
+- Semantics: see ol-web PORT_STATUS (`Layer.js` inView: minZoom exclusive,
+  maxZoom inclusive).
+- `className` is stored only (all layers share the map canvas).
+  `preload` is stored only (no-op). `background` applies to TileLayer and
+  VectorTileLayer only; a function returning a non-string paints nothing.
+- Not done: `getMinZoom` etc. are not live-linked to the source; `set` of
+  `source` through `set('source', ...)` only stores a property.
+- Unverified at runtime (no browser/GPU): all of the above, including
+  the observable events and the visual result of scissor/background.

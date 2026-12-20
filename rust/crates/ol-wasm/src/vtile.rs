@@ -188,6 +188,7 @@ impl VectorTileLayer {
         if let Some(z) = get(options, "zIndex").as_f64() {
             l.cell.set_z_index(z as i32);
         }
+        crate::layer_opts::apply_options(&l.cell, options);
         let style = get(options, "style");
         if !style.is_undefined() {
             l.entry.set_style(style_def_arg(&style)?);
@@ -213,6 +214,7 @@ impl VectorTileLayer {
     #[wasm_bindgen(js_name = setSource)]
     pub fn set_source(&self, source: &JsValue) -> Result<(), JsValue> {
         self.apply(spec_of(source)?);
+        crate::layer_opts::fire(&self.cell, "source", &JsValue::UNDEFINED);
         Ok(())
     }
     /// A Style, array, function (feature, resolution) or null; undefined
@@ -240,11 +242,11 @@ impl VectorTileLayer {
     }
     #[wasm_bindgen(js_name = setZIndex)]
     pub fn set_z_index(&self, z: i32) {
-        self.cell.set_z_index(z);
+        crate::layer_opts::set_js(&self.cell, "zIndex", &z.into());
     }
     #[wasm_bindgen(js_name = setVisible)]
     pub fn set_visible(&self, v: bool) {
-        self.cell.set_visible(v);
+        crate::layer_opts::set_js(&self.cell, "visible", &v.into());
     }
     #[wasm_bindgen(js_name = getVisible)]
     pub fn get_visible(&self) -> bool {
@@ -252,7 +254,7 @@ impl VectorTileLayer {
     }
     #[wasm_bindgen(js_name = setOpacity)]
     pub fn set_opacity(&self, o: f64) {
-        self.cell.set_opacity(o);
+        crate::layer_opts::set_js(&self.cell, "opacity", &o.into());
     }
     #[wasm_bindgen(js_name = getOpacity)]
     pub fn get_opacity(&self) -> f64 {
@@ -265,6 +267,8 @@ impl VectorTileLayer {
         false
     }
 }
+
+crate::layer_opts::layer_common!(VectorTileLayer);
 
 impl Drop for VectorTileLayer {
     fn drop(&mut self) {
