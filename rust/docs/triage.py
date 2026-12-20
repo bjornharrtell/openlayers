@@ -84,7 +84,6 @@ GAPS = {
     'use-geographic': ('medium', 'useGeographic / user projection (done at the facade boundary: see PORT_STATUS)'),
     'helper-modules': ('small', 'Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)'),
     'flat-style': ('small', 'Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)'),
-    'layer-options': ('small', 'Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className'),
     'easing-fn': ('small', 'animate easing as function / easing module'),
     # interactions
     'dragbox': ('medium', 'DragBox interaction'),
@@ -186,7 +185,7 @@ DETECT = [
     ('style', 'Text', imp('style/Text'), None),
     ('style', 'Icon', imp('style/Icon'), None),
     ('style', 'flat style objects', r"['\"](fill-pattern|stroke-pattern|stroke-offset|circle-(opacity|scale|displacement|rotation|rotate-with-view)|shape-(opacity|scale|displacement|rotate-with-view)|text-(justify|repeat|keep-upright)|[a-z]+-declutter-mode)[a-z-]*['\"]\s*:", 'flat-style'),
-    ('layer', 'layer options', r"\b(background|minResolution|maxResolution|preload)\s*:|new \w*Layer\(\{[^}]*\b(minZoom|maxZoom|extent)\s*:", 'layer-options'),
+    ('layer', 'layer options', r"\b(background|minResolution|maxResolution|preload)\s*:|new \w*Layer\(\{[^}]*\b(minZoom|maxZoom|extent)\s*:", None),
     ('style', 'declutter', r"\bdeclutter\b", 'declutter'),
     ('style', 'canvas pattern/gradient', r"createPattern|createLinearGradient|createRadialGradient|CanvasGradient", 'fill-pattern'),
     ('style', 'style geometry/renderer option', r"new Style\(\{[^}]*(geometry|renderer)\s*:", 'style-geometry'),

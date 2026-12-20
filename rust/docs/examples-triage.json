@@ -3,10 +3,10 @@
  "note": "Runtime caveat: nothing in the facade has been run in a browser (see ol-wasm/PORT_STATUS.md); `ready` means features exist on paper.",
  "total": 286,
  "status_counts": {
-  "blocked-feature": 84,
+  "blocked-feature": 77,
   "out-of-scope": 78,
-  "ready": 76,
-  "small-gap": 48
+  "ready": 102,
+  "small-gap": 29
  },
  "gap_catalogue": {
   "arcgis-source": {
@@ -75,7 +75,7 @@
   },
   "flat-style": {
    "size": "small",
-   "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features"
+   "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)"
   },
   "geojson-format": {
    "size": "small",
@@ -144,10 +144,6 @@
   "layer-group": {
    "size": "small",
    "name": "LayerGroup"
-  },
-  "layer-options": {
-   "size": "small",
-   "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className"
   },
   "link-interaction": {
    "size": "medium",
@@ -277,10 +273,6 @@
    "size": "big",
    "name": "VectorTile layer + source (MVT render path)"
   },
-  "view-constraints": {
-   "size": "small",
-   "name": "View options: extent, resolutions, enableRotation, showFullExtent"
-  },
   "view-fit-geometry": {
    "size": "small",
    "name": "View.fit with a geometry argument"
@@ -328,25 +320,11 @@
  },
  "ranking_by_examples_using": [
   {
-   "id": "layer-options",
-   "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-   "size": "small",
-   "examples_using": 44,
-   "sole_blocker": 15
-  },
-  {
    "id": "webgl",
    "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
    "size": "oos",
    "examples_using": 39,
-   "sole_blocker": 3
-  },
-  {
-   "id": "flat-style",
-   "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-   "size": "small",
-   "examples_using": 37,
-   "sole_blocker": 6
+   "sole_blocker": 5
   },
   {
    "id": "geotiff",
@@ -354,13 +332,6 @@
    "size": "oos",
    "examples_using": 29,
    "sole_blocker": 0
-  },
-  {
-   "id": "view-constraints",
-   "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-   "size": "small",
-   "examples_using": 20,
-   "sole_blocker": 2
   },
   {
    "id": "niche-format",
@@ -374,21 +345,21 @@
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
-   "sole_blocker": 11
+   "sole_blocker": 12
   },
   {
    "id": "declutter",
    "name": "Declutter (needs Text/Icon bounding boxes)",
    "size": "big",
    "examples_using": 11,
-   "sole_blocker": 0
+   "sole_blocker": 5
   },
   {
    "id": "ogc-api-sources",
    "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 6
+   "sole_blocker": 8
   },
   {
    "id": "style-integration",
@@ -416,14 +387,14 @@
    "name": "ArcGIS REST sources (tile and image)",
    "size": "medium",
    "examples_using": 6,
-   "sole_blocker": 1
+   "sole_blocker": 3
   },
   {
    "id": "bbox-loader",
    "name": "Vector loading strategies and async loader (bbox)",
    "size": "medium",
    "examples_using": 6,
-   "sole_blocker": 1
+   "sole_blocker": 3
   },
   {
    "id": "helper-modules",
@@ -437,14 +408,14 @@
    "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "projection-class",
    "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 2
+   "sole_blocker": 3
   },
   {
    "id": "style-geometry",
@@ -465,7 +436,14 @@
    "name": "Draw geometryFunction / trace / features option",
    "size": "small",
    "examples_using": 5,
-   "sole_blocker": 1
+   "sole_blocker": 3
+  },
+  {
+   "id": "flat-style",
+   "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)",
+   "size": "small",
+   "examples_using": 5,
+   "sole_blocker": 0
   },
   {
    "id": "geom-methods",
@@ -514,7 +492,7 @@
    "name": "Link interaction (URL state)",
    "size": "medium",
    "examples_using": 4,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "map-export",
@@ -556,7 +534,7 @@
    "name": "Fill/stroke CanvasPattern or CanvasGradient",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 2
+   "sole_blocker": 3
   },
   {
    "id": "geolocation",
@@ -577,7 +555,7 @@
    "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
    "size": "small",
    "examples_using": 3,
-   "sole_blocker": 1
+   "sole_blocker": 3
   },
   {
    "id": "source-load-events",
@@ -591,7 +569,7 @@
    "name": "Extent interaction",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "geomcollection",
@@ -633,28 +611,28 @@
    "name": "VectorImage layer",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "view-fit-geometry",
    "name": "View.fit with a geometry argument",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "zoomify-source",
    "name": "Zoomify/IIIF tile sources (custom tile grids)",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "zoomslider",
    "name": "ZoomSlider control",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "cartodb-source",
@@ -668,7 +646,7 @@
    "name": "DragBox interaction",
    "size": "medium",
    "examples_using": 1,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "external-geometry-lib",
@@ -708,52 +686,28 @@
  ],
  "roadmap_greedy": [
   {
-   "id": "layer-options",
-   "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-   "size": "small",
-   "examples_using": 44,
-   "sole_blocker": 15,
-   "newly_completed": 15
-  },
-  {
    "id": "render-hooks",
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
-   "sole_blocker": 11,
-   "newly_completed": 11
-  },
-  {
-   "id": "flat-style",
-   "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-   "size": "small",
-   "examples_using": 37,
-   "sole_blocker": 6,
-   "newly_completed": 7
+   "sole_blocker": 12,
+   "newly_completed": 12
   },
   {
    "id": "ogc-api-sources",
    "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 6,
+   "sole_blocker": 8,
    "newly_completed": 8
-  },
-  {
-   "id": "view-constraints",
-   "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-   "size": "small",
-   "examples_using": 20,
-   "sole_blocker": 2,
-   "newly_completed": 5
   },
   {
    "id": "declutter",
    "name": "Declutter (needs Text/Icon bounding boxes)",
    "size": "big",
    "examples_using": 11,
-   "sole_blocker": 0,
-   "newly_completed": 6
+   "sole_blocker": 5,
+   "newly_completed": 5
   },
   {
    "id": "raster-source",
@@ -768,7 +722,7 @@
    "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 3
   },
   {
@@ -776,7 +730,7 @@
    "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 2,
+   "sole_blocker": 3,
    "newly_completed": 3
   },
   {
@@ -784,7 +738,7 @@
    "name": "ArcGIS REST sources (tile and image)",
    "size": "medium",
    "examples_using": 6,
-   "sole_blocker": 1,
+   "sole_blocker": 3,
    "newly_completed": 3
   },
   {
@@ -792,7 +746,7 @@
    "name": "Vector loading strategies and async loader (bbox)",
    "size": "medium",
    "examples_using": 6,
-   "sole_blocker": 1,
+   "sole_blocker": 3,
    "newly_completed": 3
   },
   {
@@ -800,7 +754,7 @@
    "name": "Draw geometryFunction / trace / features option",
    "size": "small",
    "examples_using": 5,
-   "sole_blocker": 1,
+   "sole_blocker": 3,
    "newly_completed": 3
   },
   {
@@ -840,7 +794,7 @@
    "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
    "size": "small",
    "examples_using": 3,
-   "sole_blocker": 1,
+   "sole_blocker": 3,
    "newly_completed": 3
   },
   {
@@ -856,7 +810,7 @@
    "name": "Fill/stroke CanvasPattern or CanvasGradient",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 2,
+   "sole_blocker": 3,
    "newly_completed": 3
   },
   {
@@ -896,7 +850,7 @@
    "name": "Link interaction (URL state)",
    "size": "medium",
    "examples_using": 4,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 2
   },
   {
@@ -928,7 +882,7 @@
    "name": "View.fit with a geometry argument",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -936,7 +890,7 @@
    "name": "ZoomSlider control",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 2
   },
   {
@@ -944,7 +898,7 @@
    "name": "Extent interaction",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 2
   },
   {
@@ -970,6 +924,14 @@
    "examples_using": 2,
    "sole_blocker": 0,
    "newly_completed": 2
+  },
+  {
+   "id": "flat-style",
+   "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)",
+   "size": "small",
+   "examples_using": 5,
+   "sole_blocker": 0,
+   "newly_completed": 1
   },
   {
    "id": "map-export",
@@ -1000,7 +962,7 @@
    "name": "VectorImage layer",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1008,7 +970,7 @@
    "name": "Zoomify/IIIF tile sources (custom tile grids)",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1024,7 +986,7 @@
    "name": "DragBox interaction",
    "size": "medium",
    "examples_using": 1,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1095,13 +1057,13 @@
   "accessible",
   "navigation-controls",
   "load-events",
+  "wms-tiled",
   "xyz-retina",
   "zoom-constrained",
+  "preload",
   "static-attribution",
-  "rectangle",
-  "full-screen",
-  "min-zoom",
-  "semi-transparent-layer"
+  "wms-image",
+  "layer-zoom-limits"
  ],
  "examples": [
   {
@@ -1198,18 +1160,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -1280,14 +1233,6 @@
      "name": "ArcGIS REST sources (tile and image)",
      "seen": [
       "TileArcGISRest"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     }
    ],
@@ -1408,7 +1353,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "dragbox",
@@ -1416,22 +1361,6 @@
      "name": "DragBox interaction",
      "seen": [
       "DragBox"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     }
    ],
@@ -1509,14 +1438,6 @@
      "name": "Fill/stroke CanvasPattern or CanvasGradient",
      "seen": [
       "canvas pattern/gradient"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     }
    ],
@@ -1604,14 +1525,6 @@
      ]
     },
     {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
      "id": "tiledebug-source",
      "size": "small",
      "name": "TileDebug source",
@@ -1685,9 +1598,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "view": [
      "fit(geometry)"
     ]
@@ -1696,25 +1606,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
     {
      "id": "view-fit-geometry",
      "size": "small",
@@ -1871,7 +1765,7 @@
     "Promise/async"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "cluster-source",
@@ -1887,14 +1781,6 @@
      "name": "Style geometry option / renderer function",
      "seen": [
       "style geometry/renderer option"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     }
    ],
@@ -2406,14 +2292,6 @@
      ]
     },
     {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -2813,9 +2691,6 @@
      "OGC API",
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "geometry": [
      "LineString",
      "Point",
@@ -2832,14 +2707,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "ogc-api-sources",
      "size": "medium",
@@ -2979,8 +2846,7 @@
      "VectorSource"
     ],
     "style": [
-     "declutter",
-     "flat style objects"
+     "declutter"
     ],
     "geometry": [
      "Point",
@@ -3003,14 +2869,6 @@
      "name": "Declutter (needs Text/Icon bounding boxes)",
      "seen": [
       "declutter"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
      ]
     },
     {
@@ -3423,9 +3281,6 @@
      "OSM",
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Draw",
      "Modify",
@@ -3436,18 +3291,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -3580,9 +3426,6 @@
      "OSM",
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Draw"
     ]
@@ -3591,18 +3434,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -3665,9 +3499,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Draw",
      "Draw geometryFunction/trace/features",
@@ -3689,14 +3520,6 @@
      "name": "Draw geometryFunction / trace / features option",
      "seen": [
       "Draw geometryFunction/trace/features"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
      ]
     }
    ],
@@ -3968,18 +3791,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -4034,9 +3848,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "view": [
      "View options extent/resolutions/enableRotation"
     ],
@@ -4057,39 +3868,15 @@
     "DOM elements",
     "Promise/async"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
     {
      "id": "map-events",
      "size": "small",
      "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
      "seen": [
       "map events beyond facade set"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     }
    ],
@@ -4227,14 +4014,6 @@
      ]
     },
     {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
      "id": "map-export",
      "size": "medium",
      "name": "Map canvas export (toDataURL / rendercomplete / print)",
@@ -4326,14 +4105,6 @@
    "effort": 1,
    "missing": [
     {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
      "id": "zoomslider",
      "size": "small",
      "name": "ZoomSlider control",
@@ -4403,9 +4174,6 @@
     "source": [
      "OSM"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Extent",
      "conditions"
@@ -4421,14 +4189,6 @@
      "name": "Extent interaction",
      "seen": [
       "Extent"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
      ]
     }
    ],
@@ -4544,14 +4304,6 @@
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     }
    ],
@@ -4674,7 +4426,7 @@
     {
      "id": "flat-style",
      "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
+     "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)",
      "seen": [
       "flat style objects"
      ]
@@ -4718,9 +4470,6 @@
     "format": [
      "IGC/OSMXML/EsriJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "webgl": [
      "WebGL API/shaders"
     ]
@@ -4734,14 +4483,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "niche-format",
      "size": "oos",
@@ -4975,9 +4716,6 @@
      "OSM",
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "geometry": [
      "Point"
     ],
@@ -4995,14 +4733,6 @@
    "status": "small-gap",
    "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "overlay-extra",
      "size": "small",
@@ -5076,9 +4806,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "projection": [
      "Projection class"
     ],
@@ -5094,24 +4821,8 @@
     "Promise/async"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
     {
      "id": "projection-class",
      "size": "small",
@@ -6314,9 +6025,6 @@
      "ImageTile",
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "geometry": [
      "Point"
     ],
@@ -6335,14 +6043,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "webgl",
      "size": "oos",
@@ -6504,14 +6204,6 @@
      ]
     },
     {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
      "id": "zoomify-source",
      "size": "medium",
      "name": "Zoomify/IIIF tile sources (custom tile grids)",
@@ -6614,33 +6306,14 @@
     ],
     "format": [
      "GeoJSON"
-    ],
-    "style": [
-     "flat style objects"
     ]
    },
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
     {
      "id": "vectorimage-layer",
      "size": "small",
@@ -7026,18 +6699,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7221,9 +6885,6 @@
     "source": [
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "geometry": [
      "Point"
     ]
@@ -7232,18 +6893,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7272,18 +6924,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7686,8 +7329,7 @@
      "MVT"
     ],
     "style": [
-     "declutter",
-     "flat style objects"
+     "declutter"
     ]
    },
    "dom_apis": [],
@@ -7700,14 +7342,6 @@
      "name": "Declutter (needs Text/Icon bounding boxes)",
      "seen": [
       "declutter"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
      ]
     }
    ],
@@ -7746,18 +7380,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7792,14 +7417,6 @@
      "seen": [
       "ImageArcGIS/ImageMapGuide/Image base"
      ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
     }
    ],
    "manual_override": false,
@@ -7829,7 +7446,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "arcgis-source",
@@ -7837,14 +7454,6 @@
      "name": "ArcGIS REST sources (tile and image)",
      "seen": [
       "ImageArcGIS/ImageMapGuide/Image base"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     },
     {
@@ -7882,9 +7491,6 @@
      "GeoJSON",
      "loadingstrategy"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "projection": [
      "View projection option"
     ]
@@ -7899,14 +7505,6 @@
      "name": "Vector loading strategies and async loader (bbox)",
      "seen": [
       "loadingstrategy"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
      ]
     }
    ],
@@ -7984,8 +7582,7 @@
      "Circle",
      "Fill",
      "Stroke",
-     "Style",
-     "flat style objects"
+     "Style"
     ],
     "geometry": [
      "LineString",
@@ -8004,17 +7601,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "geom-methods",
      "size": "small",
@@ -8116,18 +7705,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -8226,18 +7806,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -8397,18 +7968,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 3,
-   "missing": [
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": true,
    "note": "320 lines test page with many view options; verify which Modify options it uses before porting."
   },
@@ -8673,14 +8235,6 @@
      "seen": [
       "offscreen/worker"
      ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
     }
    ],
    "manual_override": false,
@@ -8867,31 +8421,12 @@
     ],
     "format": [
      "MVT"
-    ],
-    "style": [
-     "flat style objects"
     ]
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
     {
      "id": "ogc-api-sources",
      "size": "medium",
@@ -8924,33 +8459,14 @@
     "format": [
      "MVT"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "projection": [
      "View projection option"
     ]
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
     {
      "id": "ogc-api-sources",
      "size": "medium",
@@ -8984,26 +8500,14 @@
     "format": [
      "TopoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "projection": [
      "fromLonLat"
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -9266,14 +8770,6 @@
      ]
     },
     {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
      "id": "style-integration",
      "size": "oos",
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
@@ -9433,9 +8929,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Link"
     ]
@@ -9447,14 +8940,6 @@
    "status": "blocked-feature",
    "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "link-interaction",
      "size": "medium",
@@ -9517,18 +9002,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -9904,27 +9380,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "Capabilities/GetFeatureInfo/IIIFInfo"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     },
     {
@@ -10149,26 +9609,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10263,18 +9706,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10429,18 +9863,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10477,18 +9902,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10526,26 +9942,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10850,9 +10249,6 @@
      "OSM",
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Draw",
      "Modify",
@@ -10864,18 +10260,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10899,9 +10286,6 @@
     "source": [
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Draw",
      "Draw geometryFunction/trace/features",
@@ -10910,8 +10294,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "draw-options",
@@ -10919,22 +10303,6 @@
      "name": "Draw geometryFunction / trace / features option",
      "seen": [
       "Draw geometryFunction/trace/features"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     }
    ],
@@ -10963,9 +10331,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "projection": [
      "Projection class",
      "View projection option",
@@ -10977,16 +10342,8 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "graticule-layer",
      "size": "medium",
@@ -11227,14 +10584,6 @@
      "seen": [
       "declutter"
      ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
     }
    ],
    "manual_override": false,
@@ -11262,8 +10611,7 @@
      "GeoJSON"
     ],
     "style": [
-     "declutter",
-     "flat style objects"
+     "declutter"
     ]
    },
    "dom_apis": [],
@@ -11276,22 +10624,6 @@
      "name": "Declutter (needs Text/Icon bounding boxes)",
      "seen": [
       "declutter"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     }
    ],
@@ -11380,9 +10712,6 @@
     "source": [
      "VectorSource"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "geometry": [
      "Point"
     ],
@@ -11413,27 +10742,11 @@
      ]
     },
     {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
      "id": "helper-modules",
      "size": "small",
      "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
       "coordinate/sphere/math/color/transform helpers"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     }
    ],
@@ -11718,35 +11031,15 @@
     ],
     "format": [
      "GeoJSON"
-    ],
-    "style": [
-     "flat style objects"
     ]
    },
    "dom_apis": [
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11771,24 +11064,12 @@
     ],
     "format": [
      "TopoJSON"
-    ],
-    "style": [
-     "flat style objects"
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11864,9 +11145,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "interaction": [
      "Draw",
      "Draw geometryFunction/trace/features",
@@ -11886,14 +11164,6 @@
      "name": "Draw geometryFunction / trace / features option",
      "seen": [
       "Draw geometryFunction/trace/features"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
      ]
     },
     {
@@ -11941,18 +11211,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12256,14 +11517,6 @@
      "seen": [
       "declutter"
      ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
     }
    ],
    "manual_override": false,
@@ -12404,17 +11657,9 @@
     {
      "id": "flat-style",
      "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
+     "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     }
    ],
@@ -12556,22 +11801,6 @@
      "seen": [
       "declutter"
      ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
     }
    ],
    "manual_override": false,
@@ -12618,14 +11847,6 @@
      "name": "Declutter (needs Text/Icon bounding boxes)",
      "seen": [
       "declutter"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     },
     {
@@ -12687,14 +11908,6 @@
      ]
     },
     {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
      "id": "style-integration",
      "size": "oos",
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
@@ -12731,9 +11944,6 @@
     "format": [
      "GeoJSON",
      "loadingstrategy"
-    ],
-    "style": [
-     "flat style objects"
     ]
    },
    "dom_apis": [
@@ -12748,14 +11958,6 @@
      "name": "Vector loading strategies and async loader (bbox)",
      "seen": [
       "loadingstrategy"
-     ]
-    },
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
      ]
     }
    ],
@@ -12981,7 +12183,7 @@
     {
      "id": "flat-style",
      "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
+     "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)",
      "seen": [
       "flat style objects"
      ]
@@ -13094,7 +12296,7 @@
     {
      "id": "flat-style",
      "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
+     "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)",
      "seen": [
       "flat style objects"
      ]
@@ -13289,7 +12491,7 @@
     {
      "id": "flat-style",
      "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
+     "name": "Flat style keys the port ignores: fill-pattern/stroke-pattern, stroke-offset, circle/shape opacity/scale/displacement/rotation, text-justify/repeat/keep-upright, declutter-mode (see ol-wasm PORT_STATUS, flat styles)",
      "seen": [
       "flat style objects"
      ]
@@ -13330,9 +12532,6 @@
     "format": [
      "MVT"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "view": [
      "View options extent/resolutions/enableRotation"
     ],
@@ -13344,22 +12543,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    },
     {
      "id": "webgl",
      "size": "oos",
@@ -13393,9 +12576,6 @@
     "format": [
      "GeoJSON"
     ],
-    "style": [
-     "flat style objects"
-    ],
     "external": [
      "geotiff"
     ],
@@ -13412,14 +12592,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "flat-style",
-     "size": "small",
-     "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
-     "seen": [
-      "flat style objects"
-     ]
-    },
     {
      "id": "geotiff",
      "size": "oos",
@@ -13615,8 +12787,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "helper-modules",
@@ -13627,27 +12799,11 @@
      ]
     },
     {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
      "id": "projection-class",
      "size": "small",
      "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
      "seen": [
       "Projection class"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     }
    ],
@@ -13716,14 +12872,6 @@
    "effort": 1,
    "missing": [
     {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
-    {
      "id": "map-events",
      "size": "small",
      "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
@@ -13756,18 +12904,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13809,31 +12948,15 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    },
     {
      "id": "projection-class",
      "size": "small",
      "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
      "seen": [
       "Projection class"
-     ]
-    },
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
      ]
     }
    ],
@@ -13865,7 +12988,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "arcgis-source",
@@ -13873,14 +12996,6 @@
      "name": "ArcGIS REST sources (tile and image)",
      "seen": [
       "ImageArcGIS/ImageMapGuide/Image base"
-     ]
-    },
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
      ]
     },
     {
@@ -13960,18 +13075,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -14035,18 +13141,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -14082,18 +13179,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "layer-options",
-     "size": "small",
-     "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
-     "seen": [
-      "layer options"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -14515,14 +13603,6 @@
    "status": "blocked-feature",
    "effort": 2,
    "missing": [
-    {
-     "id": "view-constraints",
-     "size": "small",
-     "name": "View options: extent, resolutions, enableRotation, showFullExtent",
-     "seen": [
-      "View options extent/resolutions/enableRotation"
-     ]
-    },
     {
      "id": "zoomify-source",
      "size": "medium",
