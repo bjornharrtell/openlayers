@@ -171,6 +171,12 @@ pub struct SourceCell {
     url_gen: Cell<u64>,
     started_url: RefCell<Option<String>>,
     projections: RefCell<(String, String)>,
+    /// The feature projection was given explicitly (else it follows the
+    /// view projection of the map the source is attached to).
+    feature_explicit: Cell<bool>,
+    /// View projection of the map showing this source (set lazily by the
+    /// map before a load starts, so creation order does not matter).
+    view_projection: RefCell<Option<String>>,
 }
 
 impl SourceCell {
@@ -202,6 +208,8 @@ impl SourceCell {
             url_gen: Cell::new(0),
             started_url: RefCell::new(None),
             projections: RefCell::new(("EPSG:4326".into(), "EPSG:3857".into())),
+            feature_explicit: Cell::new(false),
+            view_projection: RefCell::new(None),
         })
     }
 
@@ -242,12 +250,52 @@ impl SourceCell {
     pub fn is_current_load(&self, g: u64) -> bool {
         self.url_gen.get() == g
     }
-    /// Data and feature projection codes (default EPSG:4326 -> EPSG:3857).
+    /// Data and feature projection codes. A feature projection equal to the
+    /// current one is not treated as explicit (the facade passes the current
+    /// value when the option is absent); use `set_feature_projection` to
+    /// pin or unpin it.
     pub fn set_projections(&self, data: &str, feature: &str) {
+        let changed = self.projections.borrow().1 != feature;
         *self.projections.borrow_mut() = (data.to_string(), feature.to_string());
+        if changed {
+            self.feature_explicit.set(true);
+        }
     }
+    /// `Some(code)` pins the feature projection; `None` makes it follow the
+    /// view projection of the map again.
+    pub fn set_feature_projection(&self, feature: Option<&str>) {
+        match feature {
+            Some(f) => {
+                self.projections.borrow_mut().1 = f.to_string();
+                self.feature_explicit.set(true);
+            }
+            None => self.feature_explicit.set(false),
+        }
+    }
+    /// Record the view projection of the attached map. A url source that
+    /// converts to the view projection and already loaded under another one
+    /// is loaded again.
+    pub fn set_view_projection(&self, code: &str) {
+        let same = self.view_projection.borrow().as_deref() == Some(code);
+        if same {
+            return;
+        }
+        let had = self.view_projection.borrow_mut().replace(code.to_string());
+        if had.is_some() && !self.feature_explicit.get() && self.started_url.borrow().is_some() {
+            *self.started_url.borrow_mut() = None;
+            self.url_gen.set(self.url_gen.get() + 1);
+        }
+    }
+    /// `(data, feature)` projection codes in effect.
     pub fn projections(&self) -> (String, String) {
-        self.projections.borrow().clone()
+        let (d, f) = self.projections.borrow().clone();
+        if self.feature_explicit.get() {
+            return (d, f);
+        }
+        match self.view_projection.borrow().as_ref() {
+            Some(v) => (d, v.clone()),
+            None => (d, f),
+        }
     }
 
     // ---- events ----
@@ -853,6 +901,31 @@ mod tests {
                 "change:false"
             ]
         );
+    }
+
+    #[test]
+    fn feature_projection_follows_view_lazily() {
+        let s = SourceCell::new();
+        let text = r#"{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[10,20]}}]}"#;
+        s.set_url("x.json");
+        // Attached to a 4326 view after creation: no conversion.
+        s.set_view_projection("EPSG:4326");
+        assert_eq!(s.projections().1, "EPSG:4326");
+        assert_eq!(s.set_from_text(text), Ok(1));
+        let e = s.features()[0].geometry().unwrap().extent();
+        assert!((e[0] - 10.0).abs() < 1e-9 && (e[1] - 20.0).abs() < 1e-9);
+        // A pinned feature projection wins over the view.
+        s.set_feature_projection(Some("EPSG:3857"));
+        s.set_view_projection("EPSG:4326");
+        assert_eq!(s.projections().1, "EPSG:3857");
+        s.set_feature_projection(None);
+        assert_eq!(s.projections().1, "EPSG:4326");
+        // A view projection change makes a started url load again.
+        assert!(s.pending_load().is_some());
+        assert!(s.pending_load().is_none());
+        s.set_view_projection("EPSG:3857");
+        assert!(s.pending_load().is_some());
     }
 
     #[test]

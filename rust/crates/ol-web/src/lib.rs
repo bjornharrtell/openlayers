@@ -7,6 +7,7 @@ pub mod logic;
 pub mod style_spec;
 pub mod tile_layers;
 pub mod tile_presets;
+pub mod userproj;
 pub mod vector;
 #[cfg(target_arch = "wasm32")]
 mod web;

@@ -902,10 +902,12 @@ impl VectorSource {
                 .or_else(|| crate::helpers::proj_code(&get(options, k)))
         };
         let (d, f) = s.projections();
-        s.set_projections(
-            &proj("dataProjection").unwrap_or(d),
-            &proj("featureProjection").unwrap_or(f),
-        );
+        s.set_projections(&proj("dataProjection").unwrap_or(d), &f);
+        // An explicit feature projection is pinned; otherwise it follows the
+        // view projection of the map the source ends up in (lazily).
+        if let Some(fp) = proj("featureProjection") {
+            s.set_feature_projection(Some(&fp));
+        }
         if let Some(u) = get(options, "url").as_string() {
             s.set_url(&u);
         }

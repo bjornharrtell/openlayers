@@ -94,6 +94,8 @@ impl Default for XyzOptions {
 #[derive(Clone, Debug)]
 pub struct TileGrid {
     pub extent: Extent,
+    /// Top-left corner of tile (0, 0); tile y grows downward from it.
+    pub origin: Coordinate,
     pub tile_size: u32,
     pub min_zoom: u32,
     pub max_zoom: u32,
@@ -117,9 +119,50 @@ impl TileGrid {
             .collect();
         Self {
             extent: o.extent,
+            origin: [o.extent[0], o.extent[3]],
             tile_size: o.tile_size,
             min_zoom: o.min_zoom,
             max_zoom: o.max_zoom,
+            resolutions,
+        }
+    }
+
+    /// Default grid of a projection with the given `extent` (cf.
+    /// `ol/tilegrid.js` `createForProjection`): origin at the top-left of
+    /// the extent, zoom 0 resolution `max(width, height) / tile_size`.
+    pub fn for_extent(extent: Extent, max_zoom: u32, min_zoom: u32, tile_size: u32) -> Self {
+        Self::create_xyz(XyzOptions {
+            extent,
+            max_zoom,
+            min_zoom: min_zoom.min(max_zoom),
+            tile_size: tile_size.max(1),
+            zoom_factor: 2.0,
+        })
+    }
+
+    /// Grid with an explicit top-left `origin`, `resolutions` (descending,
+    /// zoom 0 first), `tile_size` and optional `extent`. Without an extent
+    /// the grid covers the area of one zoom 0 tile below/right of `origin`
+    /// at the coarsest resolution.
+    pub fn with_origin(
+        origin: Coordinate,
+        extent: Option<Extent>,
+        tile_size: u32,
+        resolutions: Vec<f64>,
+        min_zoom: u32,
+    ) -> Self {
+        let tile_size = tile_size.max(1);
+        let extent = extent.unwrap_or_else(|| {
+            let w = tile_size as f64 * resolutions.first().copied().unwrap_or(1.0);
+            [origin[0], origin[1] - w, origin[0] + w, origin[1]]
+        });
+        let max_zoom = resolutions.len().saturating_sub(1) as u32;
+        Self {
+            extent,
+            origin,
+            tile_size,
+            min_zoom: min_zoom.min(max_zoom),
+            max_zoom,
             resolutions,
         }
     }
@@ -129,6 +172,7 @@ impl TileGrid {
         let max_zoom = resolutions.len().saturating_sub(1) as u32;
         Self {
             extent,
+            origin: [extent[0], extent[3]],
             tile_size,
             min_zoom: 0,
             max_zoom,
@@ -146,7 +190,7 @@ impl TileGrid {
     }
 
     pub fn origin(&self) -> Coordinate {
-        [self.extent[0], self.extent[3]]
+        self.origin
     }
 
     /// Nearest zoom for a resolution, clamped to `min_zoom..=max_zoom`.
@@ -176,8 +220,8 @@ impl TileGrid {
     /// Extent of a tile. Tile y grows downward (XYZ).
     pub fn tile_extent(&self, t: TileCoord) -> Extent {
         let size = self.tile_size as f64 * self.resolution(t.z);
-        let minx = self.extent[0] + t.x as f64 * size;
-        let maxy = self.extent[3] - t.y as f64 * size;
+        let minx = self.origin[0] + t.x as f64 * size;
+        let maxy = self.origin[1] - t.y as f64 * size;
         [minx, maxy - size, minx + size, maxy]
     }
 
@@ -189,8 +233,8 @@ impl TileGrid {
     /// Number of tiles `[columns, rows]` at zoom `z`.
     pub fn full_tile_range(&self, z: u32) -> TileRange {
         let size = self.tile_size as f64 * self.resolution(z);
-        let cols = ((self.extent[2] - self.extent[0]) / size).ceil() as i64;
-        let rows = ((self.extent[3] - self.extent[1]) / size).ceil() as i64;
+        let cols = ((self.extent[2] - self.origin[0]) / size).ceil() as i64;
+        let rows = ((self.origin[1] - self.extent[1]) / size).ceil() as i64;
         TileRange::new(0, cols - 1, 0, rows - 1)
     }
 
@@ -208,8 +252,8 @@ impl TileGrid {
         reverse: bool,
     ) -> (i64, i64) {
         let size = self.tile_size as f64 * res;
-        let fx = (c[0] - self.extent[0]) / size;
-        let fy = (self.extent[3] - c[1]) / size;
+        let fx = (c[0] - self.origin[0]) / size;
+        let fy = (self.origin[1] - c[1]) / size;
         let f = |v: f64| if reverse { v.ceil() - 1.0 } else { v.floor() };
         (f(fx) as i64, f(fy) as i64)
     }
@@ -226,10 +270,10 @@ impl TileGrid {
         let full = self.full_tile_range(z);
         let size = self.tile_size as f64 * self.resolution(z);
         let cl = |v: f64, max: i64| (v.floor() as i64).clamp(0, max);
-        let x0 = cl((extent[0] - self.extent[0]) / size, full.max_x);
-        let x1 = cl((extent[2] - self.extent[0]) / size, full.max_x);
-        let y0 = cl((self.extent[3] - extent[3]) / size, full.max_y);
-        let y1 = cl((self.extent[3] - extent[1]) / size, full.max_y);
+        let x0 = cl((extent[0] - self.origin[0]) / size, full.max_x);
+        let x1 = cl((extent[2] - self.origin[0]) / size, full.max_x);
+        let y0 = cl((self.origin[1] - extent[3]) / size, full.max_y);
+        let y1 = cl((self.origin[1] - extent[1]) / size, full.max_y);
         let mut out = Vec::new();
         for y in y0..=y1 {
             for x in x0..=x1 {
@@ -343,6 +387,46 @@ mod tests {
             (10.0f64 * 5.0).sqrt() / 1.0 * 0.0 + (10.0f64 * 5.0).sqrt(),
         );
         assert!((z - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn grid_for_non_mercator_extents() {
+        // EPSG:4326: 360 x 180 degrees, zoom 0 resolution 360 / 256.
+        let g = TileGrid::for_extent([-180.0, -90.0, 180.0, 90.0], 5, 0, 256);
+        assert!((g.resolution(0) - 360.0 / 256.0).abs() < 1e-12);
+        assert_eq!(g.origin(), [-180.0, 90.0]);
+        // Zoom 0 is 1 column x 1 row of 256px at 1.40625 deg: rows cover 180 only.
+        assert_eq!(g.full_tile_range(0), TileRange::new(0, 0, 0, 0));
+        assert_eq!(g.full_tile_range(1), TileRange::new(0, 1, 0, 0));
+        let e = g.tile_extent(TileCoord { z: 1, x: 1, y: 0 });
+        assert_eq!(e, [0.0, -90.0, 180.0, 90.0]);
+        // EPSG:27700-like extent, not symmetric about 0.
+        let ext = [-238375.0, 0.0, 900000.0, 1376256.0];
+        let g = TileGrid::for_extent(ext, 4, 0, 256);
+        assert!((g.resolution(0) - 1376256.0 / 256.0).abs() < 1e-9);
+        assert_eq!(g.origin(), [-238375.0, 1376256.0]);
+        let t = g.tile_for_coordinate_and_z([-238374.0, 1376255.0], 3, false);
+        assert_eq!(t, (0, 0));
+    }
+
+    #[test]
+    fn explicit_origin_grid() {
+        let g = TileGrid::with_origin([100.0, 500.0], None, 100, vec![4.0, 2.0, 1.0], 0);
+        assert_eq!(g.extent, [100.0, 100.0, 500.0, 500.0]);
+        assert_eq!(
+            g.tile_extent(TileCoord { z: 1, x: 1, y: 1 }),
+            [300.0, 100.0, 500.0, 300.0]
+        );
+        let g = TileGrid::with_origin(
+            [0.0, 1000.0],
+            Some([0.0, 0.0, 1000.0, 1000.0]),
+            100,
+            vec![10.0, 5.0],
+            1,
+        );
+        assert_eq!(g.min_zoom, 1);
+        assert_eq!(g.full_tile_range(1), TileRange::new(0, 1, 0, 1));
+        assert_eq!(g.tiles_in_extent(&[0.0, 501.0, 499.0, 1000.0], 1).len(), 1);
     }
 
     #[test]

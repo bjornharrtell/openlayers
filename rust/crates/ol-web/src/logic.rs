@@ -202,6 +202,18 @@ pub fn hit_layers(
     out
 }
 
+/// Whether two projection codes denote equivalent projections (same code,
+/// or aliases of the built-in 3857 / 4326).
+pub fn same_projection(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    match (ol_proj::get(a), ol_proj::get(b)) {
+        (Some(x), Some(y)) => ol_proj::equivalent(&x, &y),
+        _ => false,
+    }
+}
+
 /// Clamp to 0..=1; NaN becomes 1 (the JS default).
 pub fn clamp_opacity(o: f64) -> f64 {
     if o.is_nan() {
@@ -251,6 +263,10 @@ pub struct LayerCell {
     max_zoom: std::cell::Cell<u32>,
     min_zoom: std::cell::Cell<u32>,
     tile_size: std::cell::Cell<u32>,
+    /// Source `projection` code (None: the view projection).
+    projection: RefCell<Option<String>>,
+    /// Explicit `tileGrid` of the source (None: the projection default).
+    custom_grid: RefCell<Option<ol_core::tilegrid::TileGrid>>,
     z_index: std::cell::Cell<i32>,
     attributions: std::cell::RefCell<String>,
     rev: std::cell::Cell<u64>,
@@ -279,6 +295,8 @@ impl LayerCell {
             max_zoom: std::cell::Cell::new(max_zoom),
             min_zoom: std::cell::Cell::new(0),
             tile_size: std::cell::Cell::new(256),
+            projection: RefCell::new(None),
+            custom_grid: RefCell::new(None),
             z_index: std::cell::Cell::new(0),
             attributions: std::cell::RefCell::new(String::new()),
             rev: std::cell::Cell::new(0),
@@ -447,14 +465,55 @@ impl LayerCell {
         self.tile_size.set(tile_size.max(1));
         self.bump();
     }
-    /// The tile grid described by this layer's options.
+    /// The tile grid described by this layer's options, in the default
+    /// EPSG:3857 projection.
     pub fn tile_grid(&self) -> ol_core::tilegrid::TileGrid {
-        ol_core::tilegrid::TileGrid::create_xyz(ol_core::tilegrid::XyzOptions {
-            max_zoom: self.max_zoom.get(),
-            min_zoom: self.min_zoom.get(),
-            tile_size: self.tile_size.get(),
-            ..Default::default()
-        })
+        self.tile_grid_for(&ol_core::view::ViewProjection::web_mercator())
+    }
+    /// Source projection code, or None when it follows the view.
+    pub fn projection_code(&self) -> Option<String> {
+        self.projection.borrow().clone()
+    }
+    pub fn set_projection_code(&self, code: Option<String>) {
+        if *self.projection.borrow() != code {
+            *self.projection.borrow_mut() = code;
+            self.bump();
+        }
+    }
+    /// An explicit grid (`tileGrid` option) replacing the default one.
+    pub fn set_custom_grid(&self, g: Option<ol_core::tilegrid::TileGrid>) {
+        *self.custom_grid.borrow_mut() = g;
+        self.bump();
+    }
+    /// The grid for a map whose view is in `view_proj`: the explicit grid,
+    /// else the default grid of the projection extent (`createXYZ`).
+    pub fn tile_grid_for(
+        &self,
+        view_proj: &ol_core::view::ViewProjection,
+    ) -> ol_core::tilegrid::TileGrid {
+        if let Some(g) = self.custom_grid.borrow().as_ref() {
+            return g.clone();
+        }
+        let ext = view_proj
+            .extent
+            .unwrap_or(ol_core::tilegrid::WORLD_EXTENT);
+        ol_core::tilegrid::TileGrid::for_extent(
+            ext,
+            self.max_zoom.get(),
+            self.min_zoom.get(),
+            self.tile_size.get(),
+        )
+    }
+    /// Error text when this layer's projection differs from the view's
+    /// (layers are not reprojected).
+    pub fn projection_mismatch(&self, view_code: &str) -> Option<String> {
+        match self.projection.borrow().as_deref() {
+            Some(p) if !same_projection(p, view_code) => Some(format!(
+                "layer projection {p} differs from view projection {view_code}: \
+                 reprojection is not supported"
+            )),
+            _ => None,
+        }
     }
     pub fn z_index(&self) -> i32 {
         self.z_index.get()
@@ -1213,6 +1272,34 @@ mod tests {
         let g = c.tile_grid();
         assert_eq!((g.min_zoom, g.max_zoom, g.tile_size), (3, 14, 512));
         assert!((g.resolution(0) - 156543.03392804097 / 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn layer_grid_follows_view_projection_and_flags_mismatch() {
+        let c = LayerCell::new(LayerKind::Xyz, LayerProps::default(), String::new(), 5);
+        let p4326 = ol_core::view::ViewProjection {
+            code: "EPSG:4326".into(),
+            extent: Some([-180.0, -90.0, 180.0, 90.0]),
+            meters_per_unit: 111319.49079327357,
+            global: true,
+            wrap_x: true,
+        };
+        let g = c.tile_grid_for(&p4326);
+        assert_eq!(g.origin(), [-180.0, 90.0]);
+        assert!((g.resolution(0) - 360.0 / 256.0).abs() < 1e-12);
+        assert!(c.projection_mismatch("EPSG:4326").is_none());
+        c.set_projection_code(Some("EPSG:3857".into()));
+        assert!(c.projection_mismatch("EPSG:900913").is_none());
+        let m = c.projection_mismatch("EPSG:4326").unwrap();
+        assert!(m.contains("reprojection is not supported"));
+        c.set_custom_grid(Some(ol_core::tilegrid::TileGrid::with_origin(
+            [0.0, 100.0],
+            None,
+            10,
+            vec![1.0, 0.5],
+            0,
+        )));
+        assert_eq!(c.tile_grid_for(&p4326).origin(), [0.0, 100.0]);
     }
 
     #[test]

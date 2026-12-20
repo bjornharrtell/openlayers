@@ -8,6 +8,46 @@ use std::collections::VecDeque;
 use std::f64::consts::PI;
 
 const MAX_RES: f64 = 156543.03392804097;
+/// Default tile size used to derive the maximum resolution (`DEFAULT_TILE_SIZE`).
+pub const DEFAULT_TILE_SIZE: f64 = 256.0;
+/// Meters per degree on the WGS84 sphere used by OpenLayers.
+const METERS_PER_DEGREE: f64 = 111319.49079327357;
+
+/// What the view needs to know about its projection (kept free of ol-proj:
+/// the facade fills it from an `ol_proj::Projection`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ViewProjection {
+    pub code: String,
+    pub extent: Option<Extent>,
+    pub meters_per_unit: f64,
+    pub global: bool,
+    /// Whether the world repeats horizontally (`wrapX`).
+    pub wrap_x: bool,
+}
+
+impl ViewProjection {
+    /// EPSG:3857.
+    pub fn web_mercator() -> Self {
+        Self {
+            code: "EPSG:3857".into(),
+            extent: Some(crate::tilegrid::WORLD_EXTENT),
+            meters_per_unit: 1.0,
+            global: true,
+            wrap_x: true,
+        }
+    }
+
+    /// Resolution of zoom 0: the longest side of the extent over the tile
+    /// size, or the whole globe in degrees when there is no extent (cf.
+    /// `View.js` `resolveConstraints_`).
+    pub fn max_resolution(&self) -> f64 {
+        let size = match self.extent {
+            Some(e) => (e[2] - e[0]).max(e[3] - e[1]),
+            None => 360.0 * METERS_PER_DEGREE / self.meters_per_unit,
+        };
+        size / DEFAULT_TILE_SIZE
+    }
+}
 
 /// One animation step: target values for any subset of the view state.
 #[derive(Clone, Debug)]
@@ -109,6 +149,7 @@ pub struct View {
     max_zoom: f64,
     constrain_resolution: bool,
     animations: VecDeque<Animation>,
+    projection: ViewProjection,
 }
 
 impl std::fmt::Debug for View {
@@ -138,7 +179,55 @@ impl Default for View {
             max_zoom: 28.0,
             constrain_resolution: false,
             animations: VecDeque::new(),
+            projection: ViewProjection::web_mercator(),
         }
+    }
+}
+
+impl View {
+    /// A view in `projection`: the max resolution comes from the projection
+    /// extent and, for a global projection, the center is limited vertically
+    /// to the extent (no limit horizontally), like `createCenterConstraint`.
+    /// Call before setting zoom limits, resolution and center.
+    pub fn with_projection(projection: ViewProjection) -> Self {
+        let mut v = Self::default();
+        v.set_projection(projection);
+        v
+    }
+
+    /// Replace the projection. Resets the zoom-0 resolution and the
+    /// projection part of the center constraint; keeps the numeric center
+    /// and resolution (the caller transforms them if needed).
+    pub fn set_projection(&mut self, projection: ViewProjection) {
+        self.max_resolution = projection.max_resolution();
+        self.min_resolution = 0.0;
+        self.center_constraint = match (projection.global, projection.extent) {
+            (true, Some(e)) if self.extent.is_none() => {
+                Some(crate::constraints::create_extent_center(
+                    [f64::NEG_INFINITY, e[1], f64::INFINITY, e[3]],
+                    false,
+                    false,
+                ))
+            }
+            _ => None,
+        };
+        self.projection = projection;
+        self.update_resolution_constraint();
+    }
+
+    pub fn projection(&self) -> &ViewProjection {
+        &self.projection
+    }
+
+    /// Meters on the ground per view unit at latitude 0 (for tolerances and
+    /// scale computations in non-meter views).
+    pub fn meters_per_unit(&self) -> f64 {
+        self.projection.meters_per_unit
+    }
+
+    /// Extent of the view projection, if it has one.
+    pub fn projection_extent(&self) -> Option<Extent> {
+        self.projection.extent
     }
 }
 
@@ -831,6 +920,62 @@ mod tests {
         };
         v.fit_extent(&[0.0, 0.0, 1.0, 1.0], [100.0, 100.0], &o);
         assert!(close(v.resolution(), v.max_resolution / 4.0));
+    }
+
+    #[test]
+    fn projection_max_resolution_and_constraints() {
+        // Default stays EPSG:3857.
+        assert!(close(View::default().max_resolution, 156543.03392804097));
+        let g = ViewProjection {
+            code: "EPSG:4326".into(),
+            extent: Some([-180.0, -90.0, 180.0, 90.0]),
+            meters_per_unit: 111319.49079327357,
+            global: true,
+            wrap_x: true,
+        };
+        let mut v = View::with_projection(g.clone());
+        assert!(close(v.max_resolution, 360.0 / 256.0));
+        v.set_zoom(2.0);
+        assert!(close(v.resolution(), 360.0 / 256.0 / 4.0));
+        assert!(close(v.zoom(), 2.0));
+        // Global: x is free, y is clamped to the extent.
+        v.set_center([500.0, 200.0]);
+        assert_eq!(v.center()[0], 500.0);
+        assert!(v.center()[1] <= 90.0);
+        // Projected CRS (EPSG:27700-like), not global: no center constraint.
+        let p = ViewProjection {
+            code: "EPSG:27700".into(),
+            extent: Some([-238375.0, 0.0, 900000.0, 1376256.0]),
+            meters_per_unit: 1.0,
+            global: false,
+            wrap_x: false,
+        };
+        let mut v = View::with_projection(p);
+        assert!(close(v.max_resolution, 1376256.0 / 256.0));
+        v.set_center([5e7, 5e7]);
+        assert_eq!(v.center(), [5e7, 5e7]);
+        v.set_min_zoom(1.0);
+        v.set_max_zoom(4.0);
+        v.set_zoom(0.0);
+        assert!(close(v.zoom(), 1.0));
+        v.set_zoom(9.0);
+        assert!(close(v.zoom(), 4.0));
+        // Fit in a projected view.
+        v.fit_extent(
+            &[0.0, 0.0, 100000.0, 50000.0],
+            [100.0, 100.0],
+            &FitOptions::default(),
+        );
+        assert!(v.resolution() <= 1000.0 + 1e-9);
+        // No extent: whole globe in degrees converted to the unit.
+        let n = ViewProjection {
+            code: "X".into(),
+            extent: None,
+            meters_per_unit: 1.0,
+            global: false,
+            wrap_x: false,
+        };
+        assert!(close(n.max_resolution(), 360.0 * 111319.49079327357 / 256.0));
     }
 
     #[test]

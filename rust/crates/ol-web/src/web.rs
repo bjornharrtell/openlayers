@@ -8,6 +8,7 @@ use crate::tile_layers::{LayerSource, TileModel, TileRequest};
 use crate::vector::SourceCell;
 use ol_core::interaction::{DblClickEvent, InputEvent, KeyEvent, Modifiers, WheelEvent};
 use ol_core::tilegrid::{TileCoord, TileGrid};
+use ol_render::tiles::same_grid;
 use ol_render::{Renderer, TileLayerSpec};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -285,28 +286,31 @@ fn sync_layers(state: &Shared) {
         s.renderer.clear_layer_tiles(*id);
     }
     for c in &xyz {
-        let g = s.grids.entry(c.uid()).or_insert_with(|| c.tile_grid());
-        let want = c.tile_grid();
-        if g.max_zoom != want.max_zoom
-            || g.min_zoom != want.min_zoom
-            || g.tile_size != want.tile_size
-        {
+        let vp = s.view.read(|v| v.projection().clone());
+        if let Some(msg) = c.projection_mismatch(&vp.code) {
+            // Layers are not reprojected: report instead of drawing wrong tiles.
+            web_sys::console::error_1(&JsValue::from_str(&msg));
+            continue;
+        }
+        let want = c.tile_grid_for(&vp);
+        let g = s.grids.entry(c.uid()).or_insert_with(|| want.clone());
+        if !same_grid(g, &want) {
             *g = want;
-            // Tiles of another grid size or zoom range do not fit.
+            // Tiles of another grid do not fit.
             s.renderer.clear_layer_tiles(c.uid());
         }
     }
     let specs: Vec<TileLayerSpec> = xyz
         .iter()
-        .map(|c| {
+        .filter_map(|c| {
             let p = c.props();
-            TileLayerSpec {
+            Some(TileLayerSpec {
                 id: c.uid(),
                 opacity: p.opacity as f32,
                 visible: p.visible,
                 z: c.z_index(),
-                grid: s.grids[&c.uid()].clone(),
-            }
+                grid: s.grids.get(&c.uid())?.clone(),
+            })
         })
         .collect();
     s.renderer.set_tile_layers(specs);
@@ -319,7 +323,7 @@ fn sync_layers(state: &Shared) {
 /// source/style changed or (for function styles) the resolution changed,
 /// never on a plain pan frame. Also starts pending source url loads.
 fn sync_vectors(state: &Shared) {
-    let (cells, res) = {
+    let (cells, res, vcode) = {
         let s = state.borrow();
         let cells: Vec<Rc<LayerCell>> = s
             .layers
@@ -327,8 +331,15 @@ fn sync_vectors(state: &Shared) {
             .into_iter()
             .filter(|c| *c.kind() == LayerKind::GeoJson && c.props().visible)
             .collect();
-        (cells, s.view.read(|v| v.resolution()))
+        let vcode = s.view.read(|v| v.projection().code.clone());
+        (cells, s.view.read(|v| v.resolution()), vcode)
     };
+    for c in &cells {
+        if let Some(src) = c.source() {
+            // Lazy: the feature projection follows the map's view.
+            src.set_view_projection(&vcode);
+        }
+    }
     for c in &cells {
         // No State borrow is held: JS style functions run in here.
         c.refresh(res);

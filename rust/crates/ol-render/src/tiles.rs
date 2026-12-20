@@ -144,6 +144,7 @@ pub struct TileLayerSpec {
 /// True when two grids place identical tiles.
 pub fn same_grid(a: &TileGrid, b: &TileGrid) -> bool {
     a.extent == b.extent
+        && a.origin == b.origin
         && a.tile_size == b.tile_size
         && a.min_zoom == b.min_zoom
         && a.max_zoom == b.max_zoom
@@ -452,6 +453,11 @@ mod tests {
     fn grid_compare() {
         assert!(same_grid(&TileGrid::xyz(5), &TileGrid::xyz(5)));
         assert!(!same_grid(&TileGrid::xyz(5), &TileGrid::xyz(6)));
+        let g4326 = TileGrid::for_extent([-180.0, -90.0, 180.0, 90.0], 5, 0, 256);
+        assert!(!same_grid(&TileGrid::xyz(5), &g4326));
+        let mut moved = TileGrid::xyz(5);
+        moved.origin = [0.0, 0.0];
+        assert!(!same_grid(&TileGrid::xyz(5), &moved));
     }
 
     #[test]
