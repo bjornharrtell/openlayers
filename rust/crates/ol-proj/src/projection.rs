@@ -242,6 +242,22 @@ pub fn add_proj4_def(code: &str, def: &str, opts: ProjOptions) -> Result<Project
     Ok(p)
 }
 
+/// `get(code).setExtent(extent)`: replaces the extent of the projection
+/// registered under `code` (projections are immutable values, so the
+/// registry entry is rebuilt). `None` when `code` is unknown.
+pub fn set_extent(code: &str, extent: Option<Extent>) -> Option<Projection> {
+    let p = get(code)?.with_extent(extent);
+    add_as(code.to_string(), p.clone());
+    Some(p)
+}
+
+/// `get(code).setWorldExtent(extent)`, see [`set_extent`].
+pub fn set_world_extent(code: &str, extent: Option<Extent>) -> Option<Projection> {
+    let p = get(code)?.with_world_extent(extent);
+    add_as(code.to_string(), p.clone());
+    Some(p)
+}
+
 /// Remove all user registrations and restore the built-ins.
 pub fn clear() {
     REGISTRY.with(|r| *r.borrow_mut() = builtins());

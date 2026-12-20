@@ -5,7 +5,10 @@ pub mod projection;
 pub mod transform;
 pub mod units;
 
-pub use projection::{add, add_as, add_equivalent, add_proj4_def, clear, equivalent, get};
+pub use projection::{
+    add, add_as, add_equivalent, add_proj4_def, clear, equivalent, get, set_extent,
+    set_world_extent,
+};
 pub use projection::{Extent, ProjOptions, Projection};
 pub use transform::{
     from_3857_to_lonlat, get_distance, get_point_resolution, get_transform,
@@ -98,6 +101,29 @@ mod tests {
         assert!(near(back[0], 7.438632495, 1e-6));
         let m = transform(c, "EPSG:21781", "EPSG:3857").unwrap();
         assert!(near(m[0], 828_000.0, 5_000.0));
+    }
+
+    #[test]
+    fn set_extent_on_registered_projection() {
+        add_proj4_def(
+            "EPSG:27700",
+            "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 \
+             +ellps=airy +units=m +no_defs",
+            ProjOptions::default(),
+        )
+        .unwrap();
+        assert_eq!(get("EPSG:27700").unwrap().extent(), None);
+        let e = [0.0, 0.0, 700000.0, 1300000.0];
+        let p = set_extent("EPSG:27700", Some(e)).unwrap();
+        assert_eq!(p.extent(), Some(e));
+        assert_eq!(get("EPSG:27700").unwrap().extent(), Some(e));
+        let w = [-9.0, 49.0, 3.0, 61.0];
+        set_world_extent("EPSG:27700", Some(w)).unwrap();
+        let q = get("EPSG:27700").unwrap();
+        assert_eq!((q.extent(), q.world_extent()), (Some(e), Some(w)));
+        // Still transforms after the rebuild.
+        assert!(transform([-2.0, 49.0], "EPSG:4326", "EPSG:27700").is_some());
+        assert!(set_extent("EPSG:nope", None).is_none());
     }
 
     #[test]
