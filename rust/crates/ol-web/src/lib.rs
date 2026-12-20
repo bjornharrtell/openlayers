@@ -6,6 +6,8 @@ pub mod condition;
 pub mod edit;
 pub mod formats;
 pub mod geomjson;
+pub mod image_layers;
+pub mod load_events;
 pub mod logic;
 pub mod style_spec;
 pub mod tile_layers;
@@ -15,6 +17,7 @@ pub mod vector;
 pub mod vector_tiles;
 #[cfg(target_arch = "wasm32")]
 mod web;
+pub mod wms;
 #[cfg(target_arch = "wasm32")]
 pub use browser_style::{CanvasImages, CanvasText};
 #[cfg(target_arch = "wasm32")]

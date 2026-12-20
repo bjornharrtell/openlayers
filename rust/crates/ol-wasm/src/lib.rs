@@ -15,6 +15,7 @@ mod interactions;
 mod tilegrid;
 mod vector;
 mod vtile;
+mod wms;
 pub use formats::{Gpx, Kml, Polyline, TopoJson, Wkb, Wkt};
 pub use geojson::*;
 pub use helpers::*;
@@ -36,6 +37,7 @@ pub use vector::*;
 pub use vtile::*;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
+pub use wms::*;
 
 #[wasm_bindgen(start)]
 fn start() {
@@ -293,8 +295,13 @@ impl StadiaMaps {
     }
 }
 
-/// The tile source behind a `source` option of `TileLayer` / `setSource`.
+/// The tile source behind a `source` option of `TileLayer` / `setSource`:
+/// a `TileWMS` (options from the source, url built per tile) or an
+/// XYZ-like options object.
 fn tile_spec_of(src: &JsValue) -> Result<TileSpec, JsValue> {
+    if let Some(w) = wms::wms_source(src) {
+        return Ok(wms::tile_spec(&w));
+    }
     TileSpec::from_options(src, "", "", 19)
 }
 
@@ -355,6 +362,7 @@ fn wrap_layer(cell: Rc<LayerCell>) -> JsValue {
         LayerKind::Xyz => TileLayer { cell, id }.into(),
         LayerKind::GeoJson => VectorLayer { cell, id }.into(),
         LayerKind::VectorTile => vtile::wrap(cell, id),
+        LayerKind::Image => wms::ImageLayer::from_cell(cell, id).into(),
     }
 }
 
@@ -393,6 +401,7 @@ impl TileLayer {
         cell.set_projection_code(spec.projection.clone());
         cell.set_custom_grid(spec.grid.clone());
         cell.set_attributions(&spec.attributions);
+        cell.set_wms(wms::wms_source(&get(options, "source")));
         Ok(TileLayer {
             id: register_layer(&cell),
             cell,
@@ -414,11 +423,16 @@ impl TileLayer {
     pub fn id(&self) -> u32 {
         self.id
     }
-    /// A snapshot `XYZ` of the current source (not live).
+    /// A snapshot `XYZ` of the current source (not live); the live
+    /// `TileWMS` for a WMS layer.
     #[wasm_bindgen(js_name = getSource)]
-    pub fn get_source(&self) -> Xyz {
-        Xyz {
-            spec: TileSpec::of_layer(&self.cell),
+    pub fn get_source(&self) -> JsValue {
+        match self.cell.wms() {
+            Some(w) => wms::TileWMS::from_cell(w).into(),
+            None => Xyz {
+                spec: TileSpec::of_layer(&self.cell),
+            }
+            .into(),
         }
     }
     /// Takes the `url` of the given source. Applied by the map only until
@@ -426,6 +440,7 @@ impl TileLayer {
     #[wasm_bindgen(js_name = setSource)]
     pub fn set_source(&self, source: &JsValue) -> Result<(), JsValue> {
         let spec = tile_spec_of(source)?;
+        self.cell.set_wms(wms::wms_source(source));
         if get(source, "url").as_string().is_some() {
             self.cell.set_url(&spec.url);
         }

@@ -78,3 +78,55 @@ and the whole `web.rs` frame/fetch flow are compile-checked only.
   retry, reprojection, feature dedup across tile borders.
 - Unverified at runtime (no browser/GPU/tile server): fetch and decode
   flow, frame-loop wiring in web.rs, actual drawing.
+
+# Phase 6, step 7: WMS and image layers
+
+Pure modules (native tested): `wms.rs`, `image_layers.rs`,
+`load_events.rs`; glue in `web.rs` (wasm32, compile checked only).
+
+- `wms.rs`: port of `ol/source/wms.js` + `appendParams`: ordered params
+  (`Object.assign` semantics, `null`/`undefined` drop a key),
+  `encodeURIComponent`, JS number printing, `compareVersions`, default
+  request params (REQUEST, SERVICE, VERSION 1.3.0, FORMAT image/png,
+  STYLES, TRANSPARENT TRUE), CRS (>= 1.3) / SRS, BBOX with the 1.3.0
+  north-east axis swap (EPSG:4326 `neu`), WIDTH/HEIGHT from extent and
+  `resolution / pixelRatio`, hidpi per `serverType` (geoserver
+  FORMAT_OPTIONS dpi, mapserver MAP_RESOLUTION, carmentaserver/qgis DPI;
+  unknown type with ratio != 1 gives no url), several urls picked by tile
+  hash. `wms_tile_url` builds the url of one tile from its coordinate.
+  `WmsTileCell` is the shared source state; changes bump a revision that is
+  part of `LayerCell::rev`, so the map re-syncs: `TileModel::sync` sees
+  a different `LayerSource` and drops the layer's tiles (stale responses
+  are ignored by generation) and reloads.
+- `tile_layers.rs`: `LayerSource` gained `wms`, `url_fn`, `pixel_ratio`,
+  `view_code`; `source_tile_url` picks url function > WMS > template. A
+  tile without a url is marked failed and not requested again.
+- `image_layers.rs`: `ImageModel` plans one image per layer. The wanted
+  extent is the view extent; the request extent is the view extent grown
+  by `ratio` (default 1.5) and snapped to device pixels
+  (`getRequestExtent`). A new request is issued when the shown/in-flight
+  image does not contain the wanted extent or the resolution changed; when
+  the layer already shows an image it waits `DEBOUNCE_MS` (100 ms) of an
+  unchanged wanted view first. A newer request supersedes the in-flight
+  one (`seq`); responses with an old `seq` or source generation are
+  ignored. The previous image stays until the new bitmap is uploaded.
+  Failures are not retried until the wanted view changes. `ImageStatic` is
+  requested once.
+- `load_events.rs`: `LoadEvents` (listener keys, snapshot dispatch),
+  `SourceHooks` (events + optional `tileUrlFunction` + revision).
+  `web.rs` emits `tileloadstart` when a request starts and
+  `tileloadend`/`tileloaderror` for current responses; `imageloadstart/
+  end/error` likewise. No state borrow is held while JS listeners run.
+- `LayerKind::Image`, `LayerCell::{wms,image,hooks}`.
+- A `tileUrlFunction` runs inside `TileModel::plan` (state borrowed): it
+  must not call into the map; cost is one JS call per planned tile per
+  frame in which the tile is not loaded or in flight.
+
+Not supported / deviations: `gutter` (stored), `tileLoadFunction`,
+`imageLoadFunction`, `crossOrigin` (ignored), reprojection (a source
+`projection` different from the view is reported; image layers are not
+drawn), `ol/source/Image.js` with a custom `loader`, GetFeatureInfo and
+GetLegendGraphic urls, `serverType` only affects hidpi.
+
+Unverified at runtime: fetch/decode of images, event delivery, frame-loop
+wiring, WMS servers, hidpi behaviour on real servers.

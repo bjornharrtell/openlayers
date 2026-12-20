@@ -1,6 +1,8 @@
 //! Pure per-layer tile source model for the web glue: url templates,
 //! request planning, in-flight/failed tracking, stale-response handling and
 //! the shared concurrency limit. No DOM; tested natively.
+use crate::load_events::UrlFn;
+use crate::wms::WmsConfig;
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use std::collections::{HashMap, HashSet};
 
@@ -43,12 +45,37 @@ pub fn tile_url(template: &str, grid: &TileGrid, t: TileCoord) -> String {
 }
 
 /// One source as the frame loop sees it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct LayerSource {
     /// Stable id (`LayerCell::uid`).
     pub id: u32,
     pub url: String,
     pub max_zoom: u32,
+    /// A WMS source: the url is built from the tile coordinate (BBOX)
+    /// instead of expanding `url`.
+    pub wms: Option<WmsConfig>,
+    /// A `tileUrlFunction`; wins over `wms` and `url`.
+    pub url_fn: Option<UrlFn>,
+    /// Device pixel ratio and view projection code (WMS / url function).
+    pub pixel_ratio: f64,
+    pub view_code: String,
+}
+
+/// The request url of tile `t` of a source; `None` when the source has no
+/// url for it (outside the grid, or the url function returned nothing).
+pub fn source_tile_url(src: &LayerSource, grid: &TileGrid, t: TileCoord) -> Option<String> {
+    let pr = if src.pixel_ratio > 0.0 {
+        src.pixel_ratio
+    } else {
+        1.0
+    };
+    if let Some(f) = &src.url_fn {
+        return (f.0)(t, pr, &src.view_code);
+    }
+    if let Some(w) = &src.wms {
+        return crate::wms::wms_tile_url(w, grid, t, pr, &src.view_code);
+    }
+    Some(tile_url(&src.url, grid, t))
 }
 
 /// A request to start.
@@ -185,12 +212,18 @@ impl TileModel {
                 if !l.in_flight.insert(t) {
                     continue;
                 }
+                let Some(url) = source_tile_url(&l.src, grid, t) else {
+                    // No url for this tile: do not ask again.
+                    l.in_flight.remove(&t);
+                    l.failed.insert(t);
+                    continue;
+                };
                 budget -= 1;
                 out.push(TileRequest {
                     layer: *id,
                     coord: t,
                     generation: l.generation,
-                    url: tile_url(&l.src.url, grid, t),
+                    url,
                 });
             }
             if !progressed {
@@ -235,6 +268,8 @@ impl TileModel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::wms::WmsConfig;
+    use std::rc::Rc;
 
     fn tc(z: u32, x: u32, y: u32) -> TileCoord {
         TileCoord { z, x, y }
@@ -244,7 +279,54 @@ mod tests {
             id,
             url: url.into(),
             max_zoom: 19,
+            ..Default::default()
         }
+    }
+
+    #[test]
+    fn wms_and_url_function_sources() {
+        let g = TileGrid::xyz(5);
+        let mut s = src(1, "");
+        s.view_code = "EPSG:3857".into();
+        s.pixel_ratio = 1.0;
+        s.wms = Some(WmsConfig {
+            urls: vec!["w".into()],
+            params: vec![("LAYERS".into(), "l".into())],
+            server_type: None,
+            hidpi: true,
+            projection: None,
+        });
+        let u = source_tile_url(&s, &g, tc(1, 0, 0)).unwrap();
+        assert!(
+            u.starts_with("w?REQUEST=GetMap") && u.contains("BBOX="),
+            "{u}"
+        );
+        // A url function wins and sees the pixel ratio and projection.
+        s.pixel_ratio = 2.0;
+        s.url_fn = Some(UrlFn(Rc::new(|t, pr, code| {
+            (t.x == 0).then(|| format!("{}-{}-{}", t.z, pr, code))
+        })));
+        assert_eq!(
+            source_tile_url(&s, &g, tc(1, 0, 0)).unwrap(),
+            "1-2-EPSG:3857"
+        );
+        // No url for a tile: it is marked failed and no request is made.
+        let mut m = TileModel::default();
+        m.sync(std::slice::from_ref(&s));
+        let w = vec![(1, &g, vec![tc(1, 0, 0), tc(1, 1, 0)])];
+        let r = m.plan(&w, |_, _| false);
+        assert_eq!(r.len(), 1);
+        assert!(m.failed(1, &tc(1, 1, 0)));
+        // Params change: the source differs, so the layer is cleared.
+        let mut s2 = s.clone();
+        s2.url_fn = None;
+        s2.wms
+            .as_mut()
+            .unwrap()
+            .params
+            .push(("TIME".into(), "1".into()));
+        assert_eq!(m.sync(&[s2]).cleared, vec![1]);
+        assert!(!m.complete(1, tc(1, 0, 0), r[0].generation, true));
     }
 
     #[test]

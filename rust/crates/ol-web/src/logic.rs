@@ -258,6 +258,8 @@ pub enum LayerKind {
     GeoJson,
     /// Vector tile layer; state lives in `vector_tiles::entry(uid)`.
     VectorTile,
+    /// `ol/layer/Image` (ImageWMS / ImageStatic): one image per layer.
+    Image,
 }
 
 /// Layer state shared between a JS layer object and the map rendering it.
@@ -286,6 +288,10 @@ pub struct LayerCell {
     /// Selection style overrides (see `set_highlights`).
     highlights: RefCell<crate::vector::Highlights>,
     hl_gen: std::cell::Cell<u64>,
+    /// `TileWMS` source of an Xyz-kind layer (url built per tile).
+    wms: RefCell<Option<Rc<crate::wms::WmsTileCell>>>,
+    /// Image source of an Image-kind layer.
+    image: RefCell<Option<Rc<crate::image_layers::ImageSourceCell>>>,
 }
 
 impl LayerCell {
@@ -314,7 +320,35 @@ impl LayerCell {
             render_ver: std::cell::Cell::new(0),
             highlights: RefCell::new(Default::default()),
             hl_gen: std::cell::Cell::new(0),
+            wms: RefCell::new(None),
+            image: RefCell::new(None),
         }
+    }
+    /// The `TileWMS` source of this tile layer, if it has one.
+    pub fn wms(&self) -> Option<Rc<crate::wms::WmsTileCell>> {
+        self.wms.borrow().clone()
+    }
+    pub fn set_wms(&self, s: Option<Rc<crate::wms::WmsTileCell>>) {
+        // Keep `rev` monotonic when the old source's own revision goes away.
+        let old = self.rev() - self.rev.get();
+        *self.wms.borrow_mut() = s;
+        self.rev.set(self.rev.get() + old + 1);
+    }
+    /// The image source of this image layer, if it has one.
+    pub fn image(&self) -> Option<Rc<crate::image_layers::ImageSourceCell>> {
+        self.image.borrow().clone()
+    }
+    pub fn set_image(&self, s: Option<Rc<crate::image_layers::ImageSourceCell>>) {
+        let old = self.rev() - self.rev.get();
+        *self.image.borrow_mut() = s;
+        self.rev.set(self.rev.get() + old + 1);
+    }
+    /// Load events and url function of the layer's WMS / image source.
+    pub fn hooks(&self) -> Option<Rc<crate::load_events::SourceHooks>> {
+        if let Some(w) = self.wms.borrow().as_ref() {
+            return Some(w.hooks().clone());
+        }
+        self.image.borrow().as_ref().map(|i| i.hooks().clone())
     }
     /// Replace the per-feature style overrides applied at render time (the
     /// selection style). Feature styles are not touched; the cache is
@@ -546,7 +580,19 @@ impl LayerCell {
         self.bump();
     }
     pub fn rev(&self) -> u64 {
-        self.rev.get()
+        // Source revisions are part of the layer's: a param or url change
+        // of a shared source makes the map re-sync its layers.
+        let w = self
+            .wms
+            .borrow()
+            .as_ref()
+            .map_or(0, |w| w.rev() + w.hooks().rev());
+        let i = self
+            .image
+            .borrow()
+            .as_ref()
+            .map_or(0, |i| i.rev() + i.hooks().rev());
+        self.rev.get() + w + i
     }
 }
 

@@ -495,3 +495,43 @@ ol-controls scale). Facade glue (wasm32) is only type-checked.
 - All JS-facing behavior: constructors, XMLSerializer path for Document/Element sources, Uint8Array/ArrayBuffer handling, VectorSource loading with these formats (fetch, array buffer), `_id` lookup of the format object in `VectorSource`. Only the Rust cores are tested natively.
 - A `WKT`/`Polyline` source reads one feature per response (as OpenLayers).
 - KML icon scale uses the declared `gx:w`/`gx:h`; KML `gx:x`/`gx:y` offsets use the top-left origin of this port's Icon.
+
+## Phase 6, step 7: TileWMS, ImageWMS, ImageStatic, ImageLayer
+
+JS glue in `ol-wasm/src/wms.rs`; native-tested logic in `ol-web`
+(`wms.rs`, `image_layers.rs`, `load_events.rs`). Nothing here has run in a
+browser, on a GPU or against a WMS server.
+
+- `new TileWMS({url | urls, params, serverType, hidpi, projection,
+  tileGrid, tileSize, gutter, attributions, tileUrlFunction})`; use as
+  `new TileLayer({source})`. `getParams/setParams/updateParams` (changing
+  params drops the layer's tiles and reloads), `getUrls/setUrl/setUrls`,
+  `getGutter`, `setTileUrlFunction`, `getAttributions`,
+  `on/once/un` for `tileloadstart/tileloadend/tileloaderror` (listener gets
+  `{type, url, tileCoord, tile: {src, getTileCoord()}}`; an array of types
+  works). `TileLayer.getSource()` returns the live `TileWMS` for WMS
+  layers. Axis order, versions and hidpi: see ol-web status.
+- `tileUrlFunction(tileCoord, pixelRatio, projection)` is supported on
+  `TileWMS`: called on the main thread per planned tile (string result;
+  `projection` is the `get()` object); it must not call into the map.
+  `tileLoadFunction` is ignored with a console warning. `gutter` is stored
+  only. Only the tile grid of the source is used: no reprojection.
+- `new ImageWMS({url, params, ratio = 1.5, hidpi, serverType,
+  projection, attributions})`, `new ImageStatic({url, imageExtent,
+  projection, attributions})`, `new ImageLayer({source, opacity, visible,
+  zIndex})` with `getSource/setSource`, `get/setOpacity`, `get/setVisible`,
+  `get/setZIndex`. ImageWMS: `getParams/setParams/updateParams/getUrl/
+  setUrl`; both: `on/once/un` for `imageloadstart/imageloadend/
+  imageloaderror` (`{type, url}`), `getAttributions`; ImageStatic:
+  `getImageExtent/getUrl`. No min/max zoom or resolution options (other
+  layer classes have none). `crossOrigin` ignored, `imageLoadFunction`
+  ignored with a warning.
+- Draw order: image layers and tile layers form one stage below vector
+  layers, ordered by z-index, ties in layer list order.
+- `rust/site/exports.json`: `ol/source/TileWMS.js`, `ol/source/ImageWMS.js`,
+  `ol/source/ImageStatic.js`, `ol/layer/Image.js`. `check_imports.py` fully
+  mappable examples: 86 -> 95. `ol/source/Image.js` (custom `createLoader`
+  based examples: mapserver-wms, mapserver-cgi, wms-image-svg) is not
+  mapped.
+- Unverified: all of the above at runtime; event timing; fetch/CORS of WMS
+  images; the GPU image path.

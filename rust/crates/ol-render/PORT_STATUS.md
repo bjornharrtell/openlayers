@@ -171,3 +171,31 @@ No ol-render change. Vector tiles are drawn as ordinary vector slots
 (merged styled features of the visible tiles; see ol-web/PORT_STATUS.md).
 No `vtile.rs` was needed. Unverified: drawing at runtime, large slot
 re-raster cost for dense tiles.
+
+# Phase 6, step 7: image layers
+
+## Done
+- `images.rs` (pure, native tests): `ImageLayerSpec{id, opacity, visible, z,
+  after_tiles}`, `stage_order(tiles, images)` (tile and image layers in one
+  list, sorted by z; ties keep the map layer list order through
+  `after_tiles` = number of tile layers before the image layer),
+  `image_quad(extent)`.
+- `Renderer`: `set_image_layers`, `set_layer_image(id, extent, bitmap)`
+  (one texture per layer; the previous texture is dropped, so freed, when
+  replaced), `clear_layer_image`, `has_layer_image`. An image reuses the
+  tile pipeline, tile bind group layout and per-layer matrix + opacity
+  uniform: one quad with its own texture. `render_layers` draws tile and
+  image layers in `stage_order`.
+
+## Draw order
+Legacy layer 0, then tile and image layers sorted by z (ties: map layer
+list order), then the triangle mesh, then vector slots. Tiles and images
+share the `below vector layers` stage; they are not interleaved with
+vector layers.
+
+## Unverified (no browser / GPU)
+- `gpu.rs` changes are compile/clippy checked only: image quad placement
+  and texture orientation (v = 0 at the top edge), opacity, texture
+  release, order against tile layers.
+- A bitmap larger than the device texture limit is not handled.
+>>>>>>> bb0ffc903 (Add WMS tile and image layers)

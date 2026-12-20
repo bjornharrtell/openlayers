@@ -15,7 +15,10 @@
   "GeoJSON",
   "GPX",
   "Icon",
+  "ImageLayer",
+  "ImageStatic",
   "ImageTile",
+  "ImageWMS",
   "KeyboardPan",
   "KML",
   "KeyboardZoom",
@@ -47,6 +50,7 @@
   "Style",
   "TileGrid",
   "TileLayer",
+  "TileWMS",
   "Text",
   "TopoJSON",
   "Translate",
@@ -471,6 +475,18 @@
   },
   "ol/geom/Circle.js": {
    "default": "facade:CircleGeometry"
+  },
+  "ol/source/TileWMS.js": {
+   "default": "facade:TileWMS"
+  },
+  "ol/source/ImageWMS.js": {
+   "default": "facade:ImageWMS"
+  },
+  "ol/source/ImageStatic.js": {
+   "default": "facade:ImageStatic"
+  },
+  "ol/layer/Image.js": {
+   "default": "facade:ImageLayer"
   }
  }
 }

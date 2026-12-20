@@ -1,4 +1,6 @@
 //! Web glue: map target, pointer/wheel events, tile fetching, frame loop.
+use crate::image_layers::{after_tiles, ImageDesc, ImageKind, ImageModel, ImageRequest};
+use crate::load_events::{LoadEvent, LoadEventType};
 use crate::logic::{
     event_time, is_click, is_editable_target, modifiers, pointer_event, wheel_mode, DomPointer,
     InteractionSet, LayerCell, LayerKind, LayerSet, LoadTracker, MapEventType, MoveChange,
@@ -9,7 +11,7 @@ use crate::vector::SourceCell;
 use ol_core::interaction::{DblClickEvent, InputEvent, KeyEvent, Modifiers, WheelEvent};
 use ol_core::tilegrid::{TileCoord, TileGrid};
 use ol_render::tiles::same_grid;
-use ol_render::{Renderer, TileLayerSpec};
+use ol_render::{ImageLayerSpec, Renderer, TileLayerSpec};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
@@ -64,6 +66,10 @@ struct State {
     grids: HashMap<u32, TileGrid>,
     /// Per-layer request, in-flight and failure tracking.
     model: TileModel,
+    /// Per image layer (by `LayerCell::uid`): request and image tracking.
+    images: ImageModel,
+    /// Image layers already reported for a projection mismatch.
+    warned_images: std::collections::HashSet<u32>,
     /// The layer list or a layer prop changed: push vector layers again.
     vectors_dirty: bool,
     vectors_sig: Vec<(usize, u64)>,
@@ -227,6 +233,13 @@ fn request_tiles(state: &Shared) {
         })
     };
     for mut r in reqs {
+        emit_load(
+            state,
+            r.layer,
+            LoadEventType::TileStart,
+            &r.url,
+            Some([r.coord.z, r.coord.x, r.coord.y]),
+        );
         let st = state.clone();
         let vt = crate::vector_tiles::entry(r.layer);
         if let (Some(e), Some(g)) = (&vt, vt_grids.get(&r.layer)) {
@@ -249,10 +262,28 @@ fn request_tiles(state: &Shared) {
                 web_sys::console::warn_1(&format!("tile {}: {e:?}", r.url).into());
             }
             // Stale results (url changed, layer removed) are ignored.
-            let mut s = st.borrow_mut();
-            s.model
-                .complete(r.layer, r.coord, r.generation, res.is_ok());
-            s.dirty = true;
+            let current = {
+                let mut s = st.borrow_mut();
+                let c = s
+                    .model
+                    .complete(r.layer, r.coord, r.generation, res.is_ok());
+                s.dirty = true;
+                c
+            };
+            if current {
+                let typ = if res.is_ok() {
+                    LoadEventType::TileEnd
+                } else {
+                    LoadEventType::TileError
+                };
+                emit_load(
+                    &st,
+                    r.layer,
+                    typ,
+                    &r.url,
+                    Some([r.coord.z, r.coord.x, r.coord.y]),
+                );
+            }
         });
     }
 }
@@ -281,6 +312,83 @@ async fn load_vector_tile(
         .map_err(|m| JsValue::from_str(&m))?;
     st.borrow_mut().dirty = true;
     Ok(())
+}
+
+/// Dispatch a source load event to the listeners of `layer`'s source. No
+/// State borrow is held while JS listeners run.
+fn emit_load(state: &Shared, layer: u32, typ: LoadEventType, url: &str, tile: Option<[u32; 3]>) {
+    let layers = state.borrow().layers.clone();
+    if let Some(h) = layers.by_uid(layer).and_then(|c| c.hooks()) {
+        h.events().emit(&LoadEvent {
+            typ,
+            url: url.to_string(),
+            tile,
+        });
+    }
+}
+
+/// Start the image requests the planner asks for (image layers only).
+fn request_images(state: &Shared, now: f64) {
+    let reqs: Vec<ImageRequest> = {
+        let mut guard = state.borrow_mut();
+        let s = &mut *guard;
+        let ext = s.view.read(|v| v.calculate_extent(s.css_w, s.css_h));
+        let res = s.view.read(|v| v.resolution());
+        let ids: Vec<u32> = s
+            .layers
+            .ordered()
+            .into_iter()
+            .filter(|c| *c.kind() == LayerKind::Image && c.props().visible)
+            .map(|c| c.uid())
+            .collect();
+        ids.into_iter()
+            .filter_map(|id| s.images.plan(id, &ext, res, now))
+            .collect()
+    };
+    for r in reqs {
+        emit_load(state, r.layer, LoadEventType::ImageStart, &r.url, None);
+        let st = state.clone();
+        wasm_bindgen_futures::spawn_local(async move {
+            let res = load_image(&st, &r).await;
+            if let Err(e) = &res {
+                web_sys::console::warn_1(&format!("image {}: {e:?}", r.url).into());
+            }
+            let (current, shown) = {
+                let mut s = st.borrow_mut();
+                let c = s.images.complete(r.layer, r.generation, r.seq, res.is_ok());
+                s.dirty = true;
+                (c, res)
+            };
+            if !current {
+                return;
+            }
+            match shown {
+                Ok(bmp) => {
+                    // The previous image is replaced (its texture freed)
+                    // only now that the new one is ready.
+                    st.borrow_mut()
+                        .renderer
+                        .set_layer_image(r.layer, r.extent, bmp);
+                    emit_load(&st, r.layer, LoadEventType::ImageEnd, &r.url, None);
+                }
+                Err(_) => emit_load(&st, r.layer, LoadEventType::ImageError, &r.url, None),
+            }
+        });
+    }
+}
+
+/// Fetch and decode one image.
+async fn load_image(_st: &Shared, r: &ImageRequest) -> Result<web_sys::ImageBitmap, JsValue> {
+    let resp: web_sys::Response = JsFuture::from(win().fetch_with_str(&r.url))
+        .await?
+        .dyn_into()?;
+    if !resp.ok() {
+        return Err(JsValue::from_str(&format!("http {}", resp.status())));
+    }
+    let blob: web_sys::Blob = JsFuture::from(resp.blob()?).await?.dyn_into()?;
+    JsFuture::from(win().create_image_bitmap_with_blob(&blob)?)
+        .await?
+        .dyn_into()
 }
 
 /// Fetch and decode one tile. The bitmap is uploaded only when the request
@@ -321,12 +429,23 @@ fn sync_layers(state: &Shared) {
         .into_iter()
         .filter(|c| *c.kind() == LayerKind::Xyz)
         .collect();
+    let dpr = win().device_pixel_ratio();
+    let vcode = s.view.read(|v| v.projection().code.clone());
     let mut sources: Vec<LayerSource> = xyz
         .iter()
-        .map(|c| LayerSource {
-            id: c.uid(),
-            url: c.url(),
-            max_zoom: c.max_zoom(),
+        .map(|c| {
+            let wms = c.wms().map(|w| w.config());
+            let url_fn = c.hooks().and_then(|h| h.url_fn());
+            let custom = wms.is_some() || url_fn.is_some();
+            LayerSource {
+                id: c.uid(),
+                url: c.url(),
+                max_zoom: c.max_zoom(),
+                wms,
+                url_fn,
+                pixel_ratio: if custom { dpr } else { 0.0 },
+                view_code: if custom { vcode.clone() } else { String::new() },
+            }
         })
         .collect();
     sources.extend(crate::vector_tiles::sources(&s.layers));
@@ -370,8 +489,71 @@ fn sync_layers(state: &Shared) {
         })
         .collect();
     s.renderer.set_tile_layers(specs);
+    sync_image_layers(s, dpr, &vcode);
     s.vectors_dirty = true;
     s.dirty = true;
+}
+
+/// Reconcile image layers with the layer list: sources, render specs (drawn
+/// in the tile stage, ordered by z with the tile layers).
+fn sync_image_layers(s: &mut State, dpr: f64, vcode: &str) {
+    let ordered = s.layers.ordered();
+    let imgs: Vec<Rc<LayerCell>> = ordered
+        .iter()
+        .filter(|c| *c.kind() == LayerKind::Image)
+        .cloned()
+        .collect();
+    let descs: Vec<ImageDesc> = imgs
+        .iter()
+        .filter_map(|c| {
+            let kind = c.image()?.kind();
+            if let ImageKind::Wms { cfg, .. } = &kind {
+                if let Some(p) = cfg.projection.as_deref() {
+                    if !crate::logic::same_projection(p, vcode) {
+                        if s.warned_images.insert(c.uid()) {
+                            web_sys::console::error_1(&JsValue::from_str(&format!(
+                                "image source projection {p} differs from view projection \
+                                 {vcode}: reprojection is not supported"
+                            )));
+                        }
+                        return None;
+                    }
+                }
+            }
+            Some(ImageDesc {
+                id: c.uid(),
+                kind,
+                view_code: vcode.to_string(),
+                pixel_ratio: dpr,
+            })
+        })
+        .collect();
+    let res = s.images.sync(&descs);
+    for id in &res.cleared {
+        s.renderer.clear_layer_image(*id);
+    }
+    // Tile layers that have a render spec, in the same order as above.
+    let order: Vec<bool> = ordered
+        .iter()
+        .filter_map(|c| match c.kind() {
+            LayerKind::Xyz => s.grids.contains_key(&c.uid()).then_some(true),
+            LayerKind::Image => Some(false),
+            _ => None,
+        })
+        .collect();
+    let after = after_tiles(&order);
+    let specs: Vec<ImageLayerSpec> = imgs
+        .iter()
+        .zip(after)
+        .map(|(c, after_tiles)| ImageLayerSpec {
+            id: c.uid(),
+            opacity: c.props().opacity as f32,
+            visible: c.props().visible,
+            z: c.z_index(),
+            after_tiles,
+        })
+        .collect();
+    s.renderer.set_image_layers(specs);
 }
 
 /// Push every visible vector layer to the renderer as its own slot, in
@@ -640,6 +822,8 @@ pub async fn create_map(
         layers,
         grids: HashMap::new(),
         model: TileModel::default(),
+        images: ImageModel::default(),
+        warned_images: Default::default(),
         vectors_dirty: true,
         vectors_sig: Vec::new(),
         seen_layers_sig: None,
@@ -842,6 +1026,7 @@ pub async fn create_map(
         sync_layers(&st);
         sync_vectors(&st);
         request_tiles(&st);
+        request_images(&st, now);
         // Fire interaction deadlines (wheel zoom timeout) before advancing
         // animations they may start.
         {
@@ -882,7 +1067,10 @@ pub async fn create_map(
             // A pending overlay re-raster (view settled) needs a render even
             // when nothing else changed, or the overlay never re-sharpens.
             let overlay_pending = s.renderer.overlay_pending();
-            let busy_now = busy || overlay_pending || s.model.in_flight_total() > 0;
+            let busy_now = busy
+                || overlay_pending
+                || s.model.in_flight_total() > 0
+                || s.images.in_flight_total() > 0;
             (
                 s.tracker.update(snap, busy),
                 dirty || s.dirty || overlay_pending,
@@ -911,7 +1099,7 @@ pub async fn create_map(
         // rendercomplete is the first idle frame after a render.
         let (load, complete) = {
             let mut s = st.borrow_mut();
-            let loading = s.model.in_flight_total() > 0;
+            let loading = s.model.in_flight_total() > 0 || s.images.in_flight_total() > 0;
             let busy = busy_now || loading || s.dirty;
             (
                 s.load.update(loading),

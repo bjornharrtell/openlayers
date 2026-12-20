@@ -1,5 +1,6 @@
 //! wgpu renderer (WebGPU only; wasm32 only). Draws XYZ tiles then vector
 //! fill/stroke.
+use crate::images::{image_quad, stage_order, ImageLayerSpec, Stage};
 use crate::label::{ImageProvider, TextProvider};
 use crate::overlay::{overlay_matrix, Settle, ViewState};
 use crate::raster;
@@ -8,7 +9,7 @@ use crate::tri;
 use crate::shapes::Shapes;
 use crate::style::{FeatureStyle, RenderFeature, VectorLayerData};
 use crate::tiles::{
-    clamp_opacity, draw_order, plan_layer, same_grid, LayerPlan, TileCache, TileKey, TileLayerSpec,
+    clamp_opacity, plan_layer, same_grid, LayerPlan, TileCache, TileKey, TileLayerSpec,
     LEGACY_LAYER,
 };
 use ol_core::tilegrid::{TileCoord, TileGrid};
@@ -29,6 +30,15 @@ pub use raster::Style;
 struct Tile {
     bind: wgpu::BindGroup,
     _tex: wgpu::Texture,
+}
+
+/// An image layer set with `set_image_layers`: its uniform and the one
+/// texture it shows (dropped, so freed, when replaced).
+struct ImageLayerGpu {
+    spec: ImageLayerSpec,
+    uniform: wgpu::Buffer,
+    bind: wgpu::BindGroup,
+    image: Option<(Tile, [f64; 4])>,
 }
 
 /// A tile layer set with `set_tile_layers`, with its own matrix + opacity
@@ -56,6 +66,8 @@ pub struct Renderer {
     cache: TileCache,
     /// Layers set with `set_tile_layers` (ids other than `LEGACY_LAYER`).
     tile_layers: Vec<TileLayerGpu>,
+    /// Layers set with `set_image_layers`, drawn with the tile layers.
+    image_layers: Vec<ImageLayerGpu>,
     /// Opacity of the legacy layer 0.
     tile_opacity: f32,
     overlay_opacity: f32,
@@ -246,6 +258,7 @@ impl Renderer {
             tiles: HashMap::new(),
             cache: TileCache::default(),
             tile_layers: Vec::new(),
+            image_layers: Vec::new(),
             tile_opacity: 1.0,
             overlay_opacity: 1.0,
             vector: None,
@@ -456,6 +469,62 @@ impl Renderer {
             self.drop_layer_tiles(l.spec.id);
         }
         self.tile_layers = out;
+    }
+
+    /// Replace the image layers. Layers that disappear lose their image;
+    /// existing ones keep it (opacity, visibility and z update in place).
+    pub fn set_image_layers(&mut self, specs: Vec<ImageLayerSpec>) {
+        let mut old = std::mem::take(&mut self.image_layers);
+        let mut out: Vec<ImageLayerGpu> = Vec::new();
+        for spec in specs {
+            if out.iter().any(|l| l.spec.id == spec.id) {
+                continue;
+            }
+            match old.iter().position(|l| l.spec.id == spec.id) {
+                Some(i) => {
+                    let mut l = old.remove(i);
+                    l.spec = spec;
+                    out.push(l);
+                }
+                None => {
+                    let (uniform, bind) = self.new_uniform();
+                    out.push(ImageLayerGpu {
+                        spec,
+                        uniform,
+                        bind,
+                        image: None,
+                    });
+                }
+            }
+        }
+        self.image_layers = out;
+    }
+
+    /// Whether image layer `id` currently shows an image.
+    pub fn has_layer_image(&self, id: u32) -> bool {
+        self.image_layers
+            .iter()
+            .any(|l| l.spec.id == id && l.image.is_some())
+    }
+
+    /// Drop the image of a layer (its texture is freed).
+    pub fn clear_layer_image(&mut self, id: u32) {
+        if let Some(l) = self.image_layers.iter_mut().find(|l| l.spec.id == id) {
+            l.image = None;
+        }
+    }
+
+    /// Show `bitmap` over `extent` in image layer `id`, replacing (and
+    /// freeing) the previous image. Ignored for unknown layers (a stale
+    /// response).
+    pub fn set_layer_image(&mut self, id: u32, extent: [f64; 4], bitmap: web_sys::ImageBitmap) {
+        if !self.image_layers.iter().any(|l| l.spec.id == id) {
+            return;
+        }
+        let tile = self.upload_bitmap(bitmap);
+        if let Some(l) = self.image_layers.iter_mut().find(|l| l.spec.id == id) {
+            l.image = Some((tile, extent));
+        }
     }
 
     fn drop_layer_tiles(&mut self, id: u32) {
@@ -677,6 +746,15 @@ impl Renderer {
         if layer != LEGACY_LAYER && !self.tile_layers.iter().any(|l| l.spec.id == layer) {
             return;
         }
+        let tile = self.upload_bitmap(bitmap);
+        let key = TileKey { layer, coord: t };
+        self.tiles.insert(key, tile);
+        self.cache.insert(key);
+        self.evict_tiles();
+    }
+
+    /// Upload a bitmap as a texture with its bind group.
+    fn upload_bitmap(&self, bitmap: web_sys::ImageBitmap) -> Tile {
         let (w, h) = (bitmap.width(), bitmap.height());
         let size = wgpu::Extent3d {
             width: w,
@@ -727,10 +805,7 @@ impl Renderer {
                 },
             ],
         });
-        let key = TileKey { layer, coord: t };
-        self.tiles.insert(key, Tile { bind, _tex: tex });
-        self.cache.insert(key);
-        self.evict_tiles();
+        Tile { bind, _tex: tex }
     }
 
     fn buf(&self, v: &[Vertex]) -> Option<wgpu::Buffer> {
@@ -814,6 +889,16 @@ impl Renderer {
             );
         }
 
+        for l in &self.image_layers {
+            self.queue
+                .write_buffer(&l.uniform, 0, bytemuck::cast_slice(&m));
+            self.queue.write_buffer(
+                &l.uniform,
+                64,
+                bytemuck::cast_slice(&[clamp_opacity(l.spec.opacity), 0.0, 0.0, 0.0]),
+            );
+        }
+
         self.update_overlays(view, now_ms);
         let cur = ViewState {
             center: view.center(),
@@ -845,18 +930,30 @@ impl Renderer {
         // tile, so a layer never blends over itself.
         // (layer id, grid, plan, uniform bind group index: None = legacy)
         let mut plans: Vec<(u32, TileGrid, LayerPlan, Option<usize>)> = Vec::new();
+        // Stage order: index into `plans` or into `image_layers`.
+        let mut seq: Vec<Result<usize, usize>> = Vec::new();
         if let Some((grid, ids)) = legacy {
             let plan = plan_layer(grid, ids, |c| self.has_layer_tile(LEGACY_LAYER, c));
             plans.push((LEGACY_LAYER, grid.clone(), plan, None));
+            seq.push(Ok(0));
         }
         let specs: Vec<TileLayerSpec> = self.tile_layers.iter().map(|l| l.spec.clone()).collect();
-        for i in draw_order(&specs) {
-            let id = specs[i].id;
-            let Some((_, ids)) = wanted.iter().find(|w| w.0 == id) else {
-                continue;
-            };
-            let plan = plan_layer(&specs[i].grid, ids, |c| self.has_layer_tile(id, c));
-            plans.push((id, specs[i].grid.clone(), plan, Some(i)));
+        let ispecs: Vec<ImageLayerSpec> =
+            self.image_layers.iter().map(|l| l.spec.clone()).collect();
+        // Tile and image layers share one stage ordered by z.
+        for st in stage_order(&specs, &ispecs) {
+            match st {
+                Stage::Image(j) => seq.push(Err(j)),
+                Stage::Tile(i) => {
+                    let id = specs[i].id;
+                    let Some((_, ids)) = wanted.iter().find(|w| w.0 == id) else {
+                        continue;
+                    };
+                    let plan = plan_layer(&specs[i].grid, ids, |c| self.has_layer_tile(id, c));
+                    plans.push((id, specs[i].grid.clone(), plan, Some(i)));
+                    seq.push(Ok(plans.len() - 1));
+                }
+            }
         }
         let mut used: HashSet<TileKey> = HashSet::new();
         for (id, _, plan, _) in &plans {
@@ -871,7 +968,28 @@ impl Renderer {
 
         // (uniform bind, [(quad buffer, tile bind)]) per layer, bottom first.
         let mut layer_draws = Vec::new();
-        for (id, grid, plan, ui) in &plans {
+        for s in &seq {
+            let (id, grid, plan, ui) = match s {
+                Ok(p) => &plans[*p],
+                Err(j) => {
+                    let l = &self.image_layers[*j];
+                    let mut draws = Vec::new();
+                    if let Some((tile, ext)) = &l.image {
+                        let quad: Vec<Vertex> = image_quad(ext)
+                            .iter()
+                            .map(|q| Vertex {
+                                pos: [q[0], q[1]],
+                                a: [q[2], q[3], 0.0, 0.0],
+                            })
+                            .collect();
+                        if let Some(b) = self.buf(&quad) {
+                            draws.push((b, &tile.bind));
+                        }
+                    }
+                    layer_draws.push((&l.bind, draws));
+                    continue;
+                }
+            };
             let jobs = plan
                 .fallbacks
                 .iter()
