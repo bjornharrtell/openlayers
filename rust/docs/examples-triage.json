@@ -3,10 +3,10 @@
  "note": "Runtime caveat: nothing in the facade has been run in a browser (see ol-wasm/PORT_STATUS.md); `ready` means features exist on paper.",
  "total": 286,
  "status_counts": {
-  "blocked-feature": 130,
+  "blocked-feature": 84,
   "out-of-scope": 78,
-  "ready": 43,
-  "small-gap": 35
+  "ready": 73,
+  "small-gap": 51
  },
  "gap_catalogue": {
   "arcgis-source": {
@@ -311,7 +311,7 @@
   },
   "xyz-options": {
    "size": "small",
-   "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX"
+   "name": "XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done"
   },
   "zoomify-source": {
    "size": "medium",
@@ -328,39 +328,25 @@
  },
  "ranking_by_examples_using": [
   {
-   "id": "xyz-options",
-   "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-   "size": "small",
-   "examples_using": 50,
-   "sole_blocker": 5
-  },
-  {
-   "id": "multi-tile-layers",
-   "name": "More than one tile layer drawn at once (facade draws one)",
-   "size": "medium",
-   "examples_using": 45,
-   "sole_blocker": 2
-  },
-  {
    "id": "layer-options",
    "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
    "examples_using": 44,
-   "sole_blocker": 6
+   "sole_blocker": 12
   },
   {
    "id": "webgl",
    "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
    "size": "oos",
    "examples_using": 39,
-   "sole_blocker": 0
+   "sole_blocker": 3
   },
   {
    "id": "flat-style",
    "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
    "size": "small",
    "examples_using": 37,
-   "sole_blocker": 3
+   "sole_blocker": 6
   },
   {
    "id": "geotiff",
@@ -368,13 +354,6 @@
    "size": "oos",
    "examples_using": 29,
    "sole_blocker": 0
-  },
-  {
-   "id": "image-layer",
-   "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-   "size": "big",
-   "examples_using": 21,
-   "sole_blocker": 2
   },
   {
    "id": "view-constraints",
@@ -388,42 +367,21 @@
    "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
    "size": "oos",
    "examples_using": 18,
-   "sole_blocker": 3
+   "sole_blocker": 4
   },
   {
    "id": "render-hooks",
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
-   "sole_blocker": 6
+   "sole_blocker": 11
   },
   {
    "id": "proj4-register",
    "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
    "size": "small",
    "examples_using": 14,
-   "sole_blocker": 0
-  },
-  {
-   "id": "icon-style",
-   "name": "Icon style (image load, anchor, scale, rotation, color)",
-   "size": "medium",
-   "examples_using": 13,
-   "sole_blocker": 4
-  },
-  {
-   "id": "text-style",
-   "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-   "size": "big",
-   "examples_using": 13,
    "sole_blocker": 1
-  },
-  {
-   "id": "vectortile-layer",
-   "name": "VectorTile layer + source (MVT render path)",
-   "size": "big",
-   "examples_using": 13,
-   "sole_blocker": 0
   },
   {
    "id": "declutter",
@@ -433,32 +391,11 @@
    "sole_blocker": 0
   },
   {
-   "id": "kml-format",
-   "name": "KML format (styles, icons, extended data)",
-   "size": "big",
-   "examples_using": 11,
-   "sole_blocker": 1
-  },
-  {
    "id": "ogc-api-sources",
    "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 2
-  },
-  {
-   "id": "wms-tile-source",
-   "name": "TileWMS source (BBOX request, tile grid, projection)",
-   "size": "medium",
-   "examples_using": 11,
-   "sole_blocker": 2
-  },
-  {
-   "id": "mvt-format",
-   "name": "MVT format class exposed to JS",
-   "size": "small",
-   "examples_using": 10,
-   "sole_blocker": 0
+   "sole_blocker": 6
   },
   {
    "id": "style-integration",
@@ -472,35 +409,42 @@
    "name": "Raster source (per-pixel operations on tiles)",
    "size": "big",
    "examples_using": 7,
-   "sole_blocker": 0
+   "sole_blocker": 5
   },
   {
    "id": "tilejson-source",
    "name": "TileJSON source (fetch + XYZ)",
    "size": "small",
    "examples_using": 7,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "wmts-source",
    "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
    "size": "big",
    "examples_using": 7,
-   "sole_blocker": 0
+   "sole_blocker": 1
+  },
+  {
+   "id": "arcgis-source",
+   "name": "ArcGIS REST sources (tile and image)",
+   "size": "medium",
+   "examples_using": 6,
+   "sole_blocker": 1
   },
   {
    "id": "bbox-loader",
    "name": "Vector loading strategies and async loader (bbox)",
    "size": "medium",
    "examples_using": 6,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "helper-modules",
    "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "overlay-extra",
@@ -514,14 +458,14 @@
    "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 0
+   "sole_blocker": 2
   },
   {
    "id": "style-geometry",
    "name": "Style geometry option / renderer function",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "subclassing",
@@ -531,39 +475,18 @@
    "sole_blocker": 0
   },
   {
-   "id": "topojson-format",
-   "name": "TopoJSON format",
-   "size": "medium",
-   "examples_using": 6,
-   "sole_blocker": 0
-  },
-  {
    "id": "draw-options",
    "name": "Draw geometryFunction / trace / features option",
    "size": "small",
    "examples_using": 5,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "geom-methods",
    "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
    "size": "small",
    "examples_using": 5,
-   "sole_blocker": 0
-  },
-  {
-   "id": "gpx-format",
-   "name": "GPX format",
-   "size": "medium",
-   "examples_using": 5,
-   "sole_blocker": 0
-  },
-  {
-   "id": "source-load-events",
-   "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
-   "size": "small",
-   "examples_using": 5,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "control-defaults",
@@ -591,14 +514,14 @@
    "name": "DragRotateAndZoom / DblClickDragZoom interactions",
    "size": "small",
    "examples_using": 4,
-   "sole_blocker": 2
+   "sole_blocker": 3
   },
   {
    "id": "heatmap-layer",
    "name": "Heatmap layer (deferred in RUST_PORT.md)",
    "size": "big",
    "examples_using": 4,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "link-interaction",
@@ -612,7 +535,7 @@
    "name": "Map canvas export (toDataURL / rendercomplete / print)",
    "size": "medium",
    "examples_using": 4,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "sentinel-source",
@@ -626,6 +549,13 @@
    "name": "TileDebug source",
    "size": "small",
    "examples_using": 4,
+   "sole_blocker": 1
+  },
+  {
+   "id": "xyz-options",
+   "name": "XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done",
+   "size": "small",
+   "examples_using": 4,
    "sole_blocker": 0
   },
   {
@@ -633,7 +563,7 @@
    "name": "Cluster source",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "fill-pattern",
@@ -654,11 +584,18 @@
    "name": "Graticule layer",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "map-events",
    "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
+   "size": "small",
+   "examples_using": 3,
+   "sole_blocker": 1
+  },
+  {
+   "id": "source-load-events",
+   "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
    "size": "small",
    "examples_using": 3,
    "sole_blocker": 1
@@ -696,18 +633,11 @@
    "name": "OverviewMap control",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "reprojection",
    "name": "Tile/image sources whose projection differs from the view projection need reprojection, which is not supported (layer-add/render error); sources in the view projection work",
-   "size": "medium",
-   "examples_using": 2,
-   "sole_blocker": 0
-  },
-  {
-   "id": "tile-load-fn",
-   "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
    "size": "medium",
    "examples_using": 2,
    "sole_blocker": 0
@@ -727,13 +657,6 @@
    "sole_blocker": 0
   },
   {
-   "id": "wkt-format",
-   "name": "WKT format class",
-   "size": "small",
-   "examples_using": 2,
-   "sole_blocker": 1
-  },
-  {
    "id": "zoomify-source",
    "name": "Zoomify/IIIF tile sources (custom tile grids)",
    "size": "medium",
@@ -748,18 +671,11 @@
    "sole_blocker": 1
   },
   {
-   "id": "arcgis-source",
-   "name": "ArcGIS REST sources (tile and image)",
-   "size": "medium",
-   "examples_using": 1,
-   "sole_blocker": 0
-  },
-  {
    "id": "cartodb-source",
    "name": "CartoDB source (XYZ-like with map config request)",
    "size": "small",
    "examples_using": 1,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "dragbox",
@@ -783,9 +699,9 @@
    "sole_blocker": 0
   },
   {
-   "id": "polyline-format",
-   "name": "Polyline format",
-   "size": "small",
+   "id": "tile-load-fn",
+   "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
+   "size": "medium",
    "examples_using": 1,
    "sole_blocker": 0
   },
@@ -795,13 +711,6 @@
    "size": "medium",
    "examples_using": 1,
    "sole_blocker": 0
-  },
-  {
-   "id": "wkb-format",
-   "name": "WKB format",
-   "size": "small",
-   "examples_using": 1,
-   "sole_blocker": 1
   }
  ],
  "roadmap_greedy": [
@@ -810,63 +719,39 @@
    "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
    "examples_using": 44,
-   "sole_blocker": 6,
-   "newly_completed": 6
+   "sole_blocker": 12,
+   "newly_completed": 12
   },
   {
    "id": "render-hooks",
    "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
    "size": "big",
    "examples_using": 18,
-   "sole_blocker": 6,
-   "newly_completed": 6
-  },
-  {
-   "id": "xyz-options",
-   "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-   "size": "small",
-   "examples_using": 50,
-   "sole_blocker": 5,
-   "newly_completed": 7
-  },
-  {
-   "id": "multi-tile-layers",
-   "name": "More than one tile layer drawn at once (facade draws one)",
-   "size": "medium",
-   "examples_using": 45,
-   "sole_blocker": 2,
-   "newly_completed": 9
-  },
-  {
-   "id": "wms-tile-source",
-   "name": "TileWMS source (BBOX request, tile grid, projection)",
-   "size": "medium",
-   "examples_using": 11,
-   "sole_blocker": 2,
-   "newly_completed": 8
-  },
-  {
-   "id": "image-layer",
-   "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-   "size": "big",
-   "examples_using": 21,
-   "sole_blocker": 2,
-   "newly_completed": 7
+   "sole_blocker": 11,
+   "newly_completed": 11
   },
   {
    "id": "flat-style",
    "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
    "size": "small",
    "examples_using": 37,
-   "sole_blocker": 3,
-   "newly_completed": 5
+   "sole_blocker": 6,
+   "newly_completed": 7
+  },
+  {
+   "id": "ogc-api-sources",
+   "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
+   "size": "medium",
+   "examples_using": 11,
+   "sole_blocker": 6,
+   "newly_completed": 8
   },
   {
    "id": "tilejson-source",
    "name": "TileJSON source (fetch + XYZ)",
    "size": "small",
    "examples_using": 7,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 5
   },
   {
@@ -874,23 +759,7 @@
    "name": "Raster source (per-pixel operations on tiles)",
    "size": "big",
    "examples_using": 7,
-   "sole_blocker": 0,
-   "newly_completed": 5
-  },
-  {
-   "id": "icon-style",
-   "name": "Icon style (image load, anchor, scale, rotation, color)",
-   "size": "medium",
-   "examples_using": 13,
-   "sole_blocker": 4,
-   "newly_completed": 4
-  },
-  {
-   "id": "ogc-api-sources",
-   "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
-   "size": "medium",
-   "examples_using": 11,
-   "sole_blocker": 2,
+   "sole_blocker": 5,
    "newly_completed": 5
   },
   {
@@ -898,14 +767,6 @@
    "name": "View options: extent, resolutions, enableRotation, showFullExtent",
    "size": "small",
    "examples_using": 20,
-   "sole_blocker": 1,
-   "newly_completed": 3
-  },
-  {
-   "id": "text-style",
-   "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-   "size": "big",
-   "examples_using": 13,
    "sole_blocker": 1,
    "newly_completed": 4
   },
@@ -915,7 +776,7 @@
    "size": "big",
    "examples_using": 11,
    "sole_blocker": 0,
-   "newly_completed": 4
+   "newly_completed": 6
   },
   {
    "id": "overlay-extra",
@@ -926,11 +787,19 @@
    "newly_completed": 3
   },
   {
+   "id": "arcgis-source",
+   "name": "ArcGIS REST sources (tile and image)",
+   "size": "medium",
+   "examples_using": 6,
+   "sole_blocker": 1,
+   "newly_completed": 3
+  },
+  {
    "id": "bbox-loader",
    "name": "Vector loading strategies and async loader (bbox)",
    "size": "medium",
    "examples_using": 6,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 3
   },
   {
@@ -938,7 +807,23 @@
    "name": "Draw geometryFunction / trace / features option",
    "size": "small",
    "examples_using": 5,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
+   "newly_completed": 3
+  },
+  {
+   "id": "geom-methods",
+   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
+   "size": "small",
+   "examples_using": 5,
+   "sole_blocker": 1,
+   "newly_completed": 3
+  },
+  {
+   "id": "style-geometry",
+   "name": "Style geometry option / renderer function",
+   "size": "small",
+   "examples_using": 6,
+   "sole_blocker": 1,
    "newly_completed": 3
   },
   {
@@ -946,6 +831,38 @@
    "name": "DragRotateAndZoom / DblClickDragZoom interactions",
    "size": "small",
    "examples_using": 4,
+   "sole_blocker": 3,
+   "newly_completed": 3
+  },
+  {
+   "id": "xyz-options",
+   "name": "XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done",
+   "size": "small",
+   "examples_using": 4,
+   "sole_blocker": 0,
+   "newly_completed": 3
+  },
+  {
+   "id": "cluster-source",
+   "name": "Cluster source",
+   "size": "medium",
+   "examples_using": 3,
+   "sole_blocker": 1,
+   "newly_completed": 3
+  },
+  {
+   "id": "fill-pattern",
+   "name": "Fill/stroke CanvasPattern or CanvasGradient",
+   "size": "medium",
+   "examples_using": 3,
+   "sole_blocker": 2,
+   "newly_completed": 3
+  },
+  {
+   "id": "geolocation",
+   "name": "Geolocation",
+   "size": "medium",
+   "examples_using": 3,
    "sole_blocker": 2,
    "newly_completed": 3
   },
@@ -954,7 +871,7 @@
    "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
    "size": "small",
    "examples_using": 14,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -962,7 +879,7 @@
    "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 0,
+   "sole_blocker": 2,
    "newly_completed": 3
   },
   {
@@ -974,67 +891,27 @@
    "newly_completed": 3
   },
   {
-   "id": "kml-format",
-   "name": "KML format (styles, icons, extended data)",
-   "size": "big",
-   "examples_using": 11,
-   "sole_blocker": 1,
-   "newly_completed": 2
-  },
-  {
-   "id": "source-load-events",
-   "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
-   "size": "small",
-   "examples_using": 5,
-   "sole_blocker": 0,
-   "newly_completed": 4
-  },
-  {
-   "id": "fill-pattern",
-   "name": "Fill/stroke CanvasPattern or CanvasGradient",
-   "size": "medium",
-   "examples_using": 3,
-   "sole_blocker": 2,
-   "newly_completed": 3
-  },
-  {
    "id": "helper-modules",
    "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
    "size": "small",
    "examples_using": 6,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
-   "id": "style-geometry",
-   "name": "Style geometry option / renderer function",
+   "id": "tiledebug-source",
+   "name": "TileDebug source",
    "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 0,
+   "examples_using": 4,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
-   "id": "geom-methods",
-   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-   "size": "small",
-   "examples_using": 5,
-   "sole_blocker": 0,
-   "newly_completed": 3
-  },
-  {
-   "id": "cluster-source",
-   "name": "Cluster source",
+   "id": "graticule-layer",
+   "name": "Graticule layer",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 0,
-   "newly_completed": 3
-  },
-  {
-   "id": "geolocation",
-   "name": "Geolocation",
-   "size": "medium",
-   "examples_using": 3,
-   "sole_blocker": 2,
+   "sole_blocker": 1,
    "newly_completed": 3
   },
   {
@@ -1050,7 +927,7 @@
    "name": "Heatmap layer (deferred in RUST_PORT.md)",
    "size": "big",
    "examples_using": 4,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 2
   },
   {
@@ -1062,19 +939,11 @@
    "newly_completed": 2
   },
   {
-   "id": "graticule-layer",
-   "name": "Graticule layer",
-   "size": "medium",
-   "examples_using": 3,
-   "sole_blocker": 0,
-   "newly_completed": 2
-  },
-  {
-   "id": "tiledebug-source",
-   "name": "TileDebug source",
+   "id": "source-load-events",
+   "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
    "size": "small",
-   "examples_using": 4,
-   "sole_blocker": 0,
+   "examples_using": 3,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -1106,7 +975,7 @@
    "name": "OverviewMap control",
    "size": "medium",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -1114,7 +983,7 @@
    "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
    "size": "big",
    "examples_using": 7,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1126,43 +995,11 @@
    "newly_completed": 2
   },
   {
-   "id": "topojson-format",
-   "name": "TopoJSON format",
+   "id": "map-export",
+   "name": "Map canvas export (toDataURL / rendercomplete / print)",
    "size": "medium",
-   "examples_using": 6,
-   "sole_blocker": 0,
-   "newly_completed": 1
-  },
-  {
-   "id": "vectortile-layer",
-   "name": "VectorTile layer + source (MVT render path)",
-   "size": "big",
-   "examples_using": 13,
-   "sole_blocker": 0,
-   "newly_completed": 1
-  },
-  {
-   "id": "mvt-format",
-   "name": "MVT format class exposed to JS",
-   "size": "small",
-   "examples_using": 10,
-   "sole_blocker": 0,
-   "newly_completed": 6
-  },
-  {
-   "id": "tile-load-fn",
-   "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
-   "size": "medium",
-   "examples_using": 2,
-   "sole_blocker": 0,
-   "newly_completed": 2
-  },
-  {
-   "id": "gpx-format",
-   "name": "GPX format",
-   "size": "medium",
-   "examples_using": 5,
-   "sole_blocker": 0,
+   "examples_using": 4,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1190,22 +1027,6 @@
    "newly_completed": 1
   },
   {
-   "id": "wkt-format",
-   "name": "WKT format class",
-   "size": "small",
-   "examples_using": 2,
-   "sole_blocker": 1,
-   "newly_completed": 1
-  },
-  {
-   "id": "map-export",
-   "name": "Map canvas export (toDataURL / rendercomplete / print)",
-   "size": "medium",
-   "examples_using": 4,
-   "sole_blocker": 0,
-   "newly_completed": 1
-  },
-  {
    "id": "zoomify-source",
    "name": "Zoomify/IIIF tile sources (custom tile grids)",
    "size": "medium",
@@ -1218,31 +1039,7 @@
    "name": "CartoDB source (XYZ-like with map config request)",
    "size": "small",
    "examples_using": 1,
-   "sole_blocker": 0,
-   "newly_completed": 1
-  },
-  {
-   "id": "polyline-format",
-   "name": "Polyline format",
-   "size": "small",
-   "examples_using": 1,
-   "sole_blocker": 0,
-   "newly_completed": 1
-  },
-  {
-   "id": "wkb-format",
-   "name": "WKB format",
-   "size": "small",
-   "examples_using": 1,
    "sole_blocker": 1,
-   "newly_completed": 1
-  },
-  {
-   "id": "arcgis-source",
-   "name": "ArcGIS REST sources (tile and image)",
-   "size": "medium",
-   "examples_using": 1,
-   "sole_blocker": 0,
    "newly_completed": 1
   },
   {
@@ -1256,6 +1053,14 @@
   {
    "id": "external-geometry-lib",
    "name": "jsts/turf/d3 geometry interop with facade geometry objects",
+   "size": "medium",
+   "examples_using": 1,
+   "sole_blocker": 0,
+   "newly_completed": 1
+  },
+  {
+   "id": "tile-load-fn",
+   "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
    "size": "medium",
    "examples_using": 1,
    "sole_blocker": 0,
@@ -1297,21 +1102,21 @@
   "xyz",
   "button-title",
   "full-screen-source",
+  "stamen",
   "teleport",
+  "wms-tiled-wrap-180",
   "xyz-esri",
   "accessible",
   "navigation-controls",
+  "load-events",
   "xyz-retina",
+  "zoom-constrained",
   "static-attribution",
   "rectangle",
   "full-screen",
   "min-zoom",
   "two-finger-pan-scroll",
-  "mouse-position",
-  "moveend",
-  "es2015-custom-element",
-  "es2015-custom-element-a11y",
-  "reusable-source"
+  "wkb"
  ],
  "examples": [
   {
@@ -1374,18 +1179,9 @@
     "canvas 2d",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -1448,21 +1244,20 @@
      "TileLayer"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageArcGIS/ImageMapGuide/Image base",
      "OSM"
     ]
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
+     "id": "arcgis-source",
+     "size": "medium",
+     "name": "ArcGIS REST sources (tile and image)",
      "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+      "ImageArcGIS/ImageMapGuide/Image base"
      ]
     }
    ],
@@ -1492,7 +1287,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "arcgis-source",
@@ -1508,14 +1303,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     }
    ],
@@ -1729,7 +1516,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "fill-pattern",
@@ -1737,14 +1524,6 @@
      "name": "Fill/stroke CanvasPattern or CanvasGradient",
      "seen": [
       "canvas pattern/gradient"
-     ]
-    },
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
      ]
     },
     {
@@ -1780,17 +1559,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
     {
      "id": "tiledebug-source",
      "size": "small",
@@ -1856,36 +1627,11 @@
      ]
     },
     {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
-     ]
-    },
-    {
      "id": "tiledebug-source",
      "size": "small",
      "name": "TileDebug source",
      "seen": [
       "TileDebug"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
      ]
     }
    ],
@@ -1916,8 +1662,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 2,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "cartodb-source",
@@ -1925,14 +1671,6 @@
      "name": "CartoDB source (XYZ-like with map config request)",
      "seen": [
       "CartoDB"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     }
    ],
@@ -2078,7 +1816,7 @@
     "Promise/async"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "cluster-source",
@@ -2086,14 +1824,6 @@
      "name": "Cluster source",
      "seen": [
       "Cluster"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
      ]
     }
    ],
@@ -2167,27 +1897,11 @@
      ]
     },
     {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
-    {
      "id": "style-geometry",
      "size": "small",
      "name": "Style geometry option / renderer function",
      "seen": [
       "style geometry/renderer option"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
      ]
     },
     {
@@ -2495,14 +2209,6 @@
      ]
     },
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
@@ -2555,14 +2261,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     },
     {
@@ -2648,8 +2346,7 @@
    "features": {
     "source": [
      "GeoTIFF/DataTile/GeoZarr",
-     "XYZ",
-     "tile source options"
+     "XYZ"
     ],
     "projection": [
      "proj4 register"
@@ -2675,14 +2372,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "proj4-register",
      "size": "small",
      "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
@@ -2696,14 +2385,6 @@
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
      "seen": [
       "WebGLTileLayer with style/variables"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -2890,14 +2571,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
@@ -2930,8 +2603,7 @@
     "source": [
      "GeoTIFF/DataTile/GeoZarr",
      "OSM",
-     "Raster",
-     "tile source options"
+     "Raster"
     ],
     "projection": [
      "fromLonLat"
@@ -2965,22 +2637,6 @@
      ]
     },
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
@@ -3003,14 +2659,6 @@
      "seen": [
       "WebGLTileLayer with style/variables",
       "WebGL API/shaders"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -3497,8 +3145,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GPX",
@@ -3530,43 +3177,11 @@
      ]
     },
     {
-     "id": "gpx-format",
-     "size": "medium",
-     "name": "GPX format",
-     "seen": [
-      "GPX"
-     ]
-    },
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "IGC/OSMXML/EsriJSON"
-     ]
-    },
-    {
-     "id": "topojson-format",
-     "size": "medium",
-     "name": "TopoJSON format",
-     "seen": [
-      "TopoJSON"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -3627,35 +3242,11 @@
      ]
     },
     {
-     "id": "gpx-format",
-     "size": "medium",
-     "name": "GPX format",
-     "seen": [
-      "GPX"
-     ]
-    },
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "IGC/OSMXML/EsriJSON"
-     ]
-    },
-    {
-     "id": "topojson-format",
-     "size": "medium",
-     "name": "TopoJSON format",
-     "seen": [
-      "TopoJSON"
      ]
     }
    ],
@@ -3712,43 +3303,11 @@
      ]
     },
     {
-     "id": "gpx-format",
-     "size": "medium",
-     "name": "GPX format",
-     "seen": [
-      "GPX"
-     ]
-    },
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
-    {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "IGC/OSMXML/EsriJSON"
-     ]
-    },
-    {
-     "id": "topojson-format",
-     "size": "medium",
-     "name": "TopoJSON format",
-     "seen": [
-      "TopoJSON"
      ]
     }
    ],
@@ -3778,8 +3337,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GPX",
@@ -3808,22 +3366,6 @@
      ]
     },
     {
-     "id": "gpx-format",
-     "size": "medium",
-     "name": "GPX format",
-     "seen": [
-      "GPX"
-     ]
-    },
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
@@ -3832,27 +3374,11 @@
      ]
     },
     {
-     "id": "topojson-format",
-     "size": "medium",
-     "name": "TopoJSON format",
-     "seen": [
-      "TopoJSON"
-     ]
-    },
-    {
      "id": "vectorimage-layer",
      "size": "small",
      "name": "VectorImage layer",
      "seen": [
       "VectorImageLayer"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -4042,8 +3568,7 @@
     ],
     "source": [
      "OSM",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "interaction": [
      "Draw"
@@ -4053,18 +3578,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -4084,8 +3600,7 @@
     ],
     "source": [
      "OSM",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "style": [
      "flat style objects"
@@ -4107,14 +3622,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -4139,8 +3646,7 @@
     ],
     "source": [
      "OSM",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "interaction": [
      "Draw"
@@ -4150,18 +3656,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -4246,8 +3743,7 @@
     ],
     "source": [
      "OSM",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "geometry": [
      "Polygon"
@@ -4270,14 +3766,6 @@
      "name": "Draw geometryFunction / trace / features option",
      "seen": [
       "Draw geometryFunction/trace/features"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -4375,7 +3863,7 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "cluster-source",
@@ -4386,27 +3874,11 @@
      ]
     },
     {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
-    {
      "id": "style-geometry",
      "size": "small",
      "name": "Style geometry option / renderer function",
      "seen": [
       "style geometry/renderer option"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
      ]
     }
    ],
@@ -4450,7 +3922,7 @@
      "extent helpers"
     ],
     "event": [
-     "source load events"
+     "source load events (tile/image: done; features*: not)"
     ],
     "render": [
      "canvas prerender/postrender hook",
@@ -4465,22 +3937,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
@@ -4494,7 +3950,7 @@
      "size": "small",
      "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
      "seen": [
-      "source load events"
+      "source load events (tile/image: done; features*: not)"
      ]
     }
    ],
@@ -4573,18 +4029,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -4873,14 +4320,6 @@
      "seen": [
       "map export"
      ]
-    },
-    {
-     "id": "wkt-format",
-     "size": "small",
-     "name": "WKT format class",
-     "seen": [
-      "WKT"
-     ]
     }
    ],
    "manual_override": false,
@@ -5100,8 +4539,7 @@
     ],
     "source": [
      "OSM",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "style": [
      "Circle",
@@ -5145,14 +4583,6 @@
      "seen": [
       "View options extent/resolutions/enableRotation"
      ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
     }
    ],
    "manual_override": false,
@@ -5177,8 +4607,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "Polyline"
@@ -5217,36 +4646,12 @@
      ]
     },
     {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
-    {
-     "id": "polyline-format",
-     "size": "small",
-     "name": "Polyline format",
-     "seen": [
-      "Polyline"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -5523,8 +4928,7 @@
      "TileLayer"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ],
     "interaction": [
      "DragRotateAndZoom/DblClickDragZoom",
@@ -5545,14 +4949,6 @@
      "name": "DragRotateAndZoom / DblClickDragZoom interactions",
      "seen": [
       "DragRotateAndZoom/DblClickDragZoom"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -5717,7 +5113,7 @@
      "Projection class"
     ],
     "event": [
-     "tileLoadFunction etc"
+     "tileLoadFunction etc (tileUrlFunction exists for WMS and vector tiles only)"
     ],
     "external": [
      "geojson-vt"
@@ -5759,17 +5155,8 @@
      "size": "medium",
      "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
      "seen": [
-      "tileLoadFunction etc",
+      "tileLoadFunction etc (tileUrlFunction exists for WMS and vector tiles only)",
       "geojson-vt"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
      ]
     }
    ],
@@ -6019,14 +5406,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -6078,14 +5457,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     },
     {
@@ -6144,14 +5515,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     },
     {
@@ -6215,14 +5578,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -6278,14 +5633,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -6337,14 +5684,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -6392,14 +5731,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -6425,7 +5756,7 @@
      "ImageLayer"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+     "ImageWMS/ImageStatic"
     ]
    },
    "dom_apis": [
@@ -6433,19 +5764,9 @@
     "DOM elements",
     "Promise/async"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -6502,18 +5823,9 @@
     "DOM elements",
     "Promise/async"
    ],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -6591,8 +5903,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GPX"
@@ -6607,26 +5918,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "gpx-format",
-     "size": "medium",
-     "name": "GPX format",
-     "seen": [
-      "GPX"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -6644,8 +5938,7 @@
      "TileLayer"
     ],
     "source": [
-     "OSM",
-     "tile source options"
+     "OSM"
     ],
     "style": [
      "Stroke"
@@ -6664,14 +5957,6 @@
      "name": "Graticule layer",
      "seen": [
       "Graticule"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -6716,14 +6001,6 @@
      "name": "Heatmap layer (deferred in RUST_PORT.md)",
      "seen": [
       "HeatmapLayer"
-     ]
-    },
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
      ]
     }
    ],
@@ -6850,16 +6127,8 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
     {
      "id": "ogc-api-sources",
      "size": "medium",
@@ -6918,14 +6187,6 @@
    "effort": 2,
    "missing": [
     {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
-    {
      "id": "ogc-api-sources",
      "size": "medium",
      "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
@@ -6974,18 +6235,9 @@
     "canvas 2d",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7021,18 +6273,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7074,30 +6317,14 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
     {
      "id": "ogc-api-sources",
      "size": "medium",
      "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
      "seen": [
       "OGC API"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
      ]
     }
    ],
@@ -7200,18 +6427,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7358,8 +6576,7 @@
      "TileLayer"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ],
     "projection": [
      "fromLonLat"
@@ -7382,14 +6599,6 @@
      "seen": [
       "canvas prerender/postrender hook"
      ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
     }
    ],
    "manual_override": false,
@@ -7410,37 +6619,16 @@
      "ImageLayer"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-    ],
-    "event": [
-     "source load events"
+     "ImageWMS/ImageStatic"
     ]
    },
    "dom_apis": [
     "setTimeout/Interval",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
-    {
-     "id": "source-load-events",
-     "size": "small",
-     "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
-     "seen": [
-      "source load events"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7656,8 +6844,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "KML"
@@ -7669,26 +6856,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7726,18 +6896,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 2,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7769,30 +6930,22 @@
      "Style"
     ],
     "event": [
-     "source load events"
+     "source load events (tile/image: done; features*: not)"
     ]
    },
    "dom_apis": [
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
-    {
-     "id": "kml-format",
-     "size": "big",
-     "name": "KML format (styles, icons, extended data)",
-     "seen": [
-      "KML"
-     ]
-    },
     {
      "id": "source-load-events",
      "size": "small",
      "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
      "seen": [
-      "source load events"
+      "source load events (tile/image: done; features*: not)"
      ]
     }
    ],
@@ -7876,14 +7029,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
@@ -7919,8 +7064,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "layer-options",
@@ -7928,14 +7073,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     },
     {
@@ -7980,8 +7117,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "layer-group",
@@ -7989,14 +7126,6 @@
      "name": "LayerGroup",
      "seen": [
       "LayerGroup"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     },
     {
@@ -8022,8 +7151,7 @@
    "features": {
     "source": [
      "ImageTile",
-     "OSM",
-     "tile source options"
+     "OSM"
     ],
     "layer": [
      "WebGLTileLayer (used as plain tile layer)",
@@ -8034,26 +7162,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -8073,8 +7184,7 @@
      "multiple tile layers (2 `new` sites)"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ],
     "projection": [
      "fromLonLat"
@@ -8092,28 +7202,12 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -8137,8 +7231,7 @@
     ],
     "source": [
      "ImageTile",
-     "OSM",
-     "tile source options"
+     "OSM"
     ],
     "render": [
      "canvas prerender/postrender hook",
@@ -8153,28 +7246,12 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -8242,16 +7319,15 @@
     ],
     "source": [
      "OSM",
-     "TileJSON",
-     "tile source options"
+     "TileJSON"
     ],
     "projection": [
      "fromLonLat"
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "layer-options",
@@ -8262,27 +7338,11 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "tilejson-source",
      "size": "small",
      "name": "TileJSON source (fetch + XYZ)",
      "seen": [
       "TileJSON"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -8348,17 +7408,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
+   "status": "small-gap",
    "effort": 2,
    "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
     {
      "id": "style-geometry",
      "size": "small",
@@ -8473,23 +7525,13 @@
      "TileLayer"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -8513,18 +7555,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -8543,8 +7576,7 @@
      "TileLayer"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ],
     "projection": [
      "fromLonLat"
@@ -8568,14 +7600,6 @@
      "seen": [
       "ol/render hooks",
       "canvas prerender/postrender hook"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -8747,23 +7771,6 @@
      "seen": [
       "flat style objects"
      ]
-    },
-    {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
-     ]
     }
    ],
    "manual_override": false,
@@ -8798,62 +7805,18 @@
      "Stroke",
      "Style",
      "Text"
-    ],
-    "event": [
-     "tileLoadFunction etc"
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
-     ]
-    },
-    {
-     "id": "tile-load-fn",
-     "size": "medium",
-     "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
-     "seen": [
-      "tileLoadFunction etc"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
      ]
     }
    ],
@@ -8874,7 +7837,7 @@
      "layer options"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+     "ImageArcGIS/ImageMapGuide/Image base"
     ],
     "projection": [
      "View projection option"
@@ -8882,15 +7845,14 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
+     "id": "arcgis-source",
+     "size": "medium",
+     "name": "ArcGIS REST sources (tile and image)",
      "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+      "ImageArcGIS/ImageMapGuide/Image base"
      ]
     },
     {
@@ -8920,7 +7882,7 @@
      "layer options"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageArcGIS/ImageMapGuide/Image base",
      "TileImage/mapserver/wms helper"
     ],
     "misc": [
@@ -8932,12 +7894,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
+     "id": "arcgis-source",
+     "size": "medium",
+     "name": "ArcGIS REST sources (tile and image)",
      "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+      "ImageArcGIS/ImageMapGuide/Image base"
      ]
     },
     {
@@ -8951,7 +7912,7 @@
     {
      "id": "xyz-options",
      "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
+     "name": "XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done",
      "seen": [
       "TileImage/mapserver/wms helper"
      ]
@@ -9029,7 +7990,7 @@
      "ImageLayer"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageArcGIS/ImageMapGuide/Image base",
      "TileImage/mapserver/wms helper",
      "TileWMS helper source/wms"
     ],
@@ -9039,21 +8000,20 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
+     "id": "arcgis-source",
+     "size": "medium",
+     "name": "ArcGIS REST sources (tile and image)",
      "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+      "ImageArcGIS/ImageMapGuide/Image base"
      ]
     },
     {
      "id": "xyz-options",
      "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
+     "name": "XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done",
      "seen": [
       "TileImage/mapserver/wms helper"
      ]
@@ -9181,8 +8141,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "geom-methods",
@@ -9190,14 +8150,6 @@
      "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
      "seen": [
       "geometry methods"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
      ]
     }
    ],
@@ -9226,8 +8178,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "layer-options",
@@ -9235,14 +8187,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     },
     {
@@ -9404,14 +8348,6 @@
    "status": "blocked-feature",
    "effort": 2,
    "missing": [
-    {
-     "id": "icon-style",
-     "size": "medium",
-     "name": "Icon style (image load, anchor, scale, rotation, color)",
-     "seen": [
-      "Icon"
-     ]
-    },
     {
      "id": "ogc-api-sources",
      "size": "medium",
@@ -9872,14 +8808,6 @@
      ]
     },
     {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
      "id": "ogc-api-sources",
      "size": "medium",
      "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
@@ -9893,14 +8821,6 @@
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
      "seen": [
       "ol-mapbox-style"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer"
      ]
     }
    ],
@@ -9992,16 +8912,8 @@
    },
    "dom_apis": [],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
     {
      "id": "ogc-api-sources",
      "size": "medium",
@@ -10059,27 +8971,11 @@
      ]
     },
     {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
      "id": "ogc-api-sources",
      "size": "medium",
      "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
      "seen": [
       "OGC API"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer"
      ]
     }
    ],
@@ -10134,27 +9030,11 @@
      ]
     },
     {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
      "id": "ogc-api-sources",
      "size": "medium",
      "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
      "seen": [
       "OGC API"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer"
      ]
     }
    ],
@@ -10190,8 +9070,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "flat-style",
@@ -10199,23 +9079,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "topojson-format",
-     "size": "medium",
-     "name": "TopoJSON format",
-     "seen": [
-      "TopoJSON"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
      ]
     }
    ],
@@ -10293,14 +9156,6 @@
    "effort": 2,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "overviewmap",
      "size": "medium",
      "name": "OverviewMap control",
@@ -10343,7 +9198,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "dragrotatezoom",
@@ -10351,14 +9206,6 @@
      "name": "DragRotateAndZoom / DblClickDragZoom interactions",
      "seen": [
       "DragRotateAndZoom/DblClickDragZoom"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     },
     {
@@ -10659,8 +9506,7 @@
     ],
     "source": [
      "VectorSource",
-     "XYZ",
-     "tile source options"
+     "XYZ"
     ],
     "format": [
      "GeoJSON"
@@ -10677,7 +9523,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "flat-style",
@@ -10693,14 +9539,6 @@
      "name": "Link interaction (URL state)",
      "seen": [
       "Link"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -10721,8 +9559,7 @@
      "TileLayer"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ],
     "control": [
      "Overlay"
@@ -10732,18 +9569,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10767,8 +9595,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "layer-options",
@@ -10776,14 +9604,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
      ]
     }
    ],
@@ -10926,8 +9746,7 @@
     ],
     "source": [
      "ImageTile",
-     "Raster",
-     "tile source options"
+     "Raster"
     ],
     "external": [
      "d3"
@@ -10940,27 +9759,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
      "seen": [
       "Raster"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -11017,8 +9820,7 @@
     ],
     "source": [
      "ImageTile",
-     "Raster",
-     "tile source options"
+     "Raster"
     ],
     "projection": [
      "fromLonLat"
@@ -11032,27 +9834,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
      "seen": [
       "Raster"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -11170,8 +9956,7 @@
      "OSM",
      "TileImage/mapserver/wms helper",
      "TileWMS",
-     "WMTS",
-     "tile source options"
+     "WMTS"
     ],
     "format": [
      "Capabilities/GetFeatureInfo/IIIFInfo"
@@ -11213,14 +9998,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
@@ -11245,14 +10022,6 @@
      ]
     },
     {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
-     ]
-    },
-    {
      "id": "wmts-source",
      "size": "big",
      "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
@@ -11263,10 +10032,9 @@
     {
      "id": "xyz-options",
      "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
+     "name": "XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done",
      "seen": [
-      "TileImage/mapserver/wms helper",
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
+      "TileImage/mapserver/wms helper"
      ]
     }
    ],
@@ -11294,8 +10062,7 @@
     ],
     "source": [
      "OSM",
-     "TileDebug",
-     "tile source options"
+     "TileDebug"
     ],
     "style": [
      "Stroke"
@@ -11339,14 +10106,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "proj4-register",
      "size": "small",
      "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
@@ -11360,14 +10119,6 @@
      "name": "TileDebug source",
      "seen": [
       "TileDebug"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -11392,7 +10143,7 @@
      "TileLayer"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageWMS/ImageStatic",
      "OSM"
     ],
     "projection": [
@@ -11409,18 +10160,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
     {
      "id": "proj4-register",
      "size": "small",
@@ -11518,8 +10260,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "layer-options",
@@ -11527,14 +10269,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
      ]
     },
     {
@@ -11755,8 +10489,7 @@
     ],
     "source": [
      "ImageTile",
-     "Raster",
-     "tile source options"
+     "Raster"
     ],
     "projection": [
      "fromLonLat"
@@ -11770,27 +10503,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
      "seen": [
       "Raster"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -11976,17 +10693,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
     {
      "id": "tilejson-source",
      "size": "small",
@@ -12187,14 +10896,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer"
-     ]
-    },
-    {
      "id": "raster-source",
      "size": "big",
      "name": "Raster source (per-pixel operations on tiles)",
@@ -12222,31 +10923,13 @@
      "multiple tile layers (2 `new` sites)"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12564,18 +11247,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12624,7 +11298,7 @@
      "ImageLayer"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+     "ImageWMS/ImageStatic"
     ],
     "projection": [
      "Projection class",
@@ -12635,18 +11309,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
     {
      "id": "projection-class",
      "size": "small",
@@ -12677,8 +11342,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GeoJSON"
@@ -12709,27 +11373,11 @@
      ]
     },
     {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
-     ]
-    },
-    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -13057,37 +11705,16 @@
      "TileLayer"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
-    ],
-    "event": [
-     "source load events"
+     "ImageTile"
     ]
    },
    "dom_apis": [
     "setTimeout/Interval",
     "DOM elements"
    ],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "source-load-events",
-     "size": "small",
-     "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
-     "seen": [
-      "source load events"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13106,34 +11733,16 @@
      "multiple tile layers (2 `new` sites)"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ]
    },
    "dom_apis": [
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13237,26 +11846,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13328,8 +11920,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "TopoJSON"
@@ -13339,8 +11930,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "flat-style",
@@ -13348,22 +11939,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "topojson-format",
-     "size": "medium",
-     "name": "TopoJSON format",
-     "seen": [
-      "TopoJSON"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -13389,8 +11964,7 @@
     ],
     "source": [
      "OSM",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "style": [
      "Circle",
@@ -13413,26 +11987,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 2,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13655,14 +12212,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "overlay-extra",
      "size": "small",
      "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
@@ -13712,8 +12261,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "IGC/OSMXML/EsriJSON",
@@ -13749,14 +12297,6 @@
      "seen": [
       "IGC/OSMXML/EsriJSON"
      ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
     }
    ],
    "manual_override": false,
@@ -13787,8 +12327,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "IGC/OSMXML/EsriJSON",
@@ -13828,14 +12367,6 @@
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "IGC/OSMXML/EsriJSON"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -13894,14 +12425,6 @@
      "seen": [
       "layer options"
      ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
-     ]
     }
    ],
    "manual_override": false,
@@ -13942,18 +12465,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 2,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13994,8 +12508,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "helper-modules",
@@ -14003,14 +12517,6 @@
      "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
      "seen": [
       "Collection/Observable"
-     ]
-    },
-    {
-     "id": "text-style",
-     "size": "big",
-     "name": "Text style (cosmic-text/glyph stack, placement, line labels)",
-     "seen": [
-      "Text"
      ]
     }
    ],
@@ -14097,8 +12603,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "IGC/OSMXML/EsriJSON",
@@ -14134,14 +12639,6 @@
      "seen": [
       "IGC/OSMXML/EsriJSON"
      ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
     }
    ],
    "manual_override": false,
@@ -14170,27 +12667,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -14245,23 +12724,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
      ]
     },
     {
@@ -14333,15 +12795,6 @@
      "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
      "seen": [
       "ol-mapbox-style"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
      ]
     }
    ],
@@ -14417,15 +12870,6 @@
      "seen": [
       "ol-mapbox-style"
      ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileLayer",
-      "VectorTileSource"
-     ]
     }
    ],
    "manual_override": false,
@@ -14451,8 +12895,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GeoJSON",
@@ -14466,7 +12909,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "bbox-loader",
@@ -14482,14 +12925,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -14518,8 +12953,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GeoJSON",
@@ -14546,14 +12980,6 @@
      "seen": [
       "loadingstrategy"
      ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
     }
    ],
    "manual_override": false,
@@ -14578,8 +13004,7 @@
     ],
     "source": [
      "ImageTile",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GeoJSON",
@@ -14604,14 +13029,6 @@
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
      "seen": [
       "WFS/filter"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -14654,7 +13071,7 @@
      "fromLonLat"
     ],
     "event": [
-     "source load events"
+     "source load events (tile/image: done; features*: not)"
     ]
    },
    "dom_apis": [
@@ -14669,7 +13086,7 @@
      "size": "small",
      "name": "Source load events (tileloadstart/end/error, imageload*, loadstart/end)",
      "seen": [
-      "source load events"
+      "source load events (tile/image: done; features*: not)"
      ]
     },
     {
@@ -14763,8 +13180,7 @@
    "features": {
     "source": [
      "ImageTile",
-     "OSM",
-     "tile source options"
+     "OSM"
     ],
     "render": [
      "canvas prerender/postrender hook",
@@ -14786,14 +13202,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "render-hooks",
      "size": "big",
      "name": "Canvas render hooks (layer prerender/postrender context, getVectorContext, toContext, getRenderPixel)",
@@ -14808,14 +13216,6 @@
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
      "seen": [
       "WebGL API/shaders"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -14840,8 +13240,7 @@
     ],
     "source": [
      "OSM",
-     "VectorSource",
-     "tile source options"
+     "VectorSource"
     ],
     "format": [
      "GeoJSON"
@@ -14877,14 +13276,6 @@
       "WebGLVectorLayer",
       "WebGL API/shaders"
      ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
     }
    ],
    "manual_override": false,
@@ -14902,8 +13293,7 @@
    "loc": 73,
    "features": {
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ],
     "projection": [
      "fromLonLat"
@@ -14921,27 +13311,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
      "seen": [
       "WebGLTileLayer with style/variables"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -14975,14 +13349,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "webgl",
      "size": "oos",
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
@@ -15005,8 +13371,7 @@
    "loc": 48,
    "features": {
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ],
     "layer": [
      "WebGLTileLayer (styled/expressions)"
@@ -15025,14 +13390,6 @@
      "name": "WebGL custom shaders, WebGLTile styles, WebGLVector/Points, Flow",
      "seen": [
       "WebGLTileLayer with style/variables"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -15162,22 +13519,6 @@
      "name": "Flat (WebStyle) style objects such as {\"stroke-color\": ...} on layers/features",
      "seen": [
       "flat style objects"
-     ]
-    },
-    {
-     "id": "mvt-format",
-     "size": "small",
-     "name": "MVT format class exposed to JS",
-     "seen": [
-      "MVT"
-     ]
-    },
-    {
-     "id": "vectortile-layer",
-     "size": "big",
-     "name": "VectorTile layer + source (MVT render path)",
-     "seen": [
-      "VectorTileSource"
      ]
     },
     {
@@ -15338,18 +13679,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "wkb-format",
-     "size": "small",
-     "name": "WKB format",
-     "seen": [
-      "WKB"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -15376,18 +13708,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "wkt-format",
-     "size": "small",
-     "name": "WKT format class",
-     "seen": [
-      "WKT"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -15481,14 +13804,6 @@
      ]
     },
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "projection-class",
      "size": "small",
      "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
@@ -15502,14 +13817,6 @@
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
      "seen": [
       "View options extent/resolutions/enableRotation"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
      ]
     }
    ],
@@ -15534,42 +13841,16 @@
     ],
     "source": [
      "OSM",
-     "TileWMS",
-     "tile source options"
+     "TileWMS"
     ],
     "misc": [
      "extent helpers"
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -15590,7 +13871,7 @@
      "layer options"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageWMS/ImageStatic",
      "OSM"
     ],
     "event": [
@@ -15600,18 +13881,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -15648,23 +13920,14 @@
      "layer options"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageWMS/ImageStatic",
      "OSM"
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -15695,7 +13958,7 @@
      "layer options"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+     "ImageWMS/ImageStatic"
     ],
     "view": [
      "View options extent/resolutions/enableRotation"
@@ -15718,15 +13981,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
     {
      "id": "layer-options",
      "size": "small",
@@ -15780,7 +14034,7 @@
      "layer options"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageArcGIS/ImageMapGuide/Image base",
      "OSM",
      "TileImage/mapserver/wms helper",
      "TileWMS helper source/wms"
@@ -15791,12 +14045,11 @@
    "effort": 3,
    "missing": [
     {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
+     "id": "arcgis-source",
+     "size": "medium",
+     "name": "ArcGIS REST sources (tile and image)",
      "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
+      "ImageArcGIS/ImageMapGuide/Image base"
      ]
     },
     {
@@ -15810,7 +14063,7 @@
     {
      "id": "xyz-options",
      "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
+     "name": "XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done",
      "seen": [
       "TileImage/mapserver/wms helper"
      ]
@@ -15834,7 +14087,7 @@
      "TileLayer"
     ],
     "source": [
-     "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image",
+     "ImageWMS/ImageStatic",
      "TileWMS"
     ],
     "projection": [
@@ -15847,32 +14100,15 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
-    {
-     "id": "image-layer",
-     "size": "big",
-     "name": "Image layer and image sources (ImageWMS, ImageStatic, ...)",
-     "seen": [
-      "ImageLayer",
-      "ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image"
-     ]
-    },
     {
      "id": "projection-class",
      "size": "small",
      "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
      "seen": [
       "Projection class"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
      ]
     }
    ],
@@ -15901,8 +14137,8 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 1,
    "missing": [
     {
      "id": "layer-options",
@@ -15910,22 +14146,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
      ]
     }
    ],
@@ -15955,26 +14175,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "blocked-feature",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -16009,8 +14212,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "layer-options",
@@ -16018,22 +14221,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
      ]
     }
    ],
@@ -16072,8 +14259,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "layer-options",
@@ -16081,22 +14268,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
-     "id": "wms-tile-source",
-     "size": "medium",
-     "name": "TileWMS source (BBOX request, tile grid, projection)",
-     "seen": [
-      "TileWMS"
      ]
     }
    ],
@@ -16119,8 +14290,7 @@
     ],
     "source": [
      "OSM",
-     "WMTS",
-     "tile source options"
+     "WMTS"
     ],
     "projection": [
      "layer source projection (needs reprojection unless equal to the view)"
@@ -16133,14 +14303,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
     {
      "id": "reprojection",
      "size": "medium",
@@ -16155,14 +14317,6 @@
      "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
      "seen": [
       "WMTS"
-     ]
-    },
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
      ]
     }
    ],
@@ -16238,14 +14392,6 @@
    "status": "blocked-feature",
    "effort": 3,
    "missing": [
-    {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
     {
      "id": "wmts-source",
      "size": "big",
@@ -16388,14 +14534,6 @@
    "effort": 3,
    "missing": [
     {
-     "id": "multi-tile-layers",
-     "size": "medium",
-     "name": "More than one tile layer drawn at once (facade draws one)",
-     "seen": [
-      "multiple tile layers"
-     ]
-    },
-    {
      "id": "niche-format",
      "size": "oos",
      "name": "IGC, OSMXML, EsriJSON, WMS/WMTS capabilities, WFS filters (dropped, decision 5)",
@@ -16514,23 +14652,13 @@
      "TileLayer"
     ],
     "source": [
-     "ImageTile",
-     "tile source options"
+     "ImageTile"
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "xyz-options",
-     "size": "small",
-     "name": "XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX",
-     "seen": [
-      "tileSize/tilePixelRatio/tileGrid/wrapX option"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },

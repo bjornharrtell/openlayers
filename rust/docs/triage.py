@@ -32,7 +32,7 @@ GAPS = {
     'osm-source': ('small', 'OSM source (XYZ preset with OSM url and attribution)'),
     'imagetile-source': ('small', 'ImageTile source (XYZ-like: url template, tileSize, attributions)'),
     'stadia-source': ('small', 'StadiaMaps source (XYZ preset)'),
-    'xyz-options': ('small', 'XYZ/tile options: tileSize, tilePixelRatio, minZoom, tileGrid, wrapX'),
+    'xyz-options': ('small', 'XYZ tilePixelRatio (stored only: no hidpi tiles). tileSize, tileGrid, minZoom/maxZoom, wrapX are done'),
     'tilejson-source': ('small', 'TileJSON source (fetch + XYZ)'),
     'tiledebug-source': ('small', 'TileDebug source'),
     'cartodb-source': ('small', 'CartoDB source (XYZ-like with map config request)'),
@@ -129,8 +129,8 @@ DETECT = [
     ('layer', 'TileLayer', imp('layer/Tile'), None),
     ('layer', 'VectorLayer', imp('layer/Vector'), None),
     ('layer', 'WebGLTileLayer', imp('layer/WebGLTile'), None),  # refined below
-    ('layer', 'ImageLayer', imp('layer/Image'), 'image-layer'),
-    ('layer', 'VectorTileLayer', imp('layer/VectorTile'), 'vectortile-layer'),
+    ('layer', 'ImageLayer', imp('layer/Image'), None),
+    ('layer', 'VectorTileLayer', imp('layer/VectorTile'), None),
     ('layer', 'HeatmapLayer', imp('layer/Heatmap'), 'heatmap-layer'),
     ('layer', 'Graticule', imp('layer/Graticule'), 'graticule-layer'),
     ('layer', 'VectorImageLayer', imp('layer/VectorImage'), 'vectorimage-layer'),
@@ -145,16 +145,17 @@ DETECT = [
     ('source', 'ImageTile', imp('source/ImageTile'), None),
     ('source', 'StadiaMaps', imp('source/StadiaMaps'), None),
     ('source', 'VectorSource', imp('source/Vector'), None),
-    ('source', 'TileWMS', imp('source/TileWMS'), 'wms-tile-source'),
+    ('source', 'TileWMS', imp('source/TileWMS'), None),
     ('source', 'WMTS', imp('source/WMTS'), 'wmts-source'),
     ('source', 'TileJSON', imp('source/TileJSON'), 'tilejson-source'),
     ('source', 'TileDebug', imp('source/TileDebug'), 'tiledebug-source'),
     ('source', 'CartoDB', imp('source/CartoDB'), 'cartodb-source'),
-    ('source', 'VectorTileSource', imp('source/VectorTile'), 'vectortile-layer'),
+    ('source', 'VectorTileSource', imp('source/VectorTile'), None),
     ('source', 'Cluster', imp('source/Cluster'), 'cluster-source'),
     ('source', 'Raster', imp('source/Raster'), 'raster-source'),
-    ('source', 'ImageWMS/ImageStatic/ImageArcGIS/ImageMapGuide/Image',
-     r"from '\.\./src/ol/source/(ImageWMS|ImageStatic|ImageArcGISRest|ImageMapGuide|Image)\.js'", 'image-layer'),
+    ('source', 'ImageWMS/ImageStatic', r"from '\.\./src/ol/source/(ImageWMS|ImageStatic)\.js'", None),
+    ('source', 'ImageArcGIS/ImageMapGuide/Image base',
+     r"from '\.\./src/ol/source/(ImageArcGISRest|ImageMapGuide|Image)\.js'", 'arcgis-source'),
     ('source', 'TileArcGISRest', imp('source/TileArcGISRest'), 'arcgis-source'),
     ('source', 'OGC API', r"from '\.\./src/ol/source/(OGCMapTile|OGCVectorTile|OGCMap)\.js'", 'ogc-api-sources'),
     ('source', 'Zoomify/IIIF', r"from '\.\./src/ol/source/(Zoomify|IIIF)\.js'", 'zoomify-source'),
@@ -166,13 +167,13 @@ DETECT = [
     ('source', 'TileWMS helper source/wms', imp('source/wms'), None),
     # formats
     ('format', 'GeoJSON', imp('format/GeoJSON'), None),
-    ('format', 'KML', imp('format/KML'), 'kml-format'),
-    ('format', 'GPX', imp('format/GPX'), 'gpx-format'),
-    ('format', 'TopoJSON', imp('format/TopoJSON'), 'topojson-format'),
-    ('format', 'WKT', imp('format/WKT'), 'wkt-format'),
-    ('format', 'WKB', imp('format/WKB'), 'wkb-format'),
-    ('format', 'Polyline', imp('format/Polyline'), 'polyline-format'),
-    ('format', 'MVT', imp('format/MVT'), 'mvt-format'),
+    ('format', 'KML', imp('format/KML'), None),
+    ('format', 'GPX', imp('format/GPX'), None),
+    ('format', 'TopoJSON', imp('format/TopoJSON'), None),
+    ('format', 'WKT', imp('format/WKT'), None),
+    ('format', 'WKB', imp('format/WKB'), None),
+    ('format', 'Polyline', imp('format/Polyline'), None),
+    ('format', 'MVT', imp('format/MVT'), None),
     ('format', 'IGC/OSMXML/EsriJSON', r"from '\.\./src/ol/format/(IGC|OSMXML|EsriJSON)\.js'", 'niche-format'),
     ('format', 'WFS/filter', r"from '\.\./src/ol/format/(WFS|filter)\.js'", 'niche-format'),
     ('format', 'Capabilities/GetFeatureInfo/IIIFInfo', r"from '\.\./src/ol/format/(WMTSCapabilities|WMSCapabilities|WMSGetFeatureInfo|IIIFInfo)\.js'", 'niche-format'),
@@ -183,8 +184,8 @@ DETECT = [
     ('style', 'Stroke', imp('style/Stroke'), None),
     ('style', 'Circle', imp('style/Circle'), None),
     ('style', 'RegularShape', imp('style/RegularShape'), None),
-    ('style', 'Text', imp('style/Text'), 'text-style'),
-    ('style', 'Icon', imp('style/Icon'), 'icon-style'),
+    ('style', 'Text', imp('style/Text'), None),
+    ('style', 'Icon', imp('style/Icon'), None),
     ('style', 'flat style objects', r"['\"](stroke|fill|circle|icon|shape|text)-[a-z-]+['\"]\s*:", 'flat-style'),
     ('layer', 'layer options', r"\b(background|minResolution|maxResolution|preload)\s*:|new \w*Layer\(\{[^}]*\b(minZoom|maxZoom|extent)\s*:", 'layer-options'),
     ('style', 'declutter', r"\bdeclutter\b", 'declutter'),
@@ -234,8 +235,8 @@ DETECT = [
     ('interaction', 'Draw geometryFunction/trace/features', r"\b(geometryFunction|trace|segmenters)\s*:|\.(getTraceTarget|setTrace)", 'draw-options'),
     ('event', 'map events beyond facade set',
      r"\.(on|once)\(\s*'(change:size|change:center|change:resolution|change:view|change:layergroup)'", 'map-events'),
-    ('event', 'source load events', r"'(tileloadstart|tileloadend|tileloaderror|imageloadstart|imageloadend|imageloaderror|featuresloadend|featuresloadstart|featuresloaderror)'", 'source-load-events'),
-    ('event', 'tileLoadFunction etc', r"\b(tileLoadFunction|tileUrlFunction|imageLoadFunction|setTileLoadFunction)\b", 'tile-load-fn'),
+    ('event', 'source load events (tile/image: done; features*: not)', r"'(featuresloadend|featuresloadstart|featuresloaderror)'", 'source-load-events'),
+    ('event', 'tileLoadFunction etc (tileUrlFunction exists for WMS and vector tiles only)', r"\b(tileLoadFunction|imageLoadFunction|setTileLoadFunction)\b", 'tile-load-fn'),
     # controls
     ('control', 'control defaults', imp('control/defaults'), None),
     ('control', 'Control base', imp('control/Control'), 'control-defaults'),
@@ -361,12 +362,14 @@ def classify(name):
         names.add(m.group(1))
     ntile = sum(len(re.findall(r"new " + n + r"\(", js)) for n in names)
     if ntile >= 2 or (names and re.search(r"\.map\([^)]*=>\s*(\{[\s\S]{0,200})?new (" + '|'.join(names) + r")\(", js)):
+        # Multiple tile layers are drawn since phase 6 step 4 (ol-web per-layer
+        # tile model); recorded as a feature, no longer a gap.
         feats['layer'].append('multiple tile layers (%d `new` sites)' % ntile)
-        add_gap('multi-tile-layers', 'multiple tile layers')
-    # XYZ-ish options
-    if re.search(r"\b(tileSize|tilePixelRatio|wrapX)\s*:", js) and \
+    # XYZ-ish options: tileSize, tileGrid, minZoom/maxZoom and wrapX are done;
+    # tilePixelRatio is stored only (hidpi tiles are drawn at grid size).
+    if re.search(r"\btilePixelRatio\s*:", js) and \
             re.search(r"new (XYZ|OSM|ImageTile|TileImage|StadiaMaps)\(", js):
-        add_gap('xyz-options', 'tileSize/tilePixelRatio/tileGrid/wrapX option')
+        add_gap('xyz-options', 'tilePixelRatio (stored only, no hidpi tiles)')
         feats['source'].append('tile source options')
     dom = [label for label, rx in DOM if re.search(rx, js)]
     return dict(name=name, title=title, shortdesc=desc, tags=tags, loc=loc,
