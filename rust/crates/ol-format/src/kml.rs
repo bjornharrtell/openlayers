@@ -109,6 +109,9 @@ impl Default for Options {
 pub struct KmlFeature {
     pub feature: Feature,
     pub styles: Option<Vec<StyleDesc>>,
+    /// The placemark had its own style or a `styleUrl` that resolved;
+    /// otherwise `styles` is the default style.
+    pub styled: bool,
 }
 
 // ---- style parsing ----
@@ -617,7 +620,7 @@ fn is_point(g: &Option<Geometry>) -> bool {
     )
 }
 
-fn resolve(w: &Walk, p: &Pending, o: &Options, default: &[StyleDesc]) -> Vec<StyleDesc> {
+fn resolve(w: &Walk, p: &Pending, o: &Options, default: &[StyleDesc]) -> (Vec<StyleDesc>, bool) {
     let url = p.url.clone().map(StyleRef::Url);
     let parsed = match (&p.inline, &url) {
         (Some(r), _) | (None, Some(r)) => w.find(r),
@@ -635,10 +638,10 @@ fn resolve(w: &Walk, p: &Pending, o: &Options, default: &[StyleDesc]) -> Vec<Sty
         let name = p.feature.get("name").and_then(Value::as_str).unwrap_or("");
         if !name.is_empty() {
             let ns = name_style(&styles[0], label, name);
-            return vec![ns];
+            return (vec![ns], parsed.is_some());
         }
     }
-    styles
+    (styles, parsed.is_some())
 }
 
 /// Read the placemarks of a `kml`, `Document`, `Folder` or `Placemark`
@@ -659,10 +662,11 @@ pub fn read_features(text: &str, opts: &Options) -> Result<Vec<KmlFeature>> {
     Ok(pend
         .into_iter()
         .map(|p| {
-            let styles = opts.extract_styles.then(|| resolve(&w, &p, opts, &default));
+            let r = opts.extract_styles.then(|| resolve(&w, &p, opts, &default));
             KmlFeature {
                 feature: p.feature,
-                styles,
+                styled: r.as_ref().is_some_and(|r| r.1),
+                styles: r.map(|r| r.0),
             }
         })
         .collect())
