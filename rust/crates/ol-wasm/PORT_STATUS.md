@@ -579,3 +579,10 @@ browser, on a GPU or against a WMS server.
   Exact proj4 behaviour (axis, towgs84, nadgrids) is whatever proj4rs
   does; WKT definitions (reprojection-by-code) are not parsed and log an
   error. `fromProjectionCode` and `ol/proj/Projection` are not provided.
+
+## View constraints (phase 7, step 3)
+
+- `new View({...})` parses `extent`, `constrainOnlyCenter`, `smoothExtentConstraint`, `showFullExtent`, `multiWorld`, `resolutions`, `zoomFactor`, `maxResolution`, `minResolution`, `minZoom`, `maxZoom`, `constrainResolution`, `enableRotation`, `constrainRotation` (boolean or number), `rotation`. `zoom` uses `getResolutionForZoom` (the `resolutions` list when present).
+- New methods: `getMinResolution`, `getMaxResolution`, `getResolutions`, `isDef`, `getConstrainedZoom/Resolution/Center`, `getResolutionForZoom`, `getZoomForResolution`.
+- Options used by examples/*.js `new View({})` (view count): extent 11, minZoom 12, maxZoom 23, rotation 7, showFullExtent 5, multiWorld 5, resolutions 3, constrainOnlyCenter 3, padding 1, constrainRotation 1, constrainResolution 1.
+- Unverified at runtime (no browser): all facade behaviour; the constraint logic itself is covered by native tests in ol-core. `smoothResolutionConstraint` is ignored.

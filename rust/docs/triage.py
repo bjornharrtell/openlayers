@@ -82,7 +82,6 @@ GAPS = {
     'proj4-register': ('small', 'ol/proj/proj4 fromProjectionCode() (EPSG lookup over the network) is not available; proj4.defs + register(proj4) work through the site alias shim (see PORT_STATUS)'),
     'projection-class': ('small', 'ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()'),
     'use-geographic': ('medium', 'useGeographic / user projection (done at the facade boundary: see PORT_STATUS)'),
-    'view-constraints': ('small', 'View options: extent, resolutions, enableRotation, showFullExtent'),
     'helper-modules': ('small', 'Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)'),
     'flat-style': ('small', 'Flat (WebStyle) style objects such as {"stroke-color": ...} on layers/features'),
     'layer-options': ('small', 'Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className'),
@@ -202,7 +201,7 @@ DETECT = [
     ('geometry', 'geometry methods', r"\.(getCoordinateAt|containsXY|containsCoordinate|getInteriorPoint|appendCoordinate|getFlatCoordinates|getLinearRing|getPolygons|getLineString)\(", 'geom-methods'),
     ('view', 'fit(geometry)', r"\.fit\(\s*[\w.]*(Geometry|geometry|polygon|line|point|circle|feature)\b", 'view-fit-geometry'),
     ('view', 'View options extent/resolutions/enableRotation',
-     r"new View\(\{(?:(?!\}\)).)*?\b(extent|resolutions|enableRotation|showFullExtent|smoothExtentConstraint|constrainRotation|multiWorld)\s*:", 'view-constraints'),
+     r"new View\(\{(?:(?!\}\)).)*?\b(extent|resolutions|enableRotation|showFullExtent|smoothExtentConstraint|constrainRotation|multiWorld)\s*:", None),
     ('view', 'easing', imp('easing') + r"|easing\s*:", None),
     # projections
     ('projection', 'proj4 register', r"from 'proj4'|proj/proj4\.js", None),

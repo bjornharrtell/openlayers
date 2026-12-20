@@ -95,7 +95,7 @@ impl ViewCell {
     /// Record the map size; applies a fit that was waiting for it.
     pub fn set_size(&self, size: [f64; 2]) {
         self.size.set(Some(size));
-        self.update(|v| v.viewport_size = size);
+        self.update(|v| v.set_viewport_size(size));
         let pending = self.pending_fit.borrow_mut().take();
         if let Some(req) = pending {
             self.fit(req);

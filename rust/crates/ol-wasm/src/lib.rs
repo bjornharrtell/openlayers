@@ -707,22 +707,51 @@ pub(crate) fn active_view_code() -> String {
 fn view_from_options(options: &JsValue) -> Result<CoreView, JsValue> {
     let mut v = CoreView::with_projection(view_projection_of(options)?);
     let code = v.projection().code.clone();
-    let max = v.max_resolution;
-    if let Some(e) = extent_arg(&get(options, "extent")) {
+    let flag = |k: &str| get(options, k).is_truthy();
+    let opt_bool = |k: &str| get(options, k).as_bool();
+    let list = {
+        let r = get(options, "resolutions");
+        array_arg(&r).map(|a| {
+            (0..a.length())
+                .filter_map(|i| a.get(i).as_f64())
+                .collect::<Vec<f64>>()
+        })
+    };
+    let constrain_rotation = {
+        let c = get(options, "constrainRotation");
+        match (c.as_bool(), c.as_f64()) {
+            (Some(false), _) => Some(ol_core::view::ConstrainRotation::Off),
+            (_, Some(n)) if n != 0.0 => Some(ol_core::view::ConstrainRotation::Steps(n)),
+            (Some(true), _) => Some(ol_core::view::ConstrainRotation::SnapZero),
+            _ => None,
+        }
+    };
+    v.apply_constraint_options(&ol_core::view::ConstraintOptions {
         // In user coordinates when a user projection is set.
-        v.extent = Some(ol_web::userproj::from_user_extent(e, &code));
-        v.center_constraint = None;
-    }
-    // Limits first so the initial resolution is constrained by them.
-    if let Some(z) = get(options, "minZoom").as_f64() {
-        v.set_min_zoom(z);
-    }
-    if let Some(z) = get(options, "maxZoom").as_f64() {
-        v.set_max_zoom(z);
-    }
-    if get(options, "constrainResolution").is_truthy() {
-        v.set_constrain_resolution(true);
-    }
+        extent: extent_arg(&get(options, "extent"))
+            .map(|e| ol_web::userproj::from_user_extent(e, &code)),
+        constrain_only_center: flag("constrainOnlyCenter"),
+        smooth_extent_constraint: opt_bool("smoothExtentConstraint"),
+        show_full_extent: flag("showFullExtent"),
+        multi_world: flag("multiWorld"),
+        resolutions: list,
+        zoom_factor: get(options, "zoomFactor").as_f64(),
+        max_resolution: get(options, "maxResolution").as_f64(),
+        min_resolution: get(options, "minResolution").as_f64(),
+        min_zoom: get(options, "minZoom").as_f64(),
+        max_zoom: get(options, "maxZoom").as_f64(),
+        constrain_resolution: flag("constrainResolution"),
+        enable_rotation: opt_bool("enableRotation"),
+        constrain_rotation,
+    });
+    let resolution = match (
+        get(options, "resolution").as_f64(),
+        get(options, "zoom").as_f64(),
+    ) {
+        (Some(r), _) => r,
+        (None, Some(z)) => v.resolution_for_zoom(z),
+        _ => v.max_resolution,
+    };
     let center = match array_arg(&get(options, "center")) {
         Some(c) => from_user_xy(
             [
@@ -732,14 +761,6 @@ fn view_from_options(options: &JsValue) -> Result<CoreView, JsValue> {
             &code,
         ),
         None => [0.0, 0.0],
-    };
-    let resolution = match (
-        get(options, "resolution").as_f64(),
-        get(options, "zoom").as_f64(),
-    ) {
-        (Some(r), _) => r,
-        (None, Some(z)) => max / 2f64.powf(z),
-        _ => max,
     };
     v.set_resolution(resolution);
     v.set_center(center);
@@ -891,6 +912,50 @@ impl View {
     #[wasm_bindgen(js_name = getMinZoom)]
     pub fn get_min_zoom(&self) -> f64 {
         self.cell.read(|v| v.min_zoom())
+    }
+    #[wasm_bindgen(js_name = getMinResolution)]
+    pub fn get_min_resolution(&self) -> f64 {
+        self.cell.read(|v| v.min_resolution_limit())
+    }
+    #[wasm_bindgen(js_name = getMaxResolution)]
+    pub fn get_max_resolution(&self) -> f64 {
+        self.cell.read(|v| v.max_resolution_limit())
+    }
+    /// The explicit `resolutions` option, or undefined.
+    #[wasm_bindgen(js_name = getResolutions)]
+    pub fn get_resolutions(&self) -> Option<Vec<f64>> {
+        self.cell.read(|v| v.resolutions().map(|l| l.to_vec()))
+    }
+    /// Whether the view has a center and resolution.
+    #[wasm_bindgen(js_name = isDef)]
+    pub fn is_def(&self) -> bool {
+        true
+    }
+    #[wasm_bindgen(js_name = getConstrainedZoom)]
+    pub fn get_constrained_zoom(&self, z: f64) -> f64 {
+        self.cell.read(|v| v.constrained_zoom(z))
+    }
+    #[wasm_bindgen(js_name = getConstrainedResolution)]
+    pub fn get_constrained_resolution(&self, r: f64, direction: Option<i32>) -> f64 {
+        self.cell
+            .read(|v| v.constrained_resolution(r, direction.unwrap_or(0)))
+    }
+    #[wasm_bindgen(js_name = getConstrainedCenter)]
+    pub fn get_constrained_center(&self, c: &JsValue) -> Option<Vec<f64>> {
+        let code = view_code(&self.cell);
+        let c = from_user_xy(coord_arg(c)?, &code);
+        Some(to_user_xy(
+            self.cell.read(|v| v.constrained_center(c)),
+            &code,
+        ))
+    }
+    #[wasm_bindgen(js_name = getResolutionForZoom)]
+    pub fn get_resolution_for_zoom(&self, z: f64) -> f64 {
+        self.cell.read(|v| v.resolution_for_zoom(z))
+    }
+    #[wasm_bindgen(js_name = getZoomForResolution)]
+    pub fn get_zoom_for_resolution(&self, r: f64) -> f64 {
+        self.cell.read(|v| v.zoom_for_resolution(r))
     }
     #[wasm_bindgen(js_name = getMaxZoom)]
     pub fn get_max_zoom(&self) -> f64 {

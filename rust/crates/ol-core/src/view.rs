@@ -131,6 +131,39 @@ impl Default for FitOptions {
     }
 }
 
+/// `constrainRotation` option.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ConstrainRotation {
+    /// `true` (default): snap to 0 within 5 degrees.
+    SnapZero,
+    /// `false`: free rotation.
+    Off,
+    /// A number `n`: snap to multiples of `2 * PI / n`.
+    Steps(f64),
+}
+
+/// Constraint-related `View` options (see `View::apply_constraint_options`).
+#[derive(Clone, Debug, Default)]
+pub struct ConstraintOptions {
+    pub extent: Option<Extent>,
+    pub constrain_only_center: bool,
+    /// `smoothExtentConstraint`, default true.
+    pub smooth_extent_constraint: Option<bool>,
+    pub show_full_extent: bool,
+    pub multi_world: bool,
+    /// Explicit resolutions, sorted descending.
+    pub resolutions: Option<Vec<f64>>,
+    pub zoom_factor: Option<f64>,
+    pub max_resolution: Option<f64>,
+    pub min_resolution: Option<f64>,
+    pub min_zoom: Option<f64>,
+    pub max_zoom: Option<f64>,
+    pub constrain_resolution: bool,
+    /// `enableRotation`, default true.
+    pub enable_rotation: Option<bool>,
+    pub constrain_rotation: Option<ConstrainRotation>,
+}
+
 #[derive(Clone)]
 pub struct View {
     center: Coordinate,
@@ -150,6 +183,18 @@ pub struct View {
     constrain_resolution: bool,
     animations: VecDeque<Animation>,
     projection: ViewProjection,
+    zoom_factor: f64,
+    resolutions: Option<Vec<f64>>,
+    multi_world: bool,
+    show_full_extent: bool,
+    constrain_only_center: bool,
+    smooth_extent: bool,
+    constraint_extent: Option<Extent>,
+    /// Set by `set_projection`: the projection-derived world constraints
+    /// (unless `multi_world`) apply.
+    world_constrained: bool,
+    enable_rotation: bool,
+    constrain_rotation: ConstrainRotation,
 }
 
 impl std::fmt::Debug for View {
@@ -180,6 +225,16 @@ impl Default for View {
             constrain_resolution: false,
             animations: VecDeque::new(),
             projection: ViewProjection::web_mercator(),
+            zoom_factor: 2.0,
+            resolutions: None,
+            multi_world: false,
+            show_full_extent: false,
+            constrain_only_center: false,
+            smooth_extent: true,
+            constraint_extent: None,
+            world_constrained: false,
+            enable_rotation: true,
+            constrain_rotation: ConstrainRotation::SnapZero,
         }
     }
 }
@@ -199,20 +254,184 @@ impl View {
     /// projection part of the center constraint; keeps the numeric center
     /// and resolution (the caller transforms them if needed).
     pub fn set_projection(&mut self, projection: ViewProjection) {
-        self.max_resolution = projection.max_resolution();
-        self.min_resolution = 0.0;
-        self.center_constraint = match (projection.global, projection.extent) {
-            (true, Some(e)) if self.extent.is_none() => {
-                Some(crate::constraints::create_extent_center(
-                    [f64::NEG_INFINITY, e[1], f64::INFINITY, e[3]],
-                    false,
-                    false,
-                ))
-            }
-            _ => None,
+        self.max_resolution = match &self.resolutions {
+            Some(l) => l[0],
+            None => projection.max_resolution(),
         };
+        self.min_resolution = 0.0;
         self.projection = projection;
+        self.world_constrained = true;
+        self.update_center_constraint();
         self.update_resolution_constraint();
+    }
+
+    /// Whether the projection extent constrains the view (global
+    /// projection, `multiWorld` false).
+    fn world_applies(&self) -> bool {
+        self.world_constrained
+            && !self.multi_world
+            && self.projection.global
+            && self.projection.extent.is_some()
+    }
+
+    /// Rebuild the center constraint (`createCenterConstraint`).
+    fn update_center_constraint(&mut self) {
+        self.center_constraint = if let Some(e) = self.constraint_extent {
+            Some(crate::constraints::create_extent_center(
+                e,
+                self.constrain_only_center,
+                self.smooth_extent,
+            ))
+        } else if self.world_applies() && self.extent.is_none() {
+            let e = self.projection.extent.unwrap_or([0.0; 4]);
+            Some(crate::constraints::create_extent_center(
+                [f64::NEG_INFINITY, e[1], f64::INFINITY, e[3]],
+                false,
+                false,
+            ))
+        } else {
+            None
+        };
+    }
+
+    /// Extent that caps the resolution so it fits the viewport.
+    fn cap_extent(&self) -> Option<Extent> {
+        match self.constraint_extent {
+            Some(e) => (!self.constrain_only_center).then_some(e),
+            None if self.world_applies() => self.projection.extent,
+            None => None,
+        }
+    }
+
+    /// Apply `extent`, `resolutions`, `zoomFactor`, zoom/resolution limits,
+    /// `multiWorld`, `showFullExtent`, `constrainOnlyCenter`,
+    /// `smoothExtentConstraint`, `enableRotation` and `constrainRotation`
+    /// like the `View.js` `create*Constraint` functions. Call after
+    /// `set_projection` and before setting center/resolution.
+    pub fn apply_constraint_options(&mut self, o: &ConstraintOptions) {
+        self.constraint_extent = o.extent;
+        self.constrain_only_center = o.constrain_only_center;
+        self.smooth_extent = o.smooth_extent_constraint.unwrap_or(true);
+        self.show_full_extent = o.show_full_extent;
+        self.multi_world = o.multi_world;
+        self.zoom_factor = o.zoom_factor.filter(|f| *f > 1.0).unwrap_or(2.0);
+        self.constrain_resolution = o.constrain_resolution;
+        let f = self.zoom_factor;
+        let list = o.resolutions.clone().filter(|l| !l.is_empty());
+        self.resolutions = list;
+        let default_base = self.projection.max_resolution();
+        self.min_zoom = 0.0;
+        match (&self.resolutions, o.max_resolution) {
+            (Some(l), _) => {
+                self.max_resolution = l[0];
+                self.min_zoom = o.min_zoom.unwrap_or(0.0);
+                self.max_zoom = o.max_zoom.unwrap_or(l.len() as f64 - 1.0);
+            }
+            (None, mr) => {
+                self.max_resolution = mr.unwrap_or(default_base);
+                if mr.is_none() {
+                    self.min_zoom = o.min_zoom.unwrap_or(0.0);
+                }
+                self.max_zoom = match (o.max_zoom, o.min_resolution) {
+                    (Some(z), _) => z,
+                    (None, Some(m)) if m > 0.0 => {
+                        ((self.max_resolution / m).ln() / f.ln() + 1e-9).floor()
+                    }
+                    _ => ((self.max_resolution / (default_base / 2f64.powi(28))).ln() / f.ln()
+                        + 1e-9)
+                        .floor(),
+                };
+            }
+        }
+        self.enable_rotation = o.enable_rotation.unwrap_or(true);
+        self.constrain_rotation = o.constrain_rotation.unwrap_or(ConstrainRotation::SnapZero);
+        self.update_rotation_constraint();
+        self.update_center_constraint();
+        self.update_resolution_constraint();
+    }
+
+    fn update_rotation_constraint(&mut self) {
+        self.rotation_constraint = Some(if !self.enable_rotation {
+            crate::constraints::disable_rotation()
+        } else {
+            match self.constrain_rotation {
+                ConstrainRotation::SnapZero => crate::constraints::create_snap_to_zero(None),
+                ConstrainRotation::Off => crate::constraints::no_rotation_constraint(),
+                ConstrainRotation::Steps(n) => crate::constraints::create_snap_to_n(n),
+            }
+        });
+        self.set_rotation(self.rotation);
+    }
+
+    pub fn set_enable_rotation(&mut self, on: bool) {
+        self.enable_rotation = on;
+        self.update_rotation_constraint();
+    }
+
+    pub fn set_constrain_rotation(&mut self, c: ConstrainRotation) {
+        self.constrain_rotation = c;
+        self.update_rotation_constraint();
+    }
+
+    pub fn enable_rotation(&self) -> bool {
+        self.enable_rotation
+    }
+
+    pub fn zoom_factor(&self) -> f64 {
+        self.zoom_factor
+    }
+
+    /// The explicit `resolutions` list, if any.
+    pub fn resolutions(&self) -> Option<&[f64]> {
+        self.resolutions.as_deref()
+    }
+
+    pub fn multi_world(&self) -> bool {
+        self.multi_world
+    }
+
+    /// Largest resolution allowed by the zoom limits (`getMaxResolution`).
+    pub fn max_resolution_limit(&self) -> f64 {
+        match &self.resolutions {
+            Some(l) => l[(self.min_zoom.max(0.0) as usize).min(l.len() - 1)],
+            None => self.max_resolution / self.zoom_factor.powf(self.min_zoom),
+        }
+    }
+
+    /// Smallest resolution allowed by the zoom limits (`getMinResolution`).
+    pub fn min_resolution_limit(&self) -> f64 {
+        match &self.resolutions {
+            Some(l) => l[(self.max_zoom.max(0.0) as usize).min(l.len() - 1)],
+            None => self.max_resolution / self.zoom_factor.powf(self.max_zoom),
+        }
+    }
+
+    /// Change the viewport size and re-apply the constraints that depend on
+    /// it (like `View.setViewportSize`).
+    pub fn set_viewport_size(&mut self, size: Size) {
+        if self.viewport_size == size {
+            return;
+        }
+        self.viewport_size = size;
+        self.set_resolution(self.resolution);
+        self.set_center(self.center);
+    }
+
+    /// Zoom level for a resolution (`getZoomForResolution`); interpolates
+    /// between the entries of an explicit `resolutions` list.
+    pub fn zoom_for_resolution(&self, r: f64) -> f64 {
+        match &self.resolutions {
+            Some(l) => {
+                let n = crate::array::linear_find_nearest(l, r, 1);
+                let zf = if n == l.len() - 1 {
+                    2.0
+                } else {
+                    l[n] / l[n + 1]
+                };
+                n as f64 + (l[n] / r).ln() / zf.ln()
+            }
+            None => (self.max_resolution / r).ln() / self.zoom_factor.ln(),
+        }
     }
 
     pub fn projection(&self) -> &ViewProjection {
@@ -255,6 +474,10 @@ impl View {
 
     /// The center `set_center` would store for `c`, without changing the view.
     pub fn constrained_center(&self, c: Coordinate) -> Coordinate {
+        self.constrain_center_value(c, false)
+    }
+
+    fn constrain_center_value(&self, c: Coordinate, moving: bool) -> Coordinate {
         let c = match self.extent {
             Some(e) => [c[0].clamp(e[0], e[2]), c[1].clamp(e[1], e[3])],
             None => c,
@@ -264,12 +487,18 @@ impl View {
                 Some(c),
                 Some(self.resolution),
                 self.viewport_size,
-                false,
+                moving,
                 None,
             )
             .unwrap_or(c),
             None => c,
         }
+    }
+
+    /// Set the center while moving (animation step or drag): with
+    /// `smoothExtentConstraint` the view may go past the extent.
+    pub fn set_center_moving(&mut self, c: Coordinate) {
+        self.center = self.constrain_center_value(c, true);
     }
 
     pub fn set_resolution(&mut self, r: f64) {
@@ -303,7 +532,7 @@ impl View {
     pub fn constrained_zoom(&self, z: f64) -> f64 {
         let z = z.clamp(self.min_zoom, self.max_zoom);
         let r = self.constrained_resolution(self.resolution_for_zoom(z), 0);
-        (self.max_resolution / r).log2()
+        self.zoom_for_resolution(r)
     }
 
     /// Set the resolution while interacting: clamps to limits but does not
@@ -362,23 +591,29 @@ impl View {
     /// limits (0..28) and no snapping the constraint is removed.
     fn update_resolution_constraint(&mut self) {
         let base = self.max_resolution;
-        let max_res = base / 2f64.powf(self.min_zoom);
-        let min_res = base / 2f64.powf(self.max_zoom);
-        self.resolution_constraint = if self.constrain_resolution {
-            let inner = crate::constraints::create_snap_to_power(
-                2.0,
-                base,
-                Some(min_res),
-                false,
-                None,
-                false,
-            );
+        let f = self.zoom_factor;
+        let cap = self.cap_extent();
+        let full = self.show_full_extent;
+        let max_res = self.max_resolution_limit();
+        let min_res = self.min_resolution_limit();
+        self.resolution_constraint = if let Some(l) = &self.resolutions {
+            let lo = (self.min_zoom.max(0.0) as usize).min(l.len() - 1);
+            let hi = (self.max_zoom.max(0.0) as usize).min(l.len() - 1).max(lo);
+            let sub = l[lo..=hi].to_vec();
+            Some(if self.constrain_resolution {
+                crate::constraints::create_snap_to_resolutions(sub, false, cap, full)
+            } else {
+                crate::constraints::create_min_max_resolution(max_res, min_res, false, cap, full)
+            })
+        } else if self.constrain_resolution {
+            let inner =
+                crate::constraints::create_snap_to_power(f, base, Some(min_res), false, cap, full);
             Some(std::rc::Rc::new(move |r, d, s, m| {
                 inner(r, d, s, m).map(|r| r.min(max_res).max(min_res))
             }))
-        } else if self.min_zoom != 0.0 || self.max_zoom != 28.0 {
+        } else if self.min_zoom != 0.0 || self.max_zoom != 28.0 || f != 2.0 || cap.is_some() {
             Some(crate::constraints::create_min_max_resolution(
-                max_res, min_res, false, None, false,
+                max_res, min_res, false, cap, full,
             ))
         } else {
             None
@@ -392,7 +627,15 @@ impl View {
 
     /// Resolution for a zoom level (base 2 from `max_resolution`).
     pub fn resolution_for_zoom(&self, z: f64) -> f64 {
-        self.max_resolution / 2f64.powf(z)
+        match &self.resolutions {
+            Some(l) if l.len() == 1 => l[0],
+            Some(l) => {
+                let base = (z.floor().max(0.0) as usize).min(l.len() - 2);
+                let zf = l[base] / l[base + 1];
+                l[base] / zf.powf((z - base as f64).clamp(0.0, 1.0))
+            }
+            None => self.max_resolution / self.zoom_factor.powf(z),
+        }
     }
 
     /// Apply the constraint functions to a target state, the way
@@ -538,7 +781,7 @@ impl View {
                     self.apply_resolution(r, 0, true);
                 }
                 if let Some(c) = center {
-                    self.set_center(c);
+                    self.set_center_moving(c);
                 }
             } else {
                 self.set_constrained(center, resolution, rotation);
@@ -561,11 +804,11 @@ impl View {
 
     /// Zoom level relative to `max_resolution` (base 2).
     pub fn zoom(&self) -> f64 {
-        (self.max_resolution / self.resolution).log2()
+        self.zoom_for_resolution(self.resolution)
     }
 
     pub fn set_zoom(&mut self, z: f64) {
-        self.set_resolution(self.max_resolution / 2f64.powf(z));
+        self.set_resolution(self.resolution_for_zoom(z));
     }
 
     /// Pan by a pixel delta (screen space, y down): the map follows the pointer.
@@ -991,5 +1234,196 @@ mod tests {
             &FitOptions::default(),
         );
         assert!(close(v.resolution(), 1.0));
+    }
+
+    fn degrees() -> ViewProjection {
+        ViewProjection {
+            code: "EPSG:4326".into(),
+            extent: Some([-180.0, -90.0, 180.0, 90.0]),
+            meters_per_unit: 111319.49079327357,
+            global: true,
+            wrap_x: true,
+        }
+    }
+
+    fn with(p: ViewProjection, o: ConstraintOptions) -> View {
+        let mut v = View::with_projection(p);
+        v.viewport_size = [256.0, 256.0];
+        v.apply_constraint_options(&o);
+        v
+    }
+
+    #[test]
+    fn extent_constraint_smooth_and_not() {
+        let o = ConstraintOptions {
+            extent: Some([0.0, 0.0, 1000.0, 1000.0]),
+            ..Default::default()
+        };
+        let mut v = with(ViewProjection::web_mercator(), o.clone());
+        v.set_resolution(1.0);
+        // viewport 256 units wide: center in [128, 872]
+        v.set_center([0.0, 2000.0]);
+        assert_eq!(v.center(), [128.0, 872.0]);
+        // moving + smooth: may exceed the clamp
+        v.set_center_moving([0.0, 500.0]);
+        assert!(v.center()[0] < 128.0 && v.center()[0] > 0.0);
+        let mut n = with(
+            ViewProjection::web_mercator(),
+            ConstraintOptions {
+                smooth_extent_constraint: Some(false),
+                ..o.clone()
+            },
+        );
+        n.set_resolution(1.0);
+        n.set_center_moving([0.0, 500.0]);
+        assert_eq!(n.center()[0], 128.0);
+        // constrainOnlyCenter: viewport may leave the extent
+        let mut c = with(
+            ViewProjection::web_mercator(),
+            ConstraintOptions {
+                constrain_only_center: true,
+                ..o
+            },
+        );
+        c.set_resolution(1.0);
+        c.set_center([-5.0, 2000.0]);
+        assert_eq!(c.center(), [0.0, 1000.0]);
+    }
+
+    #[test]
+    fn show_full_extent_limits_zoom_out() {
+        let e = [0.0, 0.0, 1000.0, 500.0];
+        let mk = |full| {
+            with(
+                ViewProjection::web_mercator(),
+                ConstraintOptions {
+                    extent: Some(e),
+                    show_full_extent: full,
+                    ..Default::default()
+                },
+            )
+        };
+        let mut a = mk(false);
+        a.set_resolution(1e6);
+        // extent fits the viewport on its smaller side
+        assert!(close(a.resolution(), 500.0 / 256.0));
+        let mut b = mk(true);
+        b.set_resolution(1e6);
+        assert!(close(b.resolution(), 1000.0 / 256.0));
+    }
+
+    #[test]
+    fn resolutions_snap_and_fractional_zoom() {
+        let o = ConstraintOptions {
+            resolutions: Some(vec![100.0, 10.0, 5.0, 1.0]),
+            constrain_resolution: true,
+            ..Default::default()
+        };
+        let mut v = with(ViewProjection::web_mercator(), o.clone());
+        v.set_resolution(40.0);
+        assert_eq!(v.resolution(), 10.0);
+        assert_eq!(v.min_resolution_limit(), 1.0);
+        assert_eq!(v.max_resolution_limit(), 100.0);
+        v.set_zoom(2.0);
+        assert_eq!(v.resolution(), 5.0);
+        let mut f = with(
+            ViewProjection::web_mercator(),
+            ConstraintOptions {
+                constrain_resolution: false,
+                ..o
+            },
+        );
+        f.set_zoom(0.5);
+        assert!(close(f.resolution(), 100.0 / 10f64.powf(0.5)));
+        assert!(close(f.zoom(), 0.5));
+        assert!(close(f.zoom_for_resolution(1.0), 3.0));
+        // min/max zoom pick from the list
+        f.apply_constraint_options(&ConstraintOptions {
+            resolutions: Some(vec![100.0, 10.0, 5.0, 1.0]),
+            min_zoom: Some(1.0),
+            max_zoom: Some(2.0),
+            ..Default::default()
+        });
+        assert_eq!(f.max_resolution_limit(), 10.0);
+        assert_eq!(f.min_resolution_limit(), 5.0);
+        f.set_resolution(1000.0);
+        assert_eq!(f.resolution(), 10.0);
+    }
+
+    #[test]
+    fn zoom_factor_and_explicit_limits() {
+        let v = with(
+            ViewProjection::web_mercator(),
+            ConstraintOptions {
+                zoom_factor: Some(3.0),
+                max_resolution: Some(81.0),
+                min_resolution: Some(1.0),
+                constrain_resolution: true,
+                ..Default::default()
+            },
+        );
+        let mut v = v;
+        assert_eq!(v.max_resolution_limit(), 81.0);
+        assert!(close(v.min_resolution_limit(), 1.0));
+        v.set_resolution(10.0);
+        assert!(close(v.resolution(), 9.0));
+        assert!(close(v.zoom(), 2.0));
+        assert!(close(v.resolution_for_zoom(1.0), 27.0));
+    }
+
+    #[test]
+    fn rotation_options() {
+        let mut v = with(
+            ViewProjection::web_mercator(),
+            ConstraintOptions {
+                enable_rotation: Some(false),
+                ..Default::default()
+            },
+        );
+        v.set_rotation(1.0);
+        assert_eq!(v.rotation(), 0.0);
+        assert!(v.rotation_disabled());
+        let mut v = with(ViewProjection::web_mercator(), ConstraintOptions::default());
+        v.set_rotation(0.05);
+        assert_eq!(v.rotation(), 0.0);
+        v.set_rotation(0.5);
+        assert_eq!(v.rotation(), 0.5);
+        assert!(!v.rotation_disabled());
+        v.set_constrain_rotation(ConstrainRotation::Off);
+        v.set_rotation(0.05);
+        assert_eq!(v.rotation(), 0.05);
+        v.set_constrain_rotation(ConstrainRotation::Steps(4.0));
+        v.set_rotation(PI / 2.0 + 0.1);
+        assert!(close(v.rotation(), PI / 2.0));
+        v.set_enable_rotation(false);
+        assert_eq!(v.rotation(), 0.0);
+    }
+
+    #[test]
+    fn multi_world_min_zoom() {
+        for p in [ViewProjection::web_mercator(), degrees()] {
+            let base = p.max_resolution();
+            let ext = p.extent.unwrap();
+            let side = (ext[2] - ext[0]).min(ext[3] - ext[1]);
+            // viewport 256: the world's smaller side just fits
+            let mut v = with(p.clone(), ConstraintOptions::default());
+            v.set_resolution(base * 8.0);
+            assert!(close(v.resolution(), side / 256.0));
+            let mut m = with(
+                p,
+                ConstraintOptions {
+                    multi_world: true,
+                    ..Default::default()
+                },
+            );
+            m.set_resolution(base * 8.0);
+            assert!(close(m.resolution(), base));
+            m.set_viewport_size([512.0, 512.0]);
+            m.set_resolution(base * 8.0);
+            assert!(close(m.resolution(), base));
+            // single world with a larger viewport zooms in to avoid repeats
+            v.set_viewport_size([1024.0, 1024.0]);
+            assert!(close(v.resolution(), side / 1024.0));
+        }
     }
 }

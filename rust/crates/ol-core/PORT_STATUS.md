@@ -32,3 +32,11 @@ No web dependencies; no external crates.
 Native `#[test]`s inside each module. Tests were written against the JS behaviour in the corresponding `test/node` and `test/browser` specs where they exist (math, coordinate, extent, easing, color, Collection, PriorityQueue/TileQueue, TileRange, tilegrid, constraints) but are not a one-to-one transcription: many JS tests need DOM, projections or geometry classes, which are not in ol-core. View animation and fit tests are new.
 
 Run: `cargo test -p ol-core` (see report for what ran).
+
+## View constraints (phase 7, step 3)
+
+- `View::apply_constraint_options(&ConstraintOptions)` ports `createCenterConstraint`, `createResolutionConstraint` and `createRotationConstraint`: `extent`, `constrainOnlyCenter`, `smoothExtentConstraint` (default true; used by `set_center_moving`, called for animation steps), `showFullExtent`, `multiWorld` (false on a global projection caps the resolution so the projection extent fills the viewport), `resolutions` (snap or clamp; zoom <-> resolution interpolates between entries as `getZoomForResolution`/`getResolutionForZoom`), `zoomFactor`, `maxResolution`/`minResolution`, `minZoom`/`maxZoom` (indices into `resolutions` when given), `enableRotation`, `constrainRotation` (`ConstrainRotation::{SnapZero, Off, Steps(n)}`).
+- New helpers: `min_resolution_limit`, `max_resolution_limit`, `zoom_for_resolution`, `resolutions`, `zoom_factor`, `set_viewport_size` (re-applies constraints, used by `ViewCell::set_size`), `set_enable_rotation`, `set_constrain_rotation`. Existing method signatures are unchanged.
+- Rotation interactions already read `rotation_disabled()`, so `enableRotation: false` gates DragRotate/PinchRotate.
+- Not ported: `smoothResolutionConstraint` (resolution constraint is never smoothed), `padding` as a View option (fit padding already exists), `setProperties` style setters for the constraint options, `getViewStateAndExtent`.
+- Native tests: extent smooth/non-smooth, constrainOnlyCenter, showFullExtent, resolutions snapping/fractional zoom, zoomFactor, rotation options, multiWorld on 3857 and 4326.
