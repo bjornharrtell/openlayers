@@ -486,6 +486,20 @@ pub struct JsProjection {
 
 #[wasm_bindgen(js_class = ProjectionInfo)]
 impl JsProjection {
+    /// `setExtent(extent)`: updates the registered projection (what
+    /// `get(code)` and later maps see). `null` clears it.
+    #[wasm_bindgen(js_name = setExtent)]
+    pub fn set_extent(&mut self, extent: &JsValue) {
+        if let Some(p) = ol_proj::set_extent(self.p.code(), ext(extent)) {
+            self.p = p;
+        }
+    }
+    #[wasm_bindgen(js_name = setWorldExtent)]
+    pub fn set_world_extent(&mut self, extent: &JsValue) {
+        if let Some(p) = ol_proj::set_world_extent(self.p.code(), ext(extent)) {
+            self.p = p;
+        }
+    }
     #[wasm_bindgen(js_name = getCode)]
     pub fn get_code(&self) -> String {
         self.p.code().to_string()

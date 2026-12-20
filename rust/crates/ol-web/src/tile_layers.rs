@@ -75,6 +75,11 @@ pub fn source_tile_url(src: &LayerSource, grid: &TileGrid, t: TileCoord) -> Opti
     if let Some(w) = &src.wms {
         return crate::wms::wms_tile_url(w, grid, t, pr, &src.view_code);
     }
+    // An unconfigured source (e.g. a TileJSON that has not loaded yet)
+    // draws nothing.
+    if src.url.is_empty() {
+        return None;
+    }
     Some(tile_url(&src.url, grid, t))
 }
 

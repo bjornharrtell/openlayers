@@ -13,6 +13,7 @@ mod geojson;
 mod helpers;
 mod interactions;
 mod tilegrid;
+mod tilejson;
 mod vector;
 mod vtile;
 mod wms;
@@ -33,6 +34,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 pub use tilegrid::*;
+pub use tilejson::TileJsonSource;
 pub use vector::*;
 pub use vtile::*;
 use wasm_bindgen::prelude::*;
@@ -302,6 +304,9 @@ fn tile_spec_of(src: &JsValue) -> Result<TileSpec, JsValue> {
     if let Some(w) = wms::wms_source(src) {
         return Ok(wms::tile_spec(&w));
     }
+    if let Some(t) = tilejson::tilejson_source(src) {
+        return Ok(t.tile_spec());
+    }
     TileSpec::from_options(src, "", "", 19)
 }
 
@@ -402,6 +407,7 @@ impl TileLayer {
         cell.set_custom_grid(spec.grid.clone());
         cell.set_attributions(&spec.attributions);
         cell.set_wms(wms::wms_source(&get(options, "source")));
+        tilejson::attach(&get(options, "source"), &cell);
         Ok(TileLayer {
             id: register_layer(&cell),
             cell,
@@ -449,6 +455,7 @@ impl TileLayer {
         self.cell.set_projection_code(spec.projection.clone());
         self.cell.set_custom_grid(spec.grid.clone());
         self.cell.set_attributions(&spec.attributions);
+        tilejson::attach(source, &self.cell);
         Ok(())
     }
     #[wasm_bindgen(js_name = getUrl)]

@@ -12,6 +12,7 @@ pub mod logic;
 pub mod style_spec;
 pub mod tile_layers;
 pub mod tile_presets;
+pub mod tilejson;
 pub mod userproj;
 pub mod vector;
 pub mod vector_tiles;

@@ -535,3 +535,47 @@ browser, on a GPU or against a WMS server.
   mapped.
 - Unverified: all of the above at runtime; event timing; fetch/CORS of WMS
   images; the GPU image path.
+
+## Phase 7 step 4: TileJSON and proj4 register
+
+- `new TileJSON({url, tileJSON, crossOrigin, jsonp, tileSize, wrapX,
+  attributions})` (`ol-wasm/src/tilejson.rs`, parser
+  `ol_web::tilejson::parse_tilejson`, native-tested). `url` is fetched
+  with `fetch`; `tileJSON` (object or string) is applied at once. Used:
+  `tiles[0]` (with `scheme: tms` every `{y}` becomes `{-y}`), `minzoom`,
+  `maxzoom` (default 22), `attribution` (HTML kept; the `attributions`
+  option wins). Ignored: `bounds` (use the layer `extent` option once it
+  exists), `grids`/`data`/`template`, `crossOrigin`, `jsonp`. The source
+  has `getState()` (`loading|ready|error`), `getTileJSON()`,
+  `getUrls()`, `getAttributions()`, `on/once/un` for `change` and `ready`.
+- Layers using it start with an empty url: the tile model requests
+  nothing for an empty url (`source_tile_url` returns `None`). On `ready`
+  the url, zoom range, tile size and attribution are set on every attached
+  layer (same path as `setUrl`). `TileLayer.getSource()` still returns a
+  snapshot `XYZ`, not the live `TileJSON`.
+- `ProjectionInfo.setExtent(extent)` / `setWorldExtent(extent)`: rebuild
+  the registry entry (`ol_proj::set_extent` / `set_world_extent`, tested).
+  The object they are called on is updated; other earlier `get()` results
+  stay stale copies.
+- Site: bare `proj4` and `ol/proj/proj4.js` (`register`) via
+  `rust/site/alias/proj4.js` and `proj4-register.js` (see site README).
+  Fully mappable examples: 107 -> 114.
+- TileJSON examples (7): tilejson, layer-extent, layer-group,
+  min-max-resolution, semi-transparent-layer, layer-zoom-limits, utfgrid.
+  Now map by imports: tilejson, layer-extent, min-max-resolution,
+  semi-transparent-layer, layer-zoom-limits (5). layer-group needs
+  `ol/layer/Group.js`; utfgrid needs UTFGrid.
+- proj4 examples (14): cog-modeltransformation, cog-projection,
+  equal-earth-geojson, geozarr-datacube, multiple-cogs, print-to-scale,
+  reprojection-by-code, reprojection-image, reprojection,
+  scaleline-indiana-east, sphere-mollweide, stac-item,
+  vector-tiles-reprojected, wms-image-custom-proj. Now map by imports:
+  reprojection-image, scaleline-indiana-east (2). The rest are blocked by
+  other modules (WebGLTile, GeoTIFF, WMTS, Graticule, Projection class,
+  TileDebug, ol/render/Feature, ol-mapbox-style, ...). reprojection-image
+  and others still need layer reprojection to render correctly.
+- Unverified (no browser): the fetch path, event timing, the shims in a
+  page, that the facade `transform` accepts the arrays the shim passes.
+  Exact proj4 behaviour (axis, towgs84, nadgrids) is whatever proj4rs
+  does; WKT definitions (reprojection-by-code) are not parsed and log an
+  error. `fromProjectionCode` and `ol/proj/Projection` are not provided.
