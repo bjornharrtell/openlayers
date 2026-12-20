@@ -11,4 +11,6 @@ geo-types.workspace = true
 geojson.workspace = true
 wkt.workspace = true
 prost.workspace = true
-serde_json.workspace = true
+# preserve_order keeps TopoJSON `objects` and property order as in the file.
+serde_json = { workspace = true, features = ["preserve_order"] }
+quick-xml.workspace = true
