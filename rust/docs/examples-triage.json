@@ -5,8 +5,8 @@
  "status_counts": {
   "blocked-feature": 84,
   "out-of-scope": 78,
-  "ready": 73,
-  "small-gap": 51
+  "ready": 76,
+  "small-gap": 48
  },
  "gap_catalogue": {
   "arcgis-source": {
@@ -199,7 +199,7 @@
   },
   "proj4-register": {
    "size": "small",
-   "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite"
+   "name": "ol/proj/proj4 fromProjectionCode() (EPSG lookup over the network) is not available; proj4.defs + register(proj4) work through the site alias shim (see PORT_STATUS)"
   },
   "projection-class": {
    "size": "small",
@@ -255,7 +255,7 @@
   },
   "tilejson-source": {
    "size": "small",
-   "name": "TileJSON source (fetch + XYZ)"
+   "name": "TileJSON source: done (url fetch or inline tileJSON; see PORT_STATUS); UTFGrid grids and document bounds are ignored"
   },
   "topojson-format": {
    "size": "medium",
@@ -332,7 +332,7 @@
    "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
    "examples_using": 44,
-   "sole_blocker": 12
+   "sole_blocker": 15
   },
   {
    "id": "webgl",
@@ -360,7 +360,7 @@
    "name": "View options: extent, resolutions, enableRotation, showFullExtent",
    "size": "small",
    "examples_using": 20,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "niche-format",
@@ -375,13 +375,6 @@
    "size": "big",
    "examples_using": 18,
    "sole_blocker": 11
-  },
-  {
-   "id": "proj4-register",
-   "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-   "size": "small",
-   "examples_using": 14,
-   "sole_blocker": 1
   },
   {
    "id": "declutter",
@@ -402,7 +395,7 @@
    "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)",
    "size": "oos",
    "examples_using": 9,
-   "sole_blocker": 3
+   "sole_blocker": 4
   },
   {
    "id": "raster-source",
@@ -410,13 +403,6 @@
    "size": "big",
    "examples_using": 7,
    "sole_blocker": 5
-  },
-  {
-   "id": "tilejson-source",
-   "name": "TileJSON source (fetch + XYZ)",
-   "size": "small",
-   "examples_using": 7,
-   "sole_blocker": 2
   },
   {
    "id": "wmts-source",
@@ -619,7 +605,7 @@
    "name": "LayerGroup",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "offscreen",
@@ -699,6 +685,13 @@
    "sole_blocker": 0
   },
   {
+   "id": "proj4-register",
+   "name": "ol/proj/proj4 fromProjectionCode() (EPSG lookup over the network) is not available; proj4.defs + register(proj4) work through the site alias shim (see PORT_STATUS)",
+   "size": "small",
+   "examples_using": 1,
+   "sole_blocker": 0
+  },
+  {
    "id": "tile-load-fn",
    "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
    "size": "medium",
@@ -719,8 +712,8 @@
    "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
    "size": "small",
    "examples_using": 44,
-   "sole_blocker": 12,
-   "newly_completed": 12
+   "sole_blocker": 15,
+   "newly_completed": 15
   },
   {
    "id": "render-hooks",
@@ -747,28 +740,12 @@
    "newly_completed": 8
   },
   {
-   "id": "tilejson-source",
-   "name": "TileJSON source (fetch + XYZ)",
-   "size": "small",
-   "examples_using": 7,
-   "sole_blocker": 2,
-   "newly_completed": 5
-  },
-  {
-   "id": "raster-source",
-   "name": "Raster source (per-pixel operations on tiles)",
-   "size": "big",
-   "examples_using": 7,
-   "sole_blocker": 5,
-   "newly_completed": 5
-  },
-  {
    "id": "view-constraints",
    "name": "View options: extent, resolutions, enableRotation, showFullExtent",
    "size": "small",
    "examples_using": 20,
-   "sole_blocker": 1,
-   "newly_completed": 4
+   "sole_blocker": 2,
+   "newly_completed": 5
   },
   {
    "id": "declutter",
@@ -779,11 +756,27 @@
    "newly_completed": 6
   },
   {
+   "id": "raster-source",
+   "name": "Raster source (per-pixel operations on tiles)",
+   "size": "big",
+   "examples_using": 7,
+   "sole_blocker": 5,
+   "newly_completed": 5
+  },
+  {
    "id": "overlay-extra",
    "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
    "size": "small",
    "examples_using": 6,
    "sole_blocker": 1,
+   "newly_completed": 3
+  },
+  {
+   "id": "projection-class",
+   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
+   "size": "small",
+   "examples_using": 6,
+   "sole_blocker": 2,
    "newly_completed": 3
   },
   {
@@ -843,6 +836,14 @@
    "newly_completed": 3
   },
   {
+   "id": "map-events",
+   "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
+   "size": "small",
+   "examples_using": 3,
+   "sole_blocker": 1,
+   "newly_completed": 3
+  },
+  {
    "id": "cluster-source",
    "name": "Cluster source",
    "size": "medium",
@@ -864,30 +865,6 @@
    "size": "medium",
    "examples_using": 3,
    "sole_blocker": 2,
-   "newly_completed": 3
-  },
-  {
-   "id": "proj4-register",
-   "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-   "size": "small",
-   "examples_using": 14,
-   "sole_blocker": 1,
-   "newly_completed": 2
-  },
-  {
-   "id": "projection-class",
-   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 2,
-   "newly_completed": 3
-  },
-  {
-   "id": "map-events",
-   "name": "Map events beyond the facade set (singleclick, dblclick, pointerdrag, rendercomplete)",
-   "size": "small",
-   "examples_using": 3,
-   "sole_blocker": 1,
    "newly_completed": 3
   },
   {
@@ -1015,7 +992,7 @@
    "name": "LayerGroup",
    "size": "small",
    "examples_using": 2,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1089,6 +1066,14 @@
    "examples_using": 4,
    "sole_blocker": 0,
    "newly_completed": 0
+  },
+  {
+   "id": "proj4-register",
+   "name": "ol/proj/proj4 fromProjectionCode() (EPSG lookup over the network) is not available; proj4.defs + register(proj4) work through the site alias shim (see PORT_STATUS)",
+   "size": "small",
+   "examples_using": 1,
+   "sole_blocker": 0,
+   "newly_completed": 0
   }
  ],
  "first_batch": [
@@ -1097,6 +1082,7 @@
   "pinch-zoom",
   "reprojection-wgs84",
   "rotation",
+  "tilejson",
   "lazy-source",
   "stadia-maps",
   "xyz",
@@ -1115,8 +1101,7 @@
   "rectangle",
   "full-screen",
   "min-zoom",
-  "two-finger-pan-scroll",
-  "wkb"
+  "semi-transparent-layer"
  ],
  "examples": [
   {
@@ -2237,6 +2222,7 @@
      "TileDebug"
     ],
     "projection": [
+     "fromProjectionCode",
      "proj4 register"
     ],
     "external": [
@@ -2266,9 +2252,9 @@
     {
      "id": "proj4-register",
      "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
+     "name": "ol/proj/proj4 fromProjectionCode() (EPSG lookup over the network) is not available; proj4.defs + register(proj4) work through the site alias shim (see PORT_STATUS)",
      "seen": [
-      "proj4 register"
+      "fromProjectionCode"
      ]
     },
     {
@@ -2369,14 +2355,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
      ]
     },
     {
@@ -4107,14 +4085,6 @@
      ]
     },
     {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    },
-    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
@@ -5457,14 +5427,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
      ]
     },
     {
@@ -7074,14 +7036,6 @@
      "seen": [
       "layer options"
      ]
-    },
-    {
-     "id": "tilejson-source",
-     "size": "small",
-     "name": "TileJSON source (fetch + XYZ)",
-     "seen": [
-      "TileJSON"
-     ]
     }
    ],
    "manual_override": false,
@@ -7126,14 +7080,6 @@
      "name": "LayerGroup",
      "seen": [
       "LayerGroup"
-     ]
-    },
-    {
-     "id": "tilejson-source",
-     "size": "small",
-     "name": "TileJSON source (fetch + XYZ)",
-     "seen": [
-      "TileJSON"
      ]
     }
    ],
@@ -7335,14 +7281,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "tilejson-source",
-     "size": "small",
-     "name": "TileJSON source (fetch + XYZ)",
-     "seen": [
-      "TileJSON"
      ]
     }
    ],
@@ -8188,14 +8126,6 @@
      "seen": [
       "layer options"
      ]
-    },
-    {
-     "id": "tilejson-source",
-     "size": "small",
-     "name": "TileJSON source (fetch + XYZ)",
-     "seen": [
-      "TileJSON"
-     ]
     }
    ],
    "manual_override": false,
@@ -8585,14 +8515,6 @@
      "name": "GeoTIFF/COG/DataTile/GeoZarr (dropped, decision 5)",
      "seen": [
       "GeoTIFF/DataTile/GeoZarr"
-     ]
-    },
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
      ]
     },
     {
@@ -9676,14 +9598,6 @@
      ]
     },
     {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    },
-    {
      "id": "wmts-source",
      "size": "big",
      "name": "WMTS source + WMTS tile grid (and capabilities parsing)",
@@ -10006,14 +9920,6 @@
      ]
     },
     {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    },
-    {
      "id": "view-constraints",
      "size": "small",
      "name": "View options: extent, resolutions, enableRotation, showFullExtent",
@@ -10106,14 +10012,6 @@
      ]
     },
     {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    },
-    {
      "id": "tiledebug-source",
      "size": "small",
      "name": "TileDebug source",
@@ -10160,18 +10058,9 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10377,14 +10266,6 @@
    "status": "small-gap",
    "effort": 1,
    "missing": [
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    },
     {
      "id": "view-constraints",
      "size": "small",
@@ -10693,18 +10574,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "tilejson-source",
-     "size": "small",
-     "name": "TileJSON source (fetch + XYZ)",
-     "seen": [
-      "TileJSON"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -11124,14 +10996,6 @@
      ]
     },
     {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    },
-    {
      "id": "projection-class",
      "size": "small",
      "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
@@ -11173,14 +11037,6 @@
    "status": "out-of-scope",
    "effort": 3,
    "missing": [
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
-     ]
-    },
     {
      "id": "style-integration",
      "size": "oos",
@@ -11804,18 +11660,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "tilejson-source",
-     "size": "small",
-     "name": "TileJSON source (fetch + XYZ)",
-     "seen": [
-      "TileJSON"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12209,7 +12056,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "overlay-extra",
@@ -12217,14 +12064,6 @@
      "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
      "seen": [
       "Overlay extras"
-     ]
-    },
-    {
-     "id": "tilejson-source",
-     "size": "small",
-     "name": "TileJSON source (fetch + XYZ)",
-     "seen": [
-      "TileJSON"
      ]
     },
     {
@@ -12853,14 +12692,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
      ]
     },
     {
@@ -13987,14 +13818,6 @@
      "name": "Layer options: background, minResolution/maxResolution, minZoom/maxZoom, extent, preload, className",
      "seen": [
       "layer options"
-     ]
-    },
-    {
-     "id": "proj4-register",
-     "size": "small",
-     "name": "proj4 / ol/proj/proj4 register(): the examples import proj4 and proj4.defs; the facade has addProj4Definition(code, def, {extent}) instead, so these examples need that rewrite",
-     "seen": [
-      "proj4 register"
      ]
     },
     {
