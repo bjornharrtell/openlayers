@@ -14,7 +14,7 @@
   <div id="map"></div>
   <script type="module">
     // Built by: ./build.sh  (wasm-bindgen --target web -> ./pkg)
-    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay, DragPan, MouseWheelZoom, DragRotate, DoubleClickZoom, Style, Fill, Stroke, Circle, RegularShape, VectorSource, Feature, Point, LineString, Polygon, Select, Translate, Draw, Modify, Snap} from './pkg/ol_wasm.js';
+    import init, {Map, View, TileLayer, XYZ, VectorLayer, fromLonLat, ScaleLine, MousePosition, FullScreen, Overlay, DragPan, MouseWheelZoom, DragRotate, DoubleClickZoom, Style, Fill, Stroke, Circle, RegularShape, Text, Icon, VectorSource, Feature, Point, LineString, Polygon, Select, Translate, Draw, Modify, Snap} from './pkg/ol_wasm.js';
 
     const diag = {
       build: 'diag-1',
@@ -169,6 +169,19 @@
       const editLayer = new VectorLayer({source: editSource, zIndex: 8,
         style: new Style({fill: new Fill({color: 'rgba(0,160,80,0.25)'}), stroke: new Stroke({color: '#0a8', width: 2}), image: new Circle({radius: 6, fill: new Fill({color: '#0a8'})})})});
       map.addLayer(editLayer);
+      // Labels and an Icon marker (inline SVG data URI, decoded by the browser).
+      const svg = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M16 2C9 2 4 7 4 14c0 9 12 16 12 16s12-7 12-16C28 7 23 2 16 2z" fill="#d33"/><circle cx="16" cy="14" r="5" fill="#fff"/></svg>');
+      const labelSource = new VectorSource({});
+      for (const [n, lon, lat] of [['Berlin', 13.4, 52.5], ['Prague', 14.4, 50.1], ['Vienna\n(multi-line)', 16.4, 48.2]]) {
+        labelSource.addFeature(new Feature({geometry: new Point(fromLonLat([lon, lat])), name: n}));
+      }
+      labelSource.addFeature(new Feature({geometry: new Point(fromLonLat([11.6, 48.1])), name: 'Munich', marker: true}));
+      map.addLayer(new VectorLayer({source: labelSource, zIndex: 9, style: (f) => {
+        const text = new Text({text: f.get('name'), font: 'bold 13px sans-serif', offsetY: f.get('marker') ? 14 : -12, textBaseline: f.get('marker') ? 'top' : 'bottom',
+          fill: new Fill({color: '#111'}), stroke: new Stroke({color: '#fff', width: 3}),
+          backgroundFill: f.get('marker') ? new Fill({color: 'rgba(255,255,200,0.85)'}) : undefined, padding: [2, 4, 2, 4]});
+        return new Style({image: f.get('marker') ? new Icon({src: svg, anchor: [0.5, 1], imgSize: [32, 32]}) : new Circle({radius: 4, fill: new Fill({color: '#06c'})}), text});
+      }}));
       editSource.on('addfeature', (e) => say('source addfeature ' + e.feature.get('name')));
       const select = new Select({layers: [editLayer], hitTolerance: 3});
       select.on('select', (e) => say('select +' + e.selected.length + ' -' + e.deselected.length + ' total ' + select.getFeatures().getLength()));

@@ -13,6 +13,7 @@
   "Fill",
   "FullScreen",
   "GeoJSON",
+  "Icon",
   "ImageTile",
   "KeyboardPan",
   "KeyboardZoom",
@@ -40,6 +41,7 @@
   "Style",
   "TileGrid",
   "TileLayer",
+  "Text",
   "Translate",
   "VectorLayer",
   "VectorSource",
@@ -217,11 +219,19 @@
   "ol/style/RegularShape.js": {
    "default": "facade:RegularShape"
   },
+  "ol/style/Icon.js": {
+   "default": "facade:Icon"
+  },
+  "ol/style/Text.js": {
+   "default": "facade:Text"
+  },
   "ol/style.js": {
    "Style": "facade:Style",
    "Fill": "facade:Fill",
    "Stroke": "facade:Stroke",
    "Circle": "facade:Circle",
+   "Icon": "facade:Icon",
+   "Text": "facade:Text",
    "RegularShape": "facade:RegularShape"
   },
   "ol/control/Zoom.js": {

@@ -3,7 +3,10 @@
 //! styles and hit-tolerance math. Native-testable.
 use ol_render::label::icon_hit_box;
 use ol_render::style::Stroke;
-use ol_render::style::{parse_color, CircleStyle, FeatureStyle, Fill, ImageStyle, RegularShape};
+use ol_render::style::{
+    parse_color, CircleStyle, FeatureStyle, Fill, IconAnchorUnits, IconOrigin, IconStyle,
+    ImageStyle, RegularShape, TextAlign, TextBaseline, TextPlacement, TextStyle,
+};
 use ol_render::{LineCap, LineJoin};
 
 /// `new Fill({color})`; no color keeps the OpenLayers default (black).
@@ -176,6 +179,181 @@ pub fn default_edit_style() -> Vec<FeatureStyle> {
     ]
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct TextOpts {
+    pub text: Option<String>,
+    pub font: Option<String>,
+    pub offset_x: Option<f64>,
+    pub offset_y: Option<f64>,
+    /// Uniform scale, or `[x, y]`.
+    pub scale: Option<Vec<f64>>,
+    pub rotation: Option<f64>,
+    pub rotate_with_view: Option<bool>,
+    pub text_align: Option<String>,
+    pub text_baseline: Option<String>,
+    pub placement: Option<String>,
+    pub max_angle: Option<f64>,
+    pub overflow: Option<bool>,
+    pub fill: Option<Fill>,
+    pub stroke: Option<Stroke>,
+    pub background_fill: Option<Fill>,
+    pub background_stroke: Option<Stroke>,
+    /// `[top, right, bottom, left]`.
+    pub padding: Option<Vec<f64>>,
+}
+
+fn scale2(s: &Option<Vec<f64>>) -> Result<[f32; 2], String> {
+    match s.as_deref() {
+        None | Some([]) => Ok([1.0, 1.0]),
+        Some([a]) if a.is_finite() => Ok([*a as f32; 2]),
+        Some([a, b, ..]) if a.is_finite() && b.is_finite() => Ok([*a as f32, *b as f32]),
+        _ => Err("scale must be a finite number or [x, y]".into()),
+    }
+}
+
+/// `new Text({...})`. OL defaults: `10px sans-serif`, fill `#333`, center
+/// / middle. An explicit `fill` replaces the default; there is no way to
+/// ask for "no fill" (as in OL, `fill: null` keeps the default only when
+/// the option is absent, so the facade passes `None` for absent).
+pub fn text(o: &TextOpts) -> Result<TextStyle, String> {
+    let mut t = TextStyle::default();
+    if let Some(s) = &o.text {
+        t.text = s.clone();
+    }
+    if let Some(f) = &o.font {
+        t.font = f.clone();
+    }
+    t.offset_x = o.offset_x.unwrap_or(0.0) as f32;
+    t.offset_y = o.offset_y.unwrap_or(0.0) as f32;
+    t.scale = scale2(&o.scale)?;
+    t.rotation = o.rotation.unwrap_or(0.0) as f32;
+    t.rotate_with_view = o.rotate_with_view.unwrap_or(false);
+    if let Some(a) = &o.text_align {
+        t.text_align = match a.as_str() {
+            "left" => TextAlign::Left,
+            "right" => TextAlign::Right,
+            "center" => TextAlign::Center,
+            "end" => TextAlign::End,
+            "start" => TextAlign::Start,
+            _ => return Err(format!("invalid textAlign: {a}")),
+        };
+    }
+    if let Some(b) = &o.text_baseline {
+        t.text_baseline = match b.as_str() {
+            "bottom" => TextBaseline::Bottom,
+            "top" => TextBaseline::Top,
+            "middle" => TextBaseline::Middle,
+            "alphabetic" => TextBaseline::Alphabetic,
+            "hanging" => TextBaseline::Hanging,
+            "ideographic" => TextBaseline::Ideographic,
+            _ => return Err(format!("invalid textBaseline: {b}")),
+        };
+    }
+    if let Some(p) = &o.placement {
+        t.placement = match p.as_str() {
+            "point" => TextPlacement::Point,
+            "line" => TextPlacement::Line,
+            _ => return Err(format!("invalid placement: {p}")),
+        };
+    }
+    if let Some(a) = o.max_angle {
+        t.max_angle = a as f32;
+    }
+    t.overflow = o.overflow.unwrap_or(false);
+    if o.fill.is_some() {
+        t.fill = o.fill.clone();
+    }
+    t.stroke = o.stroke.clone();
+    t.background_fill = o.background_fill.clone();
+    t.background_stroke = o.background_stroke.clone();
+    if let Some(p) = &o.padding {
+        if p.len() != 4 || p.iter().any(|v| !v.is_finite()) {
+            return Err("padding must be [top, right, bottom, left]".into());
+        }
+        t.padding = [p[0] as f32, p[1] as f32, p[2] as f32, p[3] as f32];
+    }
+    Ok(t)
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct IconOpts {
+    pub src: Option<String>,
+    pub anchor: Option<Vec<f64>>,
+    pub anchor_x_units: Option<String>,
+    pub anchor_y_units: Option<String>,
+    pub anchor_origin: Option<String>,
+    pub color: Option<String>,
+    pub opacity: Option<f64>,
+    pub scale: Option<Vec<f64>>,
+    pub rotation: Option<f64>,
+    pub rotate_with_view: Option<bool>,
+    pub size: Option<Vec<f64>>,
+    pub offset: Option<Vec<f64>>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub displacement: Option<Vec<f64>>,
+    pub cross_origin: Option<String>,
+    pub img_size: Option<Vec<f64>>,
+}
+
+fn pair(v: &Option<Vec<f64>>, what: &str) -> Result<Option<[f32; 2]>, String> {
+    match v.as_deref() {
+        None => Ok(None),
+        Some([a, b, ..]) if a.is_finite() && b.is_finite() => Ok(Some([*a as f32, *b as f32])),
+        _ => Err(format!("{what} must be [x, y]")),
+    }
+}
+
+fn units(s: &Option<String>) -> Result<IconAnchorUnits, String> {
+    match s.as_deref() {
+        None | Some("fraction") => Ok(IconAnchorUnits::Fraction),
+        Some("pixels") => Ok(IconAnchorUnits::Pixels),
+        Some(o) => Err(format!("invalid anchor units: {o}")),
+    }
+}
+
+/// `new Icon({...})`; `src` is required.
+pub fn icon(o: &IconOpts) -> Result<IconStyle, String> {
+    let src = o.src.clone().ok_or("Icon: src is required")?;
+    let mut i = IconStyle {
+        src,
+        ..Default::default()
+    };
+    if let Some(a) = pair(&o.anchor, "anchor")? {
+        i.anchor = a;
+    }
+    i.anchor_x_units = units(&o.anchor_x_units)?;
+    i.anchor_y_units = units(&o.anchor_y_units)?;
+    if let Some(s) = &o.anchor_origin {
+        i.anchor_origin = match s.as_str() {
+            "top-left" => IconOrigin::TopLeft,
+            "top-right" => IconOrigin::TopRight,
+            "bottom-left" => IconOrigin::BottomLeft,
+            "bottom-right" => IconOrigin::BottomRight,
+            _ => return Err(format!("invalid anchorOrigin: {s}")),
+        };
+    }
+    if let Some(c) = &o.color {
+        i.color = Some(parse_color(c)?);
+    }
+    i.opacity = o.opacity.unwrap_or(1.0).clamp(0.0, 1.0) as f32;
+    i.scale = scale2(&o.scale)?;
+    i.rotation = o.rotation.unwrap_or(0.0) as f32;
+    i.rotate_with_view = o.rotate_with_view.unwrap_or(false);
+    i.size = pair(&o.size, "size")?;
+    if let Some(off) = pair(&o.offset, "offset")? {
+        i.offset = off;
+    }
+    i.width = o.width.map(|w| w as f32);
+    i.height = o.height.map(|h| h as f32);
+    if let Some(d) = pair(&o.displacement, "displacement")? {
+        i.displacement = d;
+    }
+    i.cross_origin = o.cross_origin.clone();
+    i.img_size = pair(&o.img_size, "imgSize")?;
+    Ok(i)
+}
+
 /// Largest distance (px) from the center of a point symbol to its edge.
 pub fn symbol_radius_px(img: &ImageStyle) -> f32 {
     let half = |s: &Option<Stroke>| s.as_ref().map_or(0.0, |s| s.width / 2.0);
@@ -281,6 +459,56 @@ mod tests {
         assert_eq!(d.len(), 1);
         assert!(d[0].fill.is_some() && d[0].stroke.is_some());
         assert_eq!(symbol_radius_px(d[0].image.as_ref().unwrap()), 5.625);
+    }
+
+    #[test]
+    fn text_and_icon_options() {
+        let t = text(&TextOpts {
+            text: Some("hi".into()),
+            font: Some("bold 14px Arial".into()),
+            scale: Some(vec![2.0]),
+            text_align: Some("left".into()),
+            text_baseline: Some("top".into()),
+            placement: Some("line".into()),
+            padding: Some(vec![1.0, 2.0, 3.0, 4.0]),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(
+            (t.text.as_str(), t.font.as_str()),
+            ("hi", "bold 14px Arial")
+        );
+        assert_eq!(t.scale, [2.0, 2.0]);
+        assert_eq!(t.text_align, TextAlign::Left);
+        assert_eq!(t.placement, TextPlacement::Line);
+        assert_eq!(t.padding, [1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(t.fill, TextStyle::default().fill);
+        for bad in [
+            TextOpts {
+                text_align: Some("x".into()),
+                ..Default::default()
+            },
+            TextOpts {
+                padding: Some(vec![1.0]),
+                ..Default::default()
+            },
+        ] {
+            assert!(text(&bad).is_err());
+        }
+        assert!(icon(&IconOpts::default()).is_err());
+        let i = icon(&IconOpts {
+            src: Some("a.png".into()),
+            anchor: Some(vec![0.5, 1.0]),
+            anchor_origin: Some("bottom-left".into()),
+            color: Some("red".into()),
+            opacity: Some(2.0),
+            anchor_y_units: Some("pixels".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(i.anchor_origin, IconOrigin::BottomLeft);
+        assert_eq!(i.anchor_y_units, IconAnchorUnits::Pixels);
+        assert_eq!((i.opacity, i.color), (1.0, Some([1.0, 0.0, 0.0, 1.0])));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 75,
+ "mappable": 86,
  "examples": {
   "accessible": {
    "modules": [
@@ -25,10 +25,8 @@
     "ol/style/Icon.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/style/Icon.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "animation": {
    "modules": [
@@ -173,8 +171,7 @@
     "ol/format/MVT.js",
     "ol/layer/VectorTile.js",
     "ol/source/TileDebug.js",
-    "ol/source/VectorTile.js",
-    "ol/style/Text.js"
+    "ol/source/VectorTile.js"
    ],
    "mappable": false
   },
@@ -238,8 +235,7 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/source/Cluster.js",
-    "ol/style/Text.js"
+    "ol/source/Cluster.js"
    ],
    "mappable": false
   },
@@ -268,9 +264,7 @@
    ],
    "unmapped": [
     "monotone-chain-convex-hull",
-    "ol/source/Cluster.js",
-    "ol/style/Icon.js",
-    "ol/style/Text.js"
+    "ol/source/Cluster.js"
    ],
    "mappable": false
   },
@@ -912,8 +906,7 @@
    ],
    "unmapped": [
     "ol/format/KML.js",
-    "ol/source/Cluster.js",
-    "ol/style/Text.js"
+    "ol/source/Cluster.js"
    ],
    "mappable": false
   },
@@ -938,8 +931,7 @@
    "unmapped": [
     "ol/format/KML.js",
     "ol/has.js",
-    "ol/render.js",
-    "ol/style/Icon.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -1149,8 +1141,7 @@
    ],
    "unmapped": [
     "ol/format/Polyline.js",
-    "ol/render.js",
-    "ol/style/Icon.js"
+    "ol/render.js"
    ],
    "mappable": false
   },
@@ -1656,8 +1647,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/source/OGCMapTile.js",
-    "ol/style/Icon.js"
+    "ol/source/OGCMapTile.js"
    ],
    "mappable": false
   },
@@ -1676,8 +1666,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/source/OGCMapTile.js",
-    "ol/style/Icon.js"
+    "ol/source/OGCMapTile.js"
    ],
    "mappable": false
   },
@@ -1695,10 +1684,8 @@
     "ol/style/Icon.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/style/Icon.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "icon-repeat": {
    "modules": [
@@ -1713,10 +1700,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/style/Icon.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "icon-scale": {
    "modules": [
@@ -1736,9 +1721,7 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/source/OGCMapTile.js",
-    "ol/style/Icon.js",
-    "ol/style/Text.js"
+    "ol/source/OGCMapTile.js"
    ],
    "mappable": false
   },
@@ -1771,10 +1754,8 @@
     "ol/style/Icon.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/style/Icon.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "igc": {
    "modules": [
@@ -2104,10 +2085,8 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "unmapped": [
-    "ol/style/Icon.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "line-styles": {
    "modules": [
@@ -2245,9 +2224,7 @@
    "unmapped": [
     "ol/format/MVT.js",
     "ol/layer/VectorTile.js",
-    "ol/source/VectorTile.js",
-    "ol/style/Icon.js",
-    "ol/style/Text.js"
+    "ol/source/VectorTile.js"
    ],
    "mappable": false
   },
@@ -2353,10 +2330,8 @@
     "ol/style/Style.js",
     "ol/style/Text.js"
    ],
-   "unmapped": [
-    "ol/style/Text.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "min-max-resolution": {
    "modules": [
@@ -2424,8 +2399,7 @@
     "ol/style/Style.js"
    ],
    "unmapped": [
-    "ol/source/OGCMapTile.js",
-    "ol/style/Icon.js"
+    "ol/source/OGCMapTile.js"
    ],
    "mappable": false
   },
@@ -3062,10 +3036,8 @@
     "ol/style/Style.js",
     "ol/style/Text.js"
    ],
-   "unmapped": [
-    "ol/style/Text.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "rotation": {
    "modules": [
@@ -3418,10 +3390,8 @@
     "ol/style/Style.js",
     "ol/style/Text.js"
    ],
-   "unmapped": [
-    "ol/style/Text.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "style-expressions": {
    "modules": [
@@ -3630,10 +3600,8 @@
     "ol/style/Style.js",
     "ol/style/Text.js"
    ],
-   "unmapped": [
-    "ol/style/Text.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "tracing": {
    "modules": [
@@ -3771,10 +3739,8 @@
     "ol/style/Style.js",
     "ol/style/Text.js"
    ],
-   "unmapped": [
-    "ol/style/Text.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "vector-labels": {
    "modules": [
@@ -3791,10 +3757,8 @@
     "ol/style/Style.js",
     "ol/style/Text.js"
    ],
-   "unmapped": [
-    "ol/style/Text.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "vector-labels-justify-text": {
    "modules": [
@@ -3815,8 +3779,7 @@
     "ol/style/Text.js"
    ],
    "unmapped": [
-    "ol/Collection.js",
-    "ol/style/Text.js"
+    "ol/Collection.js"
    ],
    "mappable": false
   },
@@ -4690,36 +4653,6 @@
    "stac-item",
    "vector-tiles-reprojected",
    "wms-image-custom-proj"
-  ],
-  "ol/style/Icon.js": [
-   "animated-gif",
-   "clusters-dynamic",
-   "earthquake-custom-symbol",
-   "feature-move-animation",
-   "icon",
-   "icon-color",
-   "icon-negative",
-   "icon-repeat",
-   "icon-scale",
-   "icon-width",
-   "line-arrows",
-   "mapbox-vector-tiles-advanced",
-   "modify-icon"
-  ],
-  "ol/style/Text.js": [
-   "canvas-tiles-tms",
-   "cluster",
-   "clusters-dynamic",
-   "earthquake-clusters",
-   "icon-scale",
-   "mapbox-vector-tiles-advanced",
-   "measure-style",
-   "rich-text-labels",
-   "street-labels",
-   "topolis",
-   "vector-label-decluttering",
-   "vector-labels",
-   "vector-labels-justify-text"
   ],
   "ol/layer/VectorTile.js": [
    "canvas-tiles-tms",

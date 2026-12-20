@@ -129,3 +129,38 @@ itself; each layer has its own uniform (matrix + opacity).
 - Eviction counts tiles, not bytes.
 - Not done: interleaving tile layers with vector layers by z (needs the
   vector slots to carry a z), tile fade, preload.
+
+# Phase 6, step 6: Icon and Text styles
+
+## Done
+- `style.rs`: `TextStyle`, `IconStyle`, `ImageStyle::Icon`,
+  `FeatureStyle::text`, enums for align/baseline/placement/anchor units/origin.
+- `label.rs` (pure, native tests): `TextProvider` (measure, line height,
+  render label bitmap) and `ImageProvider` (state `Loading|Ready|Failed`,
+  `generation`) traits; `FakeText` (fixed advance per char, solid label
+  bitmaps) and `FakeImages`; `layout_label` (multi-line, alignment and
+  baseline factors as OL, padding/stroke box), `label_transform` (offset,
+  scale, rotation), `line_label_anchor`, `line_midpoint`, `ring_centroid`,
+  `icon_layout` (anchor units/origin, displacement, width/height, sprite
+  rect), `icon_hit_box`, `bitmap_to_pixmap` (tint multiply, premultiply).
+- `raster::rasterize_features_with(.., &RasterCtx)` returns a
+  `RasterReport`; icons whose image is loading are skipped and counted.
+  `needs_rerender` is true once the provider generation changed.
+  `Renderer::set_providers` installs the providers; a slot with pending
+  images re-rasterizes when the generation changes (`overlay_pending`).
+  `rasterize_features` is unchanged (no providers: icons/labels skipped).
+- Placement: point labels at points; lines/polygons without
+  `placement: line` get a label at the line midpoint / ring centroid
+  (approximation of OL's interior point); `placement: line` draws one
+  straight label per line on the first segment long enough (else the
+  longest), rotated to its angle and kept upright.
+
+## Unverified / not done
+- No declutter: labels overlap. No curved text path; `maxAngle`,
+  `overflow`, `rotateWithView` stored only. Labels are bitmaps rendered at
+  scale 1 and resampled bilinearly for `scale != 1`.
+- Canvas2D, DPR scaling and image decoding are compile-checked only; the
+  browser baseline factors (`alphabetic` 0.8 etc.) are OL's constants, not
+  measured.
+- Only Point icons are drawn (as with Circle); text on MultiPolygon uses the
+  first ring of each polygon.

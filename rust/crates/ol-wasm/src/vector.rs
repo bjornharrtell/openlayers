@@ -6,11 +6,11 @@ use js_sys::{Array, Function, Object, Reflect};
 use ol_geom::feature::Id;
 use ol_geom::{Feature as CoreFeature, Geometry};
 use ol_render::style::{
-    CircleStyle, FeatureStyle, Fill as RFill, ImageStyle, RegularShape as RRegularShape,
-    Stroke as RStroke,
+    CircleStyle, FeatureStyle, Fill as RFill, IconStyle, ImageStyle, RegularShape as RRegularShape,
+    Stroke as RStroke, TextStyle,
 };
 use ol_web::geomjson::{coordinates, from_geojson, from_kind_coords, type_name};
-use ol_web::style_spec::{self, RegularShapeOpts, StrokeOpts};
+use ol_web::style_spec::{self, IconOpts, RegularShapeOpts, StrokeOpts, TextOpts};
 use ol_web::vector::{FeatureCell, SourceCell, StyleDef};
 use serde_json::Value;
 use std::any::Any;
@@ -715,28 +715,213 @@ fn image_arg(v: &JsValue) -> Result<Option<ImageStyle>, JsValue> {
     if let Some(r) = lookup::<RRegularShape>(v) {
         return Ok(Some(ImageStyle::RegularShape((*r).clone())));
     }
-    Err(err("image must be a Circle or RegularShape"))
+    if let Some(i) = lookup::<IconStyle>(v) {
+        return Ok(Some(ImageStyle::Icon((*i).clone())));
+    }
+    Err(err("image must be a Circle, RegularShape or Icon"))
+}
+
+fn nums(v: &JsValue) -> Option<Vec<f64>> {
+    if let Some(n) = v.as_f64() {
+        return Some(vec![n]);
+    }
+    crate::array_arg(v).map(|a| a.iter().filter_map(|x| x.as_f64()).collect())
+}
+
+fn opt_str(o: &JsValue, k: &str) -> Option<String> {
+    get(o, k).as_string()
+}
+
+fn opt_bool(o: &JsValue, k: &str) -> Option<bool> {
+    get(o, k).as_bool()
+}
+
+/// OL `text` option: a string, or a rich text array `[text, font, text,
+/// font, ...]`, which is flattened to the concatenated plain text (the
+/// per-run fonts are ignored).
+fn text_value(v: &JsValue) -> Option<String> {
+    if let Some(s) = v.as_string() {
+        return Some(s);
+    }
+    crate::array_arg(v).map(|a| {
+        a.iter()
+            .enumerate()
+            .filter(|(i, _)| i % 2 == 0)
+            .filter_map(|(_, x)| x.as_string())
+            .collect()
+    })
+}
+
+fn text_opts(o: &JsValue) -> Result<TextOpts, JsValue> {
+    Ok(TextOpts {
+        text: text_value(&get(o, "text")),
+        font: opt_str(o, "font"),
+        offset_x: num(o, "offsetX"),
+        offset_y: num(o, "offsetY"),
+        scale: nums(&get(o, "scale")),
+        rotation: num(o, "rotation"),
+        rotate_with_view: opt_bool(o, "rotateWithView"),
+        text_align: opt_str(o, "textAlign"),
+        text_baseline: opt_str(o, "textBaseline"),
+        placement: opt_str(o, "placement"),
+        max_angle: num(o, "maxAngle"),
+        overflow: opt_bool(o, "overflow"),
+        fill: fill_arg(&get(o, "fill"))?,
+        stroke: stroke_arg(&get(o, "stroke"))?,
+        background_fill: fill_arg(&get(o, "backgroundFill"))?,
+        background_stroke: stroke_arg(&get(o, "backgroundStroke"))?,
+        padding: nums(&get(o, "padding")),
+    })
+}
+
+#[wasm_bindgen(js_name = Text)]
+pub struct JsText {
+    r: Reg<RefCell<TextStyle>>,
+}
+
+#[wasm_bindgen(js_class = Text)]
+impl JsText {
+    /// `new Text({text, font, offsetX, offsetY, scale, rotation, textAlign,
+    /// textBaseline, placement, fill, stroke, backgroundFill,
+    /// backgroundStroke, padding, maxAngle, overflow})`. Labels are drawn
+    /// with Canvas2D; no declutter; `placement: 'line'` draws a straight
+    /// label along one segment.
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Result<JsText, JsValue> {
+        let t = if options.is_object() {
+            style_spec::text(&text_opts(options)?).map_err(err)?
+        } else {
+            TextStyle::default()
+        };
+        Ok(JsText {
+            r: Reg::new(Rc::new(RefCell::new(t))),
+        })
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.r.id()
+    }
+    /// Replaces the text. A `Style` built with this Text sees the new text
+    /// the next time styles are evaluated (not retroactively in layers
+    /// whose styles are already cached).
+    #[wasm_bindgen(js_name = setText)]
+    pub fn set_text(&self, text: &JsValue) {
+        self.r.rc.borrow_mut().text = text_value(text).unwrap_or_default();
+    }
+    #[wasm_bindgen(js_name = getText)]
+    pub fn get_text(&self) -> String {
+        self.r.rc.borrow().text.clone()
+    }
+    #[wasm_bindgen(js_name = getFont)]
+    pub fn get_font(&self) -> String {
+        self.r.rc.borrow().font.clone()
+    }
+    #[wasm_bindgen(js_name = setFont)]
+    pub fn set_font(&self, font: &str) {
+        self.r.rc.borrow_mut().font = font.to_string();
+    }
+}
+
+#[wasm_bindgen(js_name = Icon)]
+pub struct JsIcon {
+    r: Reg<IconStyle>,
+}
+
+#[wasm_bindgen(js_class = Icon)]
+impl JsIcon {
+    /// `new Icon({src, anchor, anchorXUnits, anchorYUnits, anchorOrigin,
+    /// color, opacity, scale, rotation, size, offset, width, height,
+    /// displacement, crossOrigin, imgSize})`. `src` is a URL or data URI;
+    /// decoded by the browser. Until the image loads the icon is skipped.
+    #[wasm_bindgen(constructor)]
+    pub fn new(o: &JsValue) -> Result<JsIcon, JsValue> {
+        let opts = IconOpts {
+            src: opt_str(o, "src"),
+            anchor: nums(&get(o, "anchor")),
+            anchor_x_units: opt_str(o, "anchorXUnits"),
+            anchor_y_units: opt_str(o, "anchorYUnits"),
+            anchor_origin: opt_str(o, "anchorOrigin"),
+            color: color_arg(&get(o, "color"))?,
+            opacity: num(o, "opacity"),
+            scale: nums(&get(o, "scale")),
+            rotation: num(o, "rotation"),
+            rotate_with_view: opt_bool(o, "rotateWithView"),
+            size: nums(&get(o, "size")),
+            offset: nums(&get(o, "offset")),
+            width: num(o, "width"),
+            height: num(o, "height"),
+            displacement: nums(&get(o, "displacement")),
+            cross_origin: opt_str(o, "crossOrigin"),
+            img_size: nums(&get(o, "imgSize")),
+        };
+        Ok(JsIcon {
+            r: Reg::new(Rc::new(style_spec::icon(&opts).map_err(err)?)),
+        })
+    }
+    #[wasm_bindgen(getter, js_name = _id)]
+    pub fn id(&self) -> u32 {
+        self.r.id()
+    }
+    #[wasm_bindgen(js_name = getSrc)]
+    pub fn get_src(&self) -> String {
+        self.r.rc.src.clone()
+    }
+    #[wasm_bindgen(js_name = getOpacity)]
+    pub fn get_opacity(&self) -> f64 {
+        self.r.rc.opacity as f64
+    }
+}
+
+/// State behind a JS `Style`: the style plus the shared `Text` it was built
+/// with, so `style.getText().setText(..)` is seen by later evaluations.
+pub(crate) struct StyleCell {
+    style: RefCell<FeatureStyle>,
+    text: RefCell<Option<Rc<RefCell<TextStyle>>>>,
+}
+
+impl StyleCell {
+    fn snapshot(&self) -> FeatureStyle {
+        let mut s = self.style.borrow().clone();
+        if let Some(t) = &*self.text.borrow() {
+            s.text = Some(t.borrow().clone());
+        }
+        s
+    }
+}
+
+fn text_handle(v: &JsValue) -> Result<Option<Rc<RefCell<TextStyle>>>, JsValue> {
+    if v.is_undefined() || v.is_null() {
+        return Ok(None);
+    }
+    lookup::<RefCell<TextStyle>>(v)
+        .map(Some)
+        .ok_or_else(|| err("text must be a Text"))
 }
 
 #[wasm_bindgen(js_name = Style)]
 pub struct JsStyle {
-    r: Reg<FeatureStyle>,
+    r: Reg<StyleCell>,
 }
 
 #[wasm_bindgen(js_class = Style)]
 impl JsStyle {
-    /// `new Style({fill, stroke, image, zIndex})`.
+    /// `new Style({fill, stroke, image, text, zIndex})`; `image` is a
+    /// Circle, RegularShape or Icon, `text` a Text.
     #[wasm_bindgen(constructor)]
     pub fn new(o: &JsValue) -> Result<JsStyle, JsValue> {
         let s = FeatureStyle {
             fill: fill_arg(&get(o, "fill"))?,
             stroke: stroke_arg(&get(o, "stroke"))?,
             image: image_arg(&get(o, "image"))?,
+            text: None,
             z_index: num(o, "zIndex").map(|z| z as i32),
             geometry: None,
         };
         Ok(JsStyle {
-            r: Reg::new(Rc::new(s)),
+            r: Reg::new(Rc::new(StyleCell {
+                style: RefCell::new(s),
+                text: RefCell::new(text_handle(&get(o, "text"))?),
+            })),
         })
     }
     #[wasm_bindgen(getter, js_name = _id)]
@@ -745,7 +930,44 @@ impl JsStyle {
     }
     #[wasm_bindgen(js_name = getZIndex)]
     pub fn get_z_index(&self) -> Option<i32> {
-        self.r.rc.z_index
+        self.r.rc.style.borrow().z_index
+    }
+    /// The Text shared with this Style (or null). `setText` on it changes
+    /// the label the next time styles are evaluated (a layer restyles on
+    /// `layer.changed()`/`setStyle`, a feature on its next change).
+    #[wasm_bindgen(js_name = getText)]
+    pub fn get_text(&self) -> JsValue {
+        match &*self.r.rc.text.borrow() {
+            Some(t) => JsText {
+                r: Reg::new(t.clone()),
+            }
+            .into(),
+            None => JsValue::NULL,
+        }
+    }
+    #[wasm_bindgen(js_name = setText)]
+    pub fn set_text(&self, text: &JsValue) -> Result<(), JsValue> {
+        *self.r.rc.text.borrow_mut() = text_handle(text)?;
+        Ok(())
+    }
+    /// A copy of the image style, as a new Circle/RegularShape/Icon.
+    #[wasm_bindgen(js_name = getImage)]
+    pub fn get_image(&self) -> JsValue {
+        match &self.r.rc.style.borrow().image {
+            Some(ImageStyle::Circle(c)) => JsCircle {
+                r: Reg::new(Rc::new(c.clone())),
+            }
+            .into(),
+            Some(ImageStyle::RegularShape(r)) => JsRegularShape {
+                r: Reg::new(Rc::new(r.clone())),
+            }
+            .into(),
+            Some(ImageStyle::Icon(i)) => JsIcon {
+                r: Reg::new(Rc::new(i.clone())),
+            }
+            .into(),
+            None => JsValue::NULL,
+        }
     }
 }
 
@@ -758,8 +980,8 @@ fn styles_arg(v: &JsValue) -> Result<Vec<FeatureStyle>, JsValue> {
 }
 
 fn one_style(v: &JsValue) -> Result<FeatureStyle, JsValue> {
-    lookup::<FeatureStyle>(v)
-        .map(|s| (*s).clone())
+    lookup::<StyleCell>(v)
+        .map(|s| s.snapshot())
         .ok_or_else(|| err("expected a Style"))
 }
 

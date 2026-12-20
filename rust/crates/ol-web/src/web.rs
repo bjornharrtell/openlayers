@@ -532,6 +532,12 @@ pub async fn create_map(
 
     log("ol: canvas created, requesting WebGPU adapter/device");
     let renderer = Renderer::new(canvas.clone()).await?;
+    let mut renderer = renderer;
+    // Browser-backed icon decoding and label drawing (Canvas2D).
+    renderer.set_providers(
+        Some(Rc::new(crate::browser_style::CanvasImages::new())),
+        crate::browser_style::CanvasText::new().map(|t| Rc::new(t) as Rc<_>),
+    );
     log("ol: WebGPU renderer ready");
     view.set_size([cw, ch]);
     interactions

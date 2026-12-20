@@ -1170,6 +1170,75 @@ mod tests {
     }
 
     #[test]
+    fn icon_hit_box_and_text_only_style() {
+        use ol_render::style::{IconStyle, TextStyle};
+        let s = SourceCell::new();
+        s.add_feature(&feat("Point", json!([0.0, 0.0])));
+        let icon = FeatureStyle {
+            image: Some(ImageStyle::Icon(IconStyle {
+                img_size: Some([20.0, 10.0]),
+                scale: [2.0, 2.0],
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let lr = render(&s, &StyleDef::Static(vec![icon]), 1.0);
+        // Box is x in [-20, 20], y in [-10, 10] px around the point.
+        assert_eq!(lr.hit(&s, [19.0, 9.0], 1.0, 0.0).len(), 1);
+        assert_eq!(lr.hit(&s, [-19.0, -9.0], 1.0, 0.0).len(), 1);
+        assert!(lr.hit(&s, [22.0, 0.0], 1.0, 0.0).is_empty());
+        assert!(lr.hit(&s, [0.0, 12.0], 1.0, 0.0).is_empty());
+        // An icon without a known size cannot be hit; text alone is never hit.
+        let unsized_icon = FeatureStyle {
+            image: Some(ImageStyle::Icon(IconStyle::default())),
+            ..Default::default()
+        };
+        let text = FeatureStyle {
+            text: Some(TextStyle {
+                text: "x".into(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let st = StyleDef::Static(vec![unsized_icon, text]);
+        assert!(render(&s, &st, 1.0)
+            .hit(&s, [0.0, 0.0], 1.0, 3.0)
+            .is_empty());
+    }
+
+    #[test]
+    fn text_from_style_function_is_cached_per_feature_revision() {
+        use ol_render::style::TextStyle;
+        let s = SourceCell::new();
+        let a = feat("Point", json!([0.0, 0.0]));
+        let b = feat("Point", json!([5.0, 0.0]));
+        s.add_feature(&a);
+        s.add_feature(&b);
+        let calls = Rc::new(StdCell::new(0));
+        let c2 = calls.clone();
+        let st = StyleDef::Func(Rc::new(move |f, _| {
+            c2.set(c2.get() + 1);
+            Some(vec![FeatureStyle {
+                text: Some(TextStyle {
+                    text: format!("f{}", f.uid().unwrap()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }])
+        }));
+        let mut lr = render(&s, &st, 1.0);
+        assert_eq!(calls.get(), 2);
+        let t = |lr: &LayerRender, i: usize| lr.features[i].style[0].text.clone().unwrap().text;
+        assert_eq!((t(&lr, 0), t(&lr, 1)), ("f1".into(), "f2".into()));
+        // Unchanged: no re-evaluation. Changed feature: only it re-runs.
+        lr.update(&s, &st, 0, 1.0);
+        assert_eq!(calls.get(), 2);
+        b.set("k", json!(1));
+        lr.update(&s, &st, 0, 1.0);
+        assert_eq!(calls.get(), 3);
+    }
+
+    #[test]
     fn moved_feature_is_hit_at_new_position_after_update() {
         let s = SourceCell::new();
         let f = feat("Point", json!([0.0, 0.0]));

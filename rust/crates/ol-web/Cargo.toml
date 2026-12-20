@@ -27,4 +27,5 @@ features = [
   "DomRect", "Response", "Request", "Blob", "ImageBitmap", "console",
   "ImageBitmapOptions", "PremultiplyAlpha", "ColorSpaceConversion",
   "CssStyleDeclaration", "KeyboardEvent", "Performance",
+  "CanvasRenderingContext2d", "ImageData", "HtmlImageElement", "TextMetrics",
 ]

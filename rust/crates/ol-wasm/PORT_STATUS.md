@@ -426,3 +426,41 @@ ol-controls scale). Facade glue (wasm32) is only type-checked.
   layers are not available.
 - Unverified at runtime: everything above in a browser; the layer-mismatch
   error path; lazy source reload; wasm size impact.
+
+# Phase 6, step 6: Icon and Text styles
+
+## Done
+- `new Text({text, font, offsetX, offsetY, scale, rotation, rotateWithView,
+  textAlign, textBaseline, placement, fill, stroke, backgroundFill,
+  backgroundStroke, padding, maxAngle, overflow})`, `getText/setText`,
+  `getFont/setFont`. `text` may be a string or a rich text array
+  (`[text, font, ...]`): flattened to the concatenated plain text, per-run
+  fonts are ignored. Without `fill` the OL default `#333` is used.
+- `new Icon({src, anchor, anchorXUnits, anchorYUnits, anchorOrigin, color,
+  opacity, scale, rotation, size, offset, width, height, displacement,
+  crossOrigin, imgSize})`, `getSrc`, `getOpacity`. `src` may be a URL or a
+  data URI.
+- `Style({text, image: Icon|Circle|RegularShape, ...})`; `style.getText()`
+  returns the Text shared with the Style, `setText(Text)`, `getImage()`
+  returns a copy (new Circle/RegularShape/Icon).
+- A style function may return a new `Text` per feature: the per-feature
+  render cache re-runs it only when the feature revision or the resolution
+  changes (native test in `ol-web/src/vector.rs`).
+- `rust/site/exports.json`: `ol/style/Text.js`, `ol/style/Icon.js` and the
+  `Text`/`Icon` names of `ol/style.js`. `check_imports.py`: fully mappable
+  examples 71 -> 82.
+- Demo: labelled points and an Icon marker (inline SVG data URI) in
+  `examples/facade/index.html`.
+
+## Unverified (no browser)
+- All Canvas2D text measurement/drawing, icon loading, DPR scaling and the
+  Renderer wiring (`ol-web/src/browser_style.rs`, `set_providers`).
+- `setText` on a Text already used in a cached layer style does not
+  restyle by itself: call `layer.setStyle(...)`/change the feature.
+- Not implemented: declutter, curved line text, `rotateWithView`, `overflow`
+  and `maxAngle` (stored only), per-run rich text fonts, `Icon.rotateWithView`.
+- Icon hit area is the scaled `imgSize`/`size` box; icons without either
+  are not hit-detectable (the decoded size is not known to the hit test).
+- Files outside this part touched (additive): `ol-web/src/web.rs` (provider
+  install, 6 lines), `ol-web/src/lib.rs`, `ol-web/Cargo.toml` (web-sys
+  features).
