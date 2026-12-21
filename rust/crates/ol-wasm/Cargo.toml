@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 ol-core = { path = "../ol-core" }
+ol-format = { path = "../ol-format" }
 ol-proj = { path = "../ol-proj" }
 ol-web = { path = "../ol-web" }
 ol-controls = { path = "../ol-controls" }

@@ -650,6 +650,7 @@ dependencies = [
  "ol-core",
  "ol-edit-draw",
  "ol-edit-select",
+ "ol-format",
  "ol-geom",
  "ol-proj",
  "ol-render",

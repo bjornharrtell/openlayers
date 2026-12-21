@@ -746,3 +746,41 @@ Implementation:
 - Site: `ol/proj/Projection.js` default -> `Projection`; `ol/proj.js` `addCoordinateTransforms`. `check_imports.py`: 118 fully mappable (was 114).
 
 Unverified (no browser): all JS-facing behavior (constructor, callbacks, examples rendering). Native tests cover unit-only projections and custom transforms in ol-proj; wasm build checked only for compilation. Release wasm: 5429420 bytes.
+
+## Phase 9 step 2a: pure helper facade gaps
+
+New facade file `ol-wasm/src/extent_fns.rs` (flat `<module>_<name>` exports,
+listed in `rust/site/exports.json`); pure logic in ol-core (`color.rs`
+named colours, `hsl/hsla/hwb/lch` parsing) and ol-format (`polyline.rs`
+JS-compatible 32-bit integer encode/decode helpers), native tested.
+
+Added: `ol/extent` coordinateRelationship, intersectsSegment, getDifference,
+subtractExtents, wrapX, wrapAndSliceX, getWorldOffsets, approximatelyEquals,
+createOrUpdate{Empty,FromCoordinate,FromCoordinates,FromRings,
+FromFlatCoordinates}, extend{Coordinate,Coordinates,Rings,FlatCoordinates,XY},
+forEachCorner, getCorner, getRotatedViewport, returnOrUpdate. `ol/math`
+round, floor, ceil, wrap, squaredSegmentDistance, solveLinearSystem.
+`ol/coordinate` closestOnCircle, wrapX, wrapXNearest, getWorldsAway.
+`ol/format/Polyline` encode/decode Deltas, Floats, SignedIntegers,
+UnsignedIntegers, encodeUnsignedInteger. `ol/color` rgbaToLcha, lchaToRgba,
+withAlpha; `asArray(array)` returns the same instance, `asString(string)`
+returns the string; all 148 CSS named colours, `hsl/hsla/hwb`, `lch(...)`
+incl. `lch(from <color> l c h)`; parse errors are `Error` objects. `ol/transform`
+makeScale, makeInverse, set, setFromArray, determinant, fromString,
+equivalent. `ol/proj/proj4` get/setProjectionCodeLookup (stored function;
+the default rejects, as there is no network fetch).
+
+Known remaining gaps (cause in parentheses):
+- `ol/extent.applyTransform` with a `getTransform` result: the transform
+  function receives flat arrays, the facade `getTransform` takes one
+  coordinate (3 tests).
+- `ol/proj/proj4` isRegistered, unregister, fromProjectionCode,
+  fromProjectionDefinition are not provided (12 tests).
+- `ol/color`: `lch(from rgba(...) l c h)` differs by one in one channel
+  (canvas vs. float rounding); rgb->lch->rgb deepEqual fails on last-digit
+  float differences (1 test each).
+- `ol/coordinate`: `add` with string deltas, `format()` without arguments.
+- Polyline format class: getFlatCoordinates/getLayout (geometry owner),
+  readProjection, last-digit float differences after reprojection.
+- Non-wrapping projections: `wrapX` uses `isGlobal() && extent` as
+  `canWrapX` (like upstream) via the registered projection.

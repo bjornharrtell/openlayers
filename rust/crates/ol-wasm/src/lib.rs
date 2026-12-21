@@ -10,6 +10,7 @@ mod collection;
 mod color_fns;
 mod controls;
 mod edit;
+mod extent_fns;
 mod flat;
 mod formats;
 mod geojson;

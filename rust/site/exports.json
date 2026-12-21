@@ -162,7 +162,60 @@
   "sphere_getLength",
   "sphere_offset",
   "tilegrid_createForProjection",
-  "tilegrid_createXYZ"
+  "tilegrid_createXYZ",
+  "extent_coordinateRelationship",
+  "extent_intersectsSegment",
+  "extent_getDifference",
+  "extent_subtractExtents",
+  "extent_wrapX",
+  "extent_wrapAndSliceX",
+  "extent_getWorldOffsets",
+  "extent_approximatelyEquals",
+  "extent_createOrUpdateEmpty",
+  "extent_createOrUpdateFromCoordinate",
+  "extent_createOrUpdateFromCoordinates",
+  "extent_createOrUpdateFromRings",
+  "extent_createOrUpdateFromFlatCoordinates",
+  "extent_extendCoordinate",
+  "extent_extendCoordinates",
+  "extent_extendRings",
+  "extent_extendFlatCoordinates",
+  "extent_extendXY",
+  "extent_forEachCorner",
+  "extent_getCorner",
+  "extent_getRotatedViewport",
+  "extent_returnOrUpdate",
+  "math_round",
+  "math_floor",
+  "math_ceil",
+  "math_wrap",
+  "math_squaredSegmentDistance",
+  "math_solveLinearSystem",
+  "coordinate_closestOnCircle",
+  "coordinate_wrapX",
+  "coordinate_wrapXNearest",
+  "coordinate_getWorldsAway",
+  "color_rgbaToLcha",
+  "color_lchaToRgba",
+  "color_withAlpha",
+  "transform_makeScale",
+  "transform_makeInverse",
+  "transform_set",
+  "transform_setFromArray",
+  "transform_determinant",
+  "transform_fromString",
+  "transform_equivalent",
+  "format_Polyline_encodeDeltas",
+  "format_Polyline_decodeDeltas",
+  "format_Polyline_encodeFloats",
+  "format_Polyline_decodeFloats",
+  "format_Polyline_encodeSignedIntegers",
+  "format_Polyline_decodeSignedIntegers",
+  "format_Polyline_encodeUnsignedIntegers",
+  "format_Polyline_decodeUnsignedIntegers",
+  "format_Polyline_encodeUnsignedInteger",
+  "proj4_getProjectionCodeLookup",
+  "proj4_setProjectionCodeLookup"
  ],
  "modules": {
   "ol/Map.js": {
@@ -209,7 +262,16 @@
    "default": "facade:WKT"
   },
   "ol/format/Polyline.js": {
-   "default": "facade:Polyline"
+   "default": "facade:Polyline",
+   "encodeDeltas": "facade:format_Polyline_encodeDeltas",
+   "decodeDeltas": "facade:format_Polyline_decodeDeltas",
+   "encodeFloats": "facade:format_Polyline_encodeFloats",
+   "decodeFloats": "facade:format_Polyline_decodeFloats",
+   "encodeSignedIntegers": "facade:format_Polyline_encodeSignedIntegers",
+   "decodeSignedIntegers": "facade:format_Polyline_decodeSignedIntegers",
+   "encodeUnsignedIntegers": "facade:format_Polyline_encodeUnsignedIntegers",
+   "decodeUnsignedIntegers": "facade:format_Polyline_decodeUnsignedIntegers",
+   "encodeUnsignedInteger": "facade:format_Polyline_encodeUnsignedInteger"
   },
   "ol/format/WKB.js": {
    "default": "facade:WKB"
@@ -233,7 +295,6 @@
    "toUserExtent": "facade:proj_toUserExtent",
    "fromUserExtent": "facade:proj_fromUserExtent",
    "getTransform": "facade:proj_getTransform",
-   "addCoordinateTransforms": "facade:proj_addCoordinateTransforms",
    "clearAllProjections": "facade:proj_clearAllProjections"
   },
   "ol/Collection.js": {
@@ -244,7 +305,10 @@
    "asString": "facade:color_asString",
    "fromString": "facade:color_fromString",
    "toString": "facade:color_toString",
-   "isStringColor": "facade:color_isStringColor"
+   "isStringColor": "facade:color_isStringColor",
+   "rgbaToLcha": "facade:color_rgbaToLcha",
+   "lchaToRgba": "facade:color_lchaToRgba",
+   "withAlpha": "facade:color_withAlpha"
   },
   "ol/transform.js": {
    "create": "facade:transform_create",
@@ -257,10 +321,19 @@
    "compose": "facade:transform_compose",
    "composeCssTransform": "facade:transform_composeCssTransform",
    "invert": "facade:transform_invert",
-   "toString": "facade:transform_toString"
+   "toString": "facade:transform_toString",
+   "makeScale": "facade:transform_makeScale",
+   "makeInverse": "facade:transform_makeInverse",
+   "set": "facade:transform_set",
+   "setFromArray": "facade:transform_setFromArray",
+   "determinant": "facade:transform_determinant",
+   "fromString": "facade:transform_fromString",
+   "equivalent": "facade:transform_equivalent"
   },
   "ol/proj/proj4.js": {
-   "register": "alias:proj4-register.js:register"
+   "register": "alias:proj4-register.js:register",
+   "getProjectionCodeLookup": "facade:proj4_getProjectionCodeLookup",
+   "setProjectionCodeLookup": "facade:proj4_setProjectionCodeLookup"
   },
   "ol/proj/Projection.js": {
    "default": "facade:Projection"
@@ -423,7 +496,13 @@
    "modulo": "facade:math_modulo",
    "lerp": "facade:math_lerp",
    "squaredDistance": "facade:math_squaredDistance",
-   "toFixed": "facade:math_toFixed"
+   "toFixed": "facade:math_toFixed",
+   "round": "facade:math_round",
+   "floor": "facade:math_floor",
+   "ceil": "facade:math_ceil",
+   "wrap": "facade:math_wrap",
+   "squaredSegmentDistance": "facade:math_squaredSegmentDistance",
+   "solveLinearSystem": "facade:math_solveLinearSystem"
   },
   "ol/coordinate.js": {
    "add": "facade:coordinate_add",
@@ -439,7 +518,11 @@
    "closestOnSegment": "facade:coordinate_closestOnSegment",
    "squaredDistanceToSegment": "facade:coordinate_squaredDistanceToSegment",
    "angleBetween": "facade:coordinate_angleBetween",
-   "createStringXY": "alias:coordinate.js:createStringXY"
+   "createStringXY": "alias:coordinate.js:createStringXY",
+   "closestOnCircle": "facade:coordinate_closestOnCircle",
+   "wrapX": "facade:coordinate_wrapX",
+   "wrapXNearest": "facade:coordinate_wrapXNearest",
+   "getWorldsAway": "facade:coordinate_getWorldsAway"
   },
   "ol/extent.js": {
    "boundingExtent": "facade:extent_boundingExtent",
@@ -470,7 +553,29 @@
    "intersects": "facade:extent_intersects",
    "isEmpty": "facade:extent_isEmpty",
    "scaleFromCenter": "facade:extent_scaleFromCenter",
-   "applyTransform": "facade:extent_applyTransform"
+   "applyTransform": "facade:extent_applyTransform",
+   "coordinateRelationship": "facade:extent_coordinateRelationship",
+   "intersectsSegment": "facade:extent_intersectsSegment",
+   "getDifference": "facade:extent_getDifference",
+   "subtractExtents": "facade:extent_subtractExtents",
+   "wrapX": "facade:extent_wrapX",
+   "wrapAndSliceX": "facade:extent_wrapAndSliceX",
+   "getWorldOffsets": "facade:extent_getWorldOffsets",
+   "approximatelyEquals": "facade:extent_approximatelyEquals",
+   "createOrUpdateEmpty": "facade:extent_createOrUpdateEmpty",
+   "createOrUpdateFromCoordinate": "facade:extent_createOrUpdateFromCoordinate",
+   "createOrUpdateFromCoordinates": "facade:extent_createOrUpdateFromCoordinates",
+   "createOrUpdateFromRings": "facade:extent_createOrUpdateFromRings",
+   "createOrUpdateFromFlatCoordinates": "facade:extent_createOrUpdateFromFlatCoordinates",
+   "extendCoordinate": "facade:extent_extendCoordinate",
+   "extendCoordinates": "facade:extent_extendCoordinates",
+   "extendRings": "facade:extent_extendRings",
+   "extendFlatCoordinates": "facade:extent_extendFlatCoordinates",
+   "extendXY": "facade:extent_extendXY",
+   "forEachCorner": "facade:extent_forEachCorner",
+   "getCorner": "facade:extent_getCorner",
+   "getRotatedViewport": "facade:extent_getRotatedViewport",
+   "returnOrUpdate": "facade:extent_returnOrUpdate"
   },
   "ol/sphere.js": {
    "getDistance": "facade:sphere_getDistance",

@@ -136,7 +136,7 @@ class Shims(unittest.TestCase):
         self.assertEqual(im['proj4'], '../../alias/proj4.js')
         self.assertEqual(L.rewrite_specifier('proj4'), 'proj4')
         t = L.load_exports()
-        self.assertEqual(t['modules']['ol/proj/proj4.js'], {'register': 'alias:proj4-register.js:register'})
+        self.assertEqual(t['modules']['ol/proj/proj4.js']['register'], 'alias:proj4-register.js:register')
         for f in L.BARE_ALIASES.values():
             self.assertTrue(os.path.exists(os.path.join(L.SITE, f)))
         s = L.shim_source('ol/proj/proj4.js', mods['ol/proj/proj4.js'])
