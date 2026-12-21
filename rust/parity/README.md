@@ -64,10 +64,11 @@ every run result stays `not run`.
 
 ## Caveats
 
-- Rendering mismatches are measured against upstream canvas output; the
-  facade draws with WebGPU, so antialiasing differences mean the 0.005
-  tolerance may be too strict. No per-case tolerance has been tuned. Failures
-  were not triaged (look at `out/render/*/diff.png`).
+- Rendering mismatches are measured against upstream canvas output. See
+  `RENDERING.md` for the triage, the offscreen readback the harness needs
+  (headless Chromium shows blank WebGPU canvases), the adapter (SwiftShader)
+  and the per-case tolerance table in `render.mjs`. `analyze.mjs` re-measures
+  with a larger threshold and after a blur.
 - The `ol.css`/controls are hidden in the page (as upstream default page).
 - Counts in RESULTS.md are for one run; the results are not deterministic
   guarantees.
