@@ -5,7 +5,42 @@ use crate::overlay::Overlay;
 use ol_web::logic::{LayerSet, MapEventType, ViewCell};
 use ol_web::MapEvent;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::{Rc, Weak};
+
+thread_local! {
+    /// `Control#setTarget`: the element a control is placed in instead of the
+    /// map's control container, keyed by the control's address.
+    static TARGETS: RefCell<HashMap<usize, web_sys::HtmlElement>> = RefCell::new(HashMap::new());
+    /// The map host a control is currently on (for `Control#dispose`).
+    static HOSTS: RefCell<HashMap<usize, Weak<MapHost>>> = RefCell::new(HashMap::new());
+}
+
+fn key(c: &Rc<dyn Control>) -> usize {
+    Rc::as_ptr(c) as *const () as usize
+}
+
+/// Place a control in `el` instead of the map's container (`None` resets).
+/// Takes effect the next time the control is added to a map.
+pub fn set_control_target(c: &Rc<dyn Control>, el: Option<web_sys::HtmlElement>) {
+    TARGETS.with(|t| match el {
+        Some(el) => {
+            t.borrow_mut().insert(key(c), el);
+        }
+        None => {
+            t.borrow_mut().remove(&key(c));
+        }
+    });
+}
+
+pub fn control_target(c: &Rc<dyn Control>) -> Option<web_sys::HtmlElement> {
+    TARGETS.with(|t| t.borrow().get(&key(c)).cloned())
+}
+
+/// The host a control is on, if any.
+pub fn control_host(c: &Rc<dyn Control>) -> Option<Rc<MapHost>> {
+    HOSTS.with(|h| h.borrow().get(&key(c)).and_then(Weak::upgrade))
+}
 
 /// A map control. Methods are called by the host with no borrows held.
 pub trait Control {
@@ -14,6 +49,11 @@ pub trait Control {
     fn on_remove(&self) {}
     /// Called after every map render (and once when added).
     fn render(&self, _host: &MapHost) {}
+    /// Called on every map postrender (and by `renderSync`); defaults to
+    /// `render`.
+    fn on_postrender(&self, host: &MapHost) {
+        self.render(host);
+    }
     /// Called for every map event.
     fn on_event(&self, _e: &MapEvent, _host: &MapHost) {}
 }
@@ -94,8 +134,9 @@ impl MapHost {
             }
             for ctl in self.controls.borrow().iter() {
                 let el = ctl.element();
-                if !same_node(el.parent_element(), &c.controls) {
-                    let _ = c.controls.append_child(&el);
+                let cont = control_target(ctl).unwrap_or_else(|| c.controls.clone());
+                if !same_node(el.parent_element(), &cont) {
+                    let _ = cont.append_child(&el);
                 }
             }
             for o in self.overlays.borrow().iter() {
@@ -127,9 +168,10 @@ impl MapHost {
         if self.controls.borrow().iter().any(|x| Rc::ptr_eq(x, &c)) {
             return;
         }
-        if let Some(cont) = self.container(true) {
+        if let Some(cont) = control_target(&c).or_else(|| self.container(true)) {
             let _ = cont.append_child(&c.element());
         }
+        HOSTS.with(|h| h.borrow_mut().insert(key(&c), Rc::downgrade(self)));
         c.on_add(self);
         self.controls.borrow_mut().push(c.clone());
         c.render(self);
@@ -139,6 +181,7 @@ impl MapHost {
         let pos = self.controls.borrow().iter().position(|x| Rc::ptr_eq(x, c));
         let Some(i) = pos else { return false };
         let c = self.controls.borrow_mut().remove(i);
+        HOSTS.with(|h| h.borrow_mut().remove(&key(&c)));
         c.element().remove();
         c.on_remove();
         true
@@ -174,18 +217,25 @@ impl MapHost {
     /// Forward a map event; renders controls and overlays on `postrender`.
     pub fn handle_event(&self, e: &MapEvent) {
         let controls: Vec<_> = self.controls.borrow().clone();
-        let overlays: Vec<_> = self.overlays.borrow().clone();
         if e.typ == MapEventType::PostRender {
-            self.sync();
-            for c in &controls {
-                c.render(self);
-            }
-            for o in &overlays {
-                o.render(self);
-            }
+            self.render_widgets();
         }
         for c in &controls {
             c.on_event(e, self);
+        }
+    }
+
+    /// What happens on `postrender`: re-sync the containers and render
+    /// every control and overlay (also called by `map.renderSync()`).
+    pub fn render_widgets(&self) {
+        let controls: Vec<_> = self.controls.borrow().clone();
+        let overlays: Vec<_> = self.overlays.borrow().clone();
+        self.sync();
+        for c in &controls {
+            c.on_postrender(self);
+        }
+        for o in &overlays {
+            o.render(self);
         }
     }
 

@@ -271,17 +271,38 @@ pub struct ScaleLine {
     text: bool,
     last_html: RefCell<String>,
     last_width: Cell<f64>,
+    host: Slot,
+    /// `render` option: replaces the default rendering and is called on
+    /// every map postrender.
+    hook: RefCell<Option<Rc<dyn Fn()>>>,
 }
 
 impl ScaleLine {
+    /// `class_name` overrides the default `ol-scale-line` / `ol-scale-bar`.
     pub fn new(opts: ScaleOptions, bar: bool, steps: usize, text: bool) -> Rc<Self> {
+        Self::with_class(opts, bar, steps, text, None)
+    }
+
+    pub fn with_class(
+        opts: ScaleOptions,
+        bar: bool,
+        steps: usize,
+        text: bool,
+        class_name: Option<&str>,
+    ) -> Rc<Self> {
         let (c, ci) = if bar {
             ("ol-scale-bar", "ol-scale-bar-inner")
         } else {
             ("ol-scale-line", "ol-scale-line-inner")
         };
+        let c = class_name.unwrap_or(c);
+        let ci = if class_name.is_some() {
+            format!("{c}-inner")
+        } else {
+            ci.to_string()
+        };
         let el = create("div", &format!("{c} ol-unselectable"));
-        let inner = create("div", ci);
+        let inner = create("div", &ci);
         let _ = el.append_child(&inner);
         show(&el, false);
         Rc::new(Self {
@@ -293,14 +314,34 @@ impl ScaleLine {
             text,
             last_html: RefCell::new(String::new()),
             last_width: Cell::new(-1.0),
+            host: slot(),
+            hook: RefCell::new(None),
         })
     }
 
+    /// Replace the rendering by `f` (called on every map postrender).
+    pub fn set_render_hook(&self, f: Rc<dyn Fn()>) {
+        *self.hook.borrow_mut() = Some(f);
+    }
+
+    /// Sets the units and re-renders at once when on a map.
     pub fn set_units(&self, u: scale::ScaleUnits) {
         let mut o = self.opts.get();
         o.units = u;
         self.opts.set(o);
         self.last_html.borrow_mut().clear();
+        if let Some(h) = host_of(&self.host) {
+            self.render(&h);
+        }
+    }
+
+    pub fn options(&self) -> ScaleOptions {
+        self.opts.get()
+    }
+
+    /// The inner element holding the text (`innerElement_`).
+    pub fn inner_element(&self) -> web_sys::HtmlElement {
+        self.inner.clone()
     }
 }
 
@@ -308,7 +349,23 @@ impl Control for ScaleLine {
     fn element(&self) -> web_sys::HtmlElement {
         self.el.clone()
     }
+    fn on_add(&self, host: &Rc<MapHost>) {
+        *self.host.borrow_mut() = Rc::downgrade(host);
+    }
+    fn on_remove(&self) {
+        *self.host.borrow_mut() = Weak::new();
+    }
+    fn on_postrender(&self, host: &MapHost) {
+        let f = self.hook.borrow().clone();
+        match f {
+            Some(f) => f(),
+            None => self.render(host),
+        }
+    }
     fn render(&self, host: &MapHost) {
+        if self.hook.borrow().is_some() {
+            return;
+        }
         let o = self.opts.get();
         let (c, r, code) = host
             .view
@@ -392,13 +449,36 @@ impl Control for MousePosition {
 pub struct ZoomToExtent {
     el: web_sys::HtmlElement,
     host: Slot,
+    extent: Option<[f64; 4]>,
+    duration: f64,
     _l: Listeners,
 }
 
+fn zoom_to_extent(host: &Slot, extent: Option<[f64; 4]>, duration: f64) {
+    if let Some(h) = host_of(host) {
+        let extent = match extent {
+            // The extent is in user coordinates.
+            Some(e) => {
+                let code = h.view.read(|v| v.projection().code.clone());
+                ol_web::userproj::from_user_extent(e, &code)
+            }
+            None => h
+                .view
+                .read(|v| v.projection_extent())
+                .unwrap_or(ol_core::tilegrid::WORLD_EXTENT),
+        };
+        h.view.fit(ol_web::logic::FitRequest {
+            extent,
+            padding: [0.0; 4],
+            max_zoom: None,
+            duration,
+        });
+    }
+}
+
 impl ZoomToExtent {
-    /// `extent` defaults to the view projection extent (EPSG:3857 world
-    /// when the view has none); `duration` ms is
-    /// not used by `fit` animation when 0.
+    /// `extent` (user coordinates) defaults to the view projection extent
+    /// (EPSG:3857 world when the view has none); `duration` ms, 0 = at once.
     pub fn new(extent: Option<[f64; 4]>, label: &str, tip: &str, duration: f64) -> Rc<Self> {
         let el = create("div", "ol-zoom-extent ol-unselectable ol-control");
         let b = button("", label, tip);
@@ -408,19 +488,20 @@ impl ZoomToExtent {
         let h = host.clone();
         l.add(&b, "click", move |e| {
             e.prevent_default();
-            if let Some(h) = host_of(&h) {
-                let extent = extent
-                    .or_else(|| h.view.read(|v| v.projection_extent()))
-                    .unwrap_or(ol_core::tilegrid::WORLD_EXTENT);
-                h.view.fit(ol_web::logic::FitRequest {
-                    extent,
-                    padding: [0.0; 4],
-                    max_zoom: None,
-                    duration,
-                });
-            }
+            zoom_to_extent(&h, extent, duration);
         });
-        Rc::new(Self { el, host, _l: l })
+        Rc::new(Self {
+            el,
+            host,
+            extent,
+            duration,
+            _l: l,
+        })
+    }
+
+    /// `handleZoomToExtent`: what the button does.
+    pub fn handle_zoom_to_extent(&self) {
+        zoom_to_extent(&self.host, self.extent, self.duration);
     }
 }
 
@@ -442,16 +523,75 @@ pub struct FullScreen {
     el: web_sys::HtmlElement,
     btn: web_sys::HtmlElement,
     host: Slot,
-    label: String,
-    label_active: String,
+    label: web_sys::Node,
+    label_active: web_sys::Node,
+    active_class: Vec<String>,
+    inactive_class: Vec<String>,
     doc_listeners: Listeners,
     _l: Listeners,
 }
 
+/// `FullScreen` options with the label nodes already built.
+pub struct FullScreenOptions {
+    pub label: web_sys::Node,
+    pub label_active: web_sys::Node,
+    pub tip_label: String,
+    /// `className`, default `ol-full-screen`.
+    pub class_name: String,
+    /// Space separated; default `<className>-true`.
+    pub active_class: Option<String>,
+    /// Space separated; default `<className>-false`.
+    pub inactive_class: Option<String>,
+}
+
+/// A text node (`document.createTextNode`).
+pub fn text_node(s: &str) -> web_sys::Node {
+    crate::dom::document().create_text_node(s).into()
+}
+
+fn classes(s: &str) -> Vec<String> {
+    s.split(' ')
+        .filter(|c| !c.is_empty())
+        .map(String::from)
+        .collect()
+}
+
+fn set_active_class(btn: &web_sys::Element, active: bool, on: &[String], off: &[String]) {
+    let list = btn.class_list();
+    let (rm, add) = if active { (off, on) } else { (on, off) };
+    for c in rm {
+        let _ = list.remove_1(c);
+    }
+    for c in add {
+        let _ = list.add_1(c);
+    }
+}
+
+fn swap_label(btn: &web_sys::HtmlElement, new: &web_sys::Node, old: &web_sys::Node) {
+    if old.parent_node().is_some_and(|p| p == *btn.as_ref()) {
+        let _ = btn.replace_child(new, old);
+    }
+}
+
 impl FullScreen {
-    pub fn new(label: &str, label_active: &str) -> Rc<Self> {
-        let el = create("div", "ol-full-screen ol-unselectable ol-control");
-        let btn = button("ol-full-screen-false", label, "Toggle full-screen");
+    pub fn new(o: FullScreenOptions) -> Rc<Self> {
+        let el = create(
+            "div",
+            &format!("{} ol-unselectable ol-control", o.class_name),
+        );
+        let btn = create("button", "");
+        let _ = btn.set_attribute("type", "button");
+        let _ = btn.set_attribute("title", &o.tip_label);
+        let _ = btn.append_child(&o.label);
+        let active_class = classes(
+            &o.active_class
+                .unwrap_or_else(|| format!("{}-true", o.class_name)),
+        );
+        let inactive_class = classes(
+            &o.inactive_class
+                .unwrap_or_else(|| format!("{}-false", o.class_name)),
+        );
+        set_active_class(&btn, false, &active_class, &inactive_class);
         let _ = el.append_child(&btn);
         let host = slot();
         let l = Listeners::default();
@@ -474,11 +614,26 @@ impl FullScreen {
             el,
             btn,
             host,
-            label: label.to_string(),
-            label_active: label_active.to_string(),
+            label: o.label,
+            label_active: o.label_active,
+            active_class,
+            inactive_class,
             doc_listeners: Listeners::default(),
             _l: l,
         })
+    }
+
+    /// The button (`button_`).
+    pub fn button(&self) -> web_sys::HtmlElement {
+        self.btn.clone()
+    }
+    /// The inactive label node (`labelNode_`).
+    pub fn label_node(&self) -> web_sys::Node {
+        self.label.clone()
+    }
+    /// The active label node (`labelActiveNode_`).
+    pub fn label_active_node(&self) -> web_sys::Node {
+        self.label_active.clone()
     }
 
     fn update(&self) {
@@ -486,13 +641,26 @@ impl FullScreen {
             .and_then(|w| w.document())
             .and_then(|d| d.fullscreen_element())
             .is_some();
-        set_class(&self.btn, "ol-full-screen-true", active);
-        set_class(&self.btn, "ol-full-screen-false", !active);
-        self.btn.set_text_content(Some(if active {
-            &self.label_active
-        } else {
-            &self.label
-        }));
+        apply(
+            &self.btn,
+            active,
+            (&self.active_class, &self.inactive_class),
+            (&self.label, &self.label_active),
+        );
+    }
+}
+
+fn apply(
+    btn: &web_sys::HtmlElement,
+    active: bool,
+    (on, off): (&[String], &[String]),
+    (label, label_active): (&web_sys::Node, &web_sys::Node),
+) {
+    set_active_class(btn, active, on, off);
+    if active {
+        swap_label(btn, label_active, label);
+    } else {
+        swap_label(btn, label, label_active);
     }
 }
 
@@ -508,12 +676,11 @@ impl Control for FullScreen {
                 self.label.clone(),
                 self.label_active.clone(),
             );
+            let (on, off) = (self.active_class.clone(), self.inactive_class.clone());
             let d2 = d.clone();
             self.doc_listeners.add(&d, "fullscreenchange", move |_| {
                 let active = d2.fullscreen_element().is_some();
-                set_class(&b, "ol-full-screen-true", active);
-                set_class(&b, "ol-full-screen-false", !active);
-                b.set_text_content(Some(if active { &la } else { &lb }));
+                apply(&b, active, (&on, &off), (&lb, &la));
             });
         }
         self.update();

@@ -36,6 +36,7 @@ pub struct Overlay {
     positioning: Cell<Positioning>,
     auto_pan: Cell<Option<AutoPan>>,
     pan_pending: Cell<bool>,
+    visible: Cell<bool>,
     rendered: RefCell<String>,
     host: RefCell<Weak<MapHost>>,
 }
@@ -63,6 +64,7 @@ impl Overlay {
             positioning: Cell::new(positioning),
             auto_pan: Cell::new(auto_pan),
             pan_pending: Cell::new(position.is_some()),
+            visible: Cell::new(true),
             rendered: RefCell::new(String::new()),
             host: RefCell::new(Weak::new()),
         })
@@ -171,8 +173,26 @@ impl Overlay {
         }
     }
 
+    /// `setVisible`: a hidden overlay stays hidden until shown again.
+    pub fn set_visible(&self, v: bool) {
+        self.visible.set(v);
+        if v {
+            self.refresh();
+        } else {
+            self.hide();
+        }
+    }
+
+    pub fn visible(&self) -> bool {
+        self.visible.get()
+    }
+
     /// Reposition (called on every postrender and on changes).
     pub fn render(&self, host: &MapHost) {
+        if !self.visible.get() {
+            self.hide();
+            return;
+        }
         let (Some(p), Some(s)) = (self.position.get(), host.size()) else {
             self.hide();
             return;

@@ -828,3 +828,30 @@ Not done:
   `setOpacity`, `getOptional`, `getRepeat`, `getImage` (canvas),
   `createPath_` (private), `scale`/`displacement` on RegularShape.
 - Geometry-valued getters return new wrappers, not shared state.
+
+## Control, Overlay, Map interface gaps (Phase 9 step 2d)
+
+From the upstream parity run (`control/*`, `overlay`, `layer/{Image,Tile}`, `source/StadiaMaps`, `node/View`). New code: `ol-wasm/src/control_api.rs`, `map_api.rs`; `ol-core` View setters; `ol-controls` host/scale line/full screen/overlay.
+
+Added:
+- All controls: `element` getter, `setMap(map|null)` (calls `map.addControl`, moves from another map), `getMap()` (only the map given to `setMap`; `null` after `map.addControl`), `setTarget/getTarget` (element or id; used when the control is added), `dispose()` (removes from map and document, object stays usable), `render()`.
+- `ScaleLine`: `getUnits`, `setUnits` re-renders at once, `className`, `render` option (replaces default rendering, called on every postrender and `renderSync`), `minWidth_`, `maxWidth_`, `innerElement_`.
+- `ZoomToExtent#handleZoomToExtent` (extent in user coordinates; default is the view projection extent).
+- `FullScreen`: `label`/`labelActive` as string or element, `tipLabel`, `className`, `activeClassName`, `inactiveClassName`, `button_`, `labelNode_`, `labelActiveNode_`; default label is U+26F6 as upstream.
+- `Overlay`: `element` may be omitted (empty div); `element` getter (the container), `setVisible/getVisible`.
+- `Map`: `render()` (next frame), `renderSync()`, `setView(view)`.
+- `View`: `setResolutions`, `setMaxResolution`, `setMinResolution`, `setExtent`, `padding` get/set, `get(key)` for center/resolution/rotation/zoom/minZoom/maxZoom; `getCenter()`/`getResolutions()` now return plain Arrays. `withZoom`, `withExtentCenter`, `withHigherResolutions`, `withLowerResolutions` (`ol/View.js`); `proj.addCommon` (no-op: built-in projections are restored by `clearAllProjections`).
+- Layers: `dispose()` (no-op: layers own no GPU/DOM resources, the map releases them), `TileLayer#get/setUseInterimTilesOnError` (stored only). Sources `XYZ/OSM/ImageTile/StadiaMaps#getTileGrid()` (explicit grid, else the default EPSG:3857 grid of the source zoom range).
+- Native tests: `ScaleUnits::name`, `View::set_resolutions/set_min_resolution/set_max_resolution/set_padding`.
+
+`renderSync()` limits: it re-measures the target, issues the draw of the current state and renders controls and overlays synchronously. The WebGPU submit is asynchronous, so pixels are not readable on return; before the asynchronous map start has finished only controls/overlays are rendered; map `postrender` listeners are not called by it.
+`setView(view)` copies the state of `view` into the map's own view object (the map keeps its view identity; later changes of the passed view are not seen). `setView(null)` keeps the current view.
+
+Not closed (reason):
+- `layer.getData(pixel)` (Image, Tile): needs a synchronous read-back of rendered or source pixels; GPU read-back is asynchronous and layers are not rendered to separate canvases.
+- `ScaleLine#render` as an overridable property / `ctrl.render === ScaleLine.prototype.render`: needs JS subclassing of Rust classes (only the `render` option works).
+- Scale bar text values (`scalebar text` tests, 4 failures): the facade computes the scale denominator from the point resolution; upstream uses another dpi/meters-per-unit rounding. Not investigated further.
+- Custom proj4 projection `Indiana-East` (3 failures): `no transform from EPSG:4326 to Indiana-East`; registering a proj4 definition through `register(proj4)` is not wired for this definition (projection area, not control code).
+- `map.once('postrender')` after `setView` / `ScaleLine` unit tests using a `beforeEach` waiting for `postrender` (3 timeouts), Tile `frameState.animate` tests (2 timeouts), Tile reprojected `getData`, Image `getData` (timeouts): need `postrender` after `setView` on a not yet initialised map, `frameState` and tile internals (private).
+- `Control` subclassing, `getMap()` after `map.addControl`, `FullScreen` events `enterfullscreen/leavefullscreen`, `source` and `keys` options: DOM-level subclassing model / not implemented.
+- `view.fitInternal`, `getViewStateAndExtent`, `getUpdatedOptions_`, `applyOptions_`, property change events on the View: private internals.

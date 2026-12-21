@@ -139,6 +139,24 @@ impl MapHandle {
         self.cancelled.get()
     }
 
+    /// Ask for a redraw on the next frame (`map.render()`).
+    pub fn request_render(&self) {
+        self.state.borrow_mut().dirty = true;
+    }
+
+    /// Issue a draw of the current state now (`map.renderSync()`): re-measure
+    /// the target, then run the same draw the frame loop does. The GPU work
+    /// is only submitted; it completes asynchronously.
+    pub fn render_now(&self) {
+        if self.cancelled.get() {
+            return;
+        }
+        measure(&self.state, &self.target.borrow());
+        sync_layers(&self.state);
+        sync_vectors(&self.state);
+        render_frame(&self.state);
+    }
+
     /// Stop the frame loop, remove the DOM listeners and the canvas.
     /// Idempotent.
     pub fn dispose(&self) {
@@ -197,6 +215,19 @@ fn visible_xyz(s: &State) -> Vec<(Rc<LayerCell>, TileGrid)> {
         .filter(|c| *c.kind() == LayerKind::Xyz && layer_in_view(s, c))
         .filter_map(|c| s.grids.get(&c.uid()).cloned().map(|g| (c, g)))
         .collect()
+}
+
+fn render_frame(st: &Shared) {
+    let mut s = st.borrow_mut();
+    s.dirty = false;
+    let wanted: Vec<(u32, Vec<TileCoord>)> = visible_xyz(&s)
+        .iter()
+        .map(|(c, g)| (c.uid(), visible_tiles(&s, c, g)))
+        .collect();
+    let view = s.view.read(|v| v.clone());
+    let (clips, vclips) = layer_clips(&s, &view);
+    s.renderer.set_layer_clips(clips, vclips);
+    s.renderer.render_layers(&view, None, &wanted);
 }
 
 fn measure(state: &Shared, target: &Option<web_sys::HtmlElement>) {
@@ -1123,17 +1154,7 @@ pub async fn create_map(
             sk(MapEvent::bare(MapEventType::MoveStart));
         }
         if render_needed {
-            let mut s = st.borrow_mut();
-            s.dirty = false;
-            let wanted: Vec<(u32, Vec<TileCoord>)> = visible_xyz(&s)
-                .iter()
-                .map(|(c, g)| (c.uid(), visible_tiles(&s, c, g)))
-                .collect();
-            let view = s.view.read(|v| v.clone());
-            let (clips, vclips) = layer_clips(&s, &view);
-            s.renderer.set_layer_clips(clips, vclips);
-            s.renderer.render_layers(&view, None, &wanted);
-            drop(s);
+            render_frame(&st);
             sk(MapEvent::bare(MapEventType::PostRender));
         }
         if change == MoveChange::End {

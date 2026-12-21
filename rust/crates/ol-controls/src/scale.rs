@@ -24,6 +24,17 @@ impl ScaleUnits {
             _ => return None,
         })
     }
+
+    /// The OpenLayers name (`getUnits()`), inverse of `from_name`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Degrees => "degrees",
+            Self::Imperial => "imperial",
+            Self::Nautical => "nautical",
+            Self::Metric => "metric",
+            Self::Us => "us",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -303,6 +314,13 @@ pub fn bar_html(s: &ScaleStep, steps: usize, text: bool, map_scale: f64) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn units_name_roundtrip() {
+        for n in ["degrees", "imperial", "nautical", "metric", "us"] {
+            assert_eq!(ScaleUnits::from_name(n).unwrap().name(), n);
+        }
+    }
 
     #[test]
     fn metric_steps() {

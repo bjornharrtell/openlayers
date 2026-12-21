@@ -195,6 +195,7 @@ pub struct View {
     world_constrained: bool,
     enable_rotation: bool,
     constrain_rotation: ConstrainRotation,
+    padding: [f64; 4],
 }
 
 impl std::fmt::Debug for View {
@@ -235,6 +236,7 @@ impl Default for View {
             world_constrained: false,
             enable_rotation: true,
             constrain_rotation: ConstrainRotation::SnapZero,
+            padding: [0.0; 4],
         }
     }
 }
@@ -585,6 +587,109 @@ impl View {
         self.update_resolution_constraint();
     }
 
+    /// The `padding` (top, right, bottom, left; css pixels).
+    pub fn padding(&self) -> [f64; 4] {
+        self.padding
+    }
+
+    /// Set the `padding`; the center moves so that the map point shown in
+    /// the middle of the padded area stays there (`View#padding` setter).
+    pub fn set_padding(&mut self, new: [f64; 4]) {
+        let old = self.padding;
+        self.padding = new;
+        let r = self.resolution;
+        let dx = r / 2.0 * (new[3] - old[3] + old[1] - new[1]);
+        let dy = r / 2.0 * (new[0] - old[0] + old[2] - new[2]);
+        let c = self.center;
+        self.set_center([c[0] + dx, c[1] - dy]);
+    }
+
+    /// `setMaxResolution`: no effect when explicit resolutions are set.
+    /// The smallest allowed resolution stays the same (the max zoom level
+    /// is re-derived); the current resolution is re-constrained.
+    pub fn set_max_resolution(&mut self, r: f64) {
+        if self.resolutions.is_some() || !(r > 0.0) {
+            return;
+        }
+        let min = self.min_resolution_limit();
+        self.max_resolution = r;
+        self.max_zoom = ((r / min).ln() / self.zoom_factor.ln() + 1e-9)
+            .floor()
+            .max(0.0);
+        self.update_resolution_constraint();
+    }
+
+    /// `setMinResolution`: no effect when explicit resolutions are set.
+    /// The max zoom level becomes the one of `r`.
+    pub fn set_min_resolution(&mut self, r: f64) {
+        if self.resolutions.is_some() || !(r > 0.0) {
+            return;
+        }
+        self.max_zoom = ((self.max_resolution / r).ln() / self.zoom_factor.ln() + 1e-9)
+            .floor()
+            .max(0.0);
+        self.update_resolution_constraint();
+    }
+
+    /// `setExtent`: the new constraint extent (view coordinates, `None`
+    /// removes it); center and resolution are re-constrained.
+    pub fn set_constraint_extent(&mut self, e: Option<Extent>) {
+        self.constraint_extent = e;
+        self.update_center_constraint();
+        self.update_resolution_constraint();
+        self.set_center(self.center);
+    }
+
+    /// `setResolutions`: replaces (or with `None` removes) the explicit
+    /// resolutions. A zoom limit whose resolution is in the new list moves
+    /// to that index; otherwise it is clamped to the last level. If the
+    /// limits would cross, the matched one is kept. A max zoom that was the
+    /// default (last level of the old list) becomes the last level of the
+    /// new list. The current state is constrained to the new range.
+    pub fn set_resolutions(&mut self, new: Option<Vec<f64>>) {
+        let new = new.filter(|l| !l.is_empty());
+        let Some(list) = new else {
+            let keep = self.resolution;
+            self.resolutions = None;
+            self.max_resolution = self.projection.max_resolution();
+            self.min_zoom = 0.0;
+            self.max_zoom = 28.0;
+            self.update_resolution_constraint();
+            self.set_resolution(keep);
+            return;
+        };
+        let last = (list.len() - 1) as f64;
+        let old = self.resolutions.clone();
+        let default_max = old
+            .as_ref()
+            .is_some_and(|o| self.max_zoom == (o.len() - 1) as f64);
+        let update = |zoom: f64| -> (f64, bool) {
+            let r = old.as_ref().and_then(|o| o.get(zoom.max(0.0) as usize));
+            match r.and_then(|r| list.iter().position(|x| x == r)) {
+                Some(i) => (i as f64, true),
+                None => (zoom.min(last), false),
+            }
+        };
+        let (mut min, min_matched) = update(self.min_zoom);
+        let (mut max, _) = if default_max {
+            (last, false)
+        } else {
+            update(self.max_zoom)
+        };
+        if min > max {
+            if min_matched {
+                max = min;
+            } else {
+                min = max;
+            }
+        }
+        self.resolutions = Some(list.clone());
+        self.max_resolution = list[0];
+        self.min_zoom = min;
+        self.max_zoom = max;
+        self.update_resolution_constraint();
+    }
+
     /// Rebuild `resolution_constraint` from min/max zoom and
     /// `constrain_resolution` (snap to integer zoom levels), then re-apply it
     /// to the current resolution. Replaces a custom constraint. With default
@@ -909,6 +1014,43 @@ mod tests {
         assert_eq!(v.resolution(), 1.0);
         v.set_resolution(1e9);
         assert_eq!(v.resolution(), v.max_resolution);
+    }
+
+    #[test]
+    fn set_resolutions_keeps_matched_limits() {
+        let mut v = View::default();
+        v.apply_constraint_options(&ConstraintOptions {
+            resolutions: Some(vec![8.0, 4.0, 2.0, 1.0]),
+            min_zoom: Some(1.0),
+            max_zoom: Some(2.0),
+            ..Default::default()
+        });
+        v.set_resolutions(Some(vec![32.0, 16.0, 8.0, 4.0, 1.0]));
+        assert_eq!((v.min_zoom(), v.max_zoom()), (3.0, 3.0));
+        v.set_resolutions(None);
+        assert!(v.resolutions().is_none());
+    }
+
+    #[test]
+    fn set_min_resolution_derives_max_zoom() {
+        let mut v = View::default();
+        v.apply_constraint_options(&ConstraintOptions {
+            max_resolution: Some(100000.0),
+            ..Default::default()
+        });
+        v.set_min_resolution(25000.0);
+        assert_eq!(v.min_resolution_limit(), 25000.0);
+        v.set_max_resolution(50000.0);
+        assert_eq!(v.max_resolution_limit(), 50000.0);
+    }
+
+    #[test]
+    fn padding_shifts_center() {
+        let mut v = View::new([0.0, 0.0], 2.0);
+        v.set_padding([0.0, 0.0, 0.0, 10.0]);
+        assert_eq!(v.center(), [10.0, 0.0]);
+        v.set_padding([0.0; 4]);
+        assert_eq!(v.center(), [0.0, 0.0]);
     }
 
     #[test]

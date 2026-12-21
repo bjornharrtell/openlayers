@@ -29,7 +29,8 @@ export default defineConfig({
   root: here,
   plugins: [olFacadeAlias({repoRoot, siteDir})],
   resolve: {
-    alias: {},
+    // Tests live outside rust/parity, so bare imports must resolve here.
+    alias: {chai: path.join(here, 'node_modules', 'chai', 'index.js')},
   },
   server: {fs: {allow: [repoRoot]}},
   test: {

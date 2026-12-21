@@ -18,5 +18,5 @@ workspace = true
 features = [
   "Window", "Document", "Element", "HtmlElement", "Node", "Event",
   "EventTarget", "MouseEvent", "DomRect", "DomTokenList",
-  "CssStyleDeclaration", "console",
+  "CssStyleDeclaration", "console", "Text",
 ]

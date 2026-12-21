@@ -216,14 +216,23 @@
   "format_Polyline_decodeUnsignedIntegers",
   "format_Polyline_encodeUnsignedInteger",
   "proj4_getProjectionCodeLookup",
-  "proj4_setProjectionCodeLookup"
+  "proj4_setProjectionCodeLookup",
+  "view_withZoom",
+  "view_withExtentCenter",
+  "view_withHigherResolutions",
+  "view_withLowerResolutions",
+  "proj_addCommon"
  ],
  "modules": {
   "ol/Map.js": {
    "default": "facade:Map"
   },
   "ol/View.js": {
-   "default": "facade:View"
+   "default": "facade:View",
+   "withZoom": "facade:view_withZoom",
+   "withExtentCenter": "facade:view_withExtentCenter",
+   "withHigherResolutions": "facade:view_withHigherResolutions",
+   "withLowerResolutions": "facade:view_withLowerResolutions"
   },
   "ol/Feature.js": {
    "default": "facade:Feature"
@@ -296,7 +305,8 @@
    "toUserExtent": "facade:proj_toUserExtent",
    "fromUserExtent": "facade:proj_fromUserExtent",
    "getTransform": "facade:proj_getTransform",
-   "clearAllProjections": "facade:proj_clearAllProjections"
+   "clearAllProjections": "facade:proj_clearAllProjections",
+   "addCommon": "facade:proj_addCommon"
   },
   "ol/Collection.js": {
    "default": "facade:Collection"

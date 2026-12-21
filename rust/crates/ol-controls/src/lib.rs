@@ -15,6 +15,6 @@ pub mod scale;
 #[cfg(target_arch = "wasm32")]
 pub use controls::*;
 #[cfg(target_arch = "wasm32")]
-pub use host::{Control, MapHost};
+pub use host::{control_host, control_target, set_control_target, Control, MapHost};
 #[cfg(target_arch = "wasm32")]
 pub use overlay::{AutoPan, Overlay};

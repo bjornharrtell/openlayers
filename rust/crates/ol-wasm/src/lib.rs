@@ -8,6 +8,7 @@
 #![cfg(target_arch = "wasm32")]
 mod collection;
 mod color_fns;
+mod control_api;
 mod controls;
 mod edit;
 mod extent_fns;
@@ -17,6 +18,7 @@ mod geojson;
 mod helpers;
 mod interactions;
 mod layer_opts;
+mod map_api;
 mod overlay_opts;
 mod projection_class;
 mod style_fns;
@@ -869,7 +871,7 @@ impl View {
         self.id
     }
     #[wasm_bindgen(getter)]
-    pub fn center(&self) -> Vec<f64> {
+    pub fn center(&self) -> Array {
         self.get_center()
     }
     #[wasm_bindgen(getter)]
@@ -883,9 +885,10 @@ impl View {
     /// Center in the user projection when `useGeographic()` is active,
     /// else in the view projection.
     #[wasm_bindgen(js_name = getCenter)]
-    pub fn get_center(&self) -> Vec<f64> {
+    pub fn get_center(&self) -> Array {
         let code = view_code(&self.cell);
-        to_user_xy(self.cell.read(|v| v.center()), &code)
+        let c = to_user_xy(self.cell.read(|v| v.center()), &code);
+        Array::of2(&c[0].into(), &c[1].into())
     }
     #[wasm_bindgen(js_name = setCenter)]
     pub fn set_center(&self, c: &JsValue) {
@@ -958,8 +961,11 @@ impl View {
     }
     /// The explicit `resolutions` option, or undefined.
     #[wasm_bindgen(js_name = getResolutions)]
-    pub fn get_resolutions(&self) -> Option<Vec<f64>> {
-        self.cell.read(|v| v.resolutions().map(|l| l.to_vec()))
+    pub fn get_resolutions(&self) -> Option<Array> {
+        self.cell.read(|v| {
+            v.resolutions()
+                .map(|l| l.iter().map(|x| JsValue::from_f64(*x)).collect())
+        })
     }
     /// Whether the view has a center and resolution.
     #[wasm_bindgen(js_name = isDef)]

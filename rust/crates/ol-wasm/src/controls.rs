@@ -48,8 +48,8 @@ macro_rules! control_class {
     ($name:ident, $js:literal, $inner:ty) => {
         #[wasm_bindgen(js_name = $js)]
         pub struct $name {
-            inner: Rc<$inner>,
-            id: u32,
+            pub(crate) inner: Rc<$inner>,
+            pub(crate) id: u32,
         }
         impl Drop for $name {
             fn drop(&mut self) {
@@ -69,7 +69,7 @@ macro_rules! control_class {
             }
         }
         impl $name {
-            fn wrap(inner: Rc<$inner>) -> Self {
+            pub(crate) fn wrap(inner: Rc<$inner>) -> Self {
                 let c: Rc<dyn Control> = inner.clone();
                 Self {
                     id: register(c),
@@ -91,8 +91,8 @@ control_class!(ZoomToExtent, "ZoomToExtent", ol_controls::ZoomToExtent);
 #[wasm_bindgen(js_class = ZoomToExtent)]
 impl ZoomToExtent {
     /// `new ZoomToExtent({extent, label, tipLabel, duration})`; `extent`
-    /// defaults to the whole EPSG:3857 world (OpenLayers: the view
-    /// projection extent). `className` is ignored.
+    /// (user coordinates) defaults to the view projection extent.
+    /// `className` is ignored.
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> ZoomToExtent {
         let extent = crate::array_arg(&get(options, "extent")).and_then(|a| {
@@ -161,12 +161,15 @@ impl ScaleLine {
             max_width: get(options, "maxWidth").as_f64(),
             dpi: get(options, "dpi").as_f64(),
         };
-        ScaleLine::wrap(ol_controls::ScaleLine::new(
+        let inner = ol_controls::ScaleLine::with_class(
             o,
             bool_opt(options, "bar").unwrap_or(false),
             get(options, "steps").as_f64().unwrap_or(4.0) as usize,
             bool_opt(options, "text").unwrap_or(false),
-        ))
+            get(options, "className").as_string().as_deref(),
+        );
+        crate::control_api::scale_render_option(&inner, get(options, "render"));
+        ScaleLine::wrap(inner)
     }
     #[wasm_bindgen(js_name = setUnits)]
     pub fn set_units(&self, units: &str) {
@@ -218,12 +221,27 @@ impl MousePosition {
 
 #[wasm_bindgen(js_class = FullScreen)]
 impl FullScreen {
-    /// `new FullScreen({label, labelActive})`.
+    /// `new FullScreen({label, labelActive, tipLabel, className,
+    /// activeClassName, inactiveClassName})`; labels are strings or
+    /// elements (default `\u26F6` / `\u00d7`).
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> FullScreen {
+        let node = |k: &str, d: &str| -> web_sys::Node {
+            let v = get(options, k);
+            match v.dyn_into::<web_sys::Node>() {
+                Ok(n) => n,
+                Err(v) => ol_controls::text_node(&v.as_string().unwrap_or_else(|| d.to_string())),
+            }
+        };
         FullScreen::wrap(ol_controls::FullScreen::new(
-            &str_opt(options, "label", "\u{2922}"),
-            &str_opt(options, "labelActive", "\u{00d7}"),
+            ol_controls::FullScreenOptions {
+                label: node("label", "\u{26f6}"),
+                label_active: node("labelActive", "\u{00d7}"),
+                tip_label: str_opt(options, "tipLabel", "Toggle full-screen"),
+                class_name: str_opt(options, "className", "ol-full-screen"),
+                active_class: get(options, "activeClassName").as_string(),
+                inactive_class: get(options, "inactiveClassName").as_string(),
+            },
         ))
     }
 }
@@ -262,12 +280,22 @@ fn offset_arg(v: &JsValue) -> [f64; 2] {
 #[wasm_bindgen(js_class = Overlay)]
 impl Overlay {
     /// `new Overlay({element, position, offset: [x, y], positioning,
-    /// autoPan: true | {margin, animation: {duration}}})`.
+    /// autoPan: true | {margin, animation: {duration}}})`. Without
+    /// `element` the overlay holds an empty `div`.
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> Result<Overlay, JsValue> {
-        let el: web_sys::HtmlElement = get(options, "element")
-            .dyn_into()
-            .map_err(|_| JsValue::from_str("Overlay: element must be an HTMLElement"))?;
+        let given = get(options, "element");
+        let el: web_sys::HtmlElement = if given.is_undefined() || given.is_null() {
+            web_sys::window()
+                .and_then(|w| w.document())
+                .and_then(|d| d.create_element("div").ok())
+                .and_then(|e| e.dyn_into().ok())
+                .ok_or_else(|| JsValue::from_str("Overlay: no document"))?
+        } else {
+            given
+                .dyn_into()
+                .map_err(|_| JsValue::from_str("Overlay: element must be an HTMLElement"))?
+        };
         let positioning = Positioning::from_name(&str_opt(options, "positioning", "top-left"))
             .unwrap_or_default();
         let inner = CoreOverlay::new(
@@ -371,6 +399,7 @@ pub(crate) fn remove_control(host: &Rc<MapHost>, list: &JsList, c: &JsValue) -> 
     };
     list.borrow_mut()
         .retain(|j| control_of(j).is_none_or(|x| !Rc::ptr_eq(&x, &inner)));
+    crate::control_api::detached(&inner);
     host.remove_control(&inner)
 }
 
