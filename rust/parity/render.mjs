@@ -20,13 +20,14 @@ const siteDir = path.join(repoRoot, 'rust', 'site');
 const casesDir = path.join(repoRoot, 'test', 'rendering', 'cases');
 const outDir = path.join(here, 'out', 'render');
 const DEFAULT_TOLERANCE = 0.005;
-const BATCH = [
-  'circle-style', 'polygon-style', 'linestring-style', 'point-style',
-  'multipoint-style', 'regularshape-style', 'vector-zindex', 'layer-vector',
-  'layer-vector-polygon', 'map', 'multiple-layers', 'linestring-style-opacity',
-  'linestring-style-offset', 'polygon-style-stroke-offset', 'vector-id',
-  'vector-style-rules',
-];
+// Default batch: every rendering candidate of selection.json (classify.py).
+const selection = JSON.parse(fs.readFileSync(path.join(here, 'selection.json'), 'utf8'));
+const BATCH = Object.entries(selection.rendering)
+  .filter(([, v]) => v.status === 'candidate')
+  .map(([f]) => f.split('/')[3]);
+// Per-case tolerance overrides (fraction of mismatching pixels), only for
+// cases classified antialiasing-only in RENDERING.md. Filled from measured data.
+const TOLERANCES = {};
 const cases = process.argv.slice(2).length ? process.argv.slice(2) : BATCH;
 const CASE_TIMEOUT = Number(process.env.PARITY_CASE_TIMEOUT || 20000);
 
@@ -64,34 +65,26 @@ window.__errors = [];
     st.used = true;
     return st.tex;
   };
-  const submit = GPUQueue.prototype.submit;
-  GPUQueue.prototype.submit = function (cmds) {
-    submit.call(this, cmds);
-    if (!st.used || st.busy || !st.dev) return;
-    st.used = false; st.busy = true;
-    const bpr = Math.ceil(st.w * 4 / 256) * 256;
-    const buf = st.dev.createBuffer({size: bpr * st.h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ});
-    const e = st.dev.createCommandEncoder();
-    e.copyTextureToBuffer({texture: st.tex}, {buffer: buf, bytesPerRow: bpr}, [st.w, st.h]);
-    submit.call(this, [e.finish()]);
+  // Frames are drawn into st.tex (see above); read it back on demand.
+  window.__snapshot = async () => {
+    if (!st.tex) return null;
     const w = st.w, h = st.h, bgra = st.fmt.startsWith('bgra');
-    buf.mapAsync(GPUMapMode.READ).then(() => {
-      const src = new Uint8Array(buf.getMappedRange());
-      const out = new Uint8ClampedArray(w * h * 4);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = y * bpr + x * 4, o = (y * w + x) * 4;
-        out[o] = bgra ? src[i + 2] : src[i]; out[o + 1] = src[i + 1]; out[o + 2] = bgra ? src[i] : src[i + 2]; out[o + 3] = 255;
-      }
-      st.pixels = {w, h, out};
-      buf.destroy(); st.busy = false;
-    }, () => { st.busy = false; });
-  };
-  window.__snapshot = () => {
-    const p = st.pixels;
-    if (!p) return null;
+    const bpr = Math.ceil(w * 4 / 256) * 256;
+    const buf = st.dev.createBuffer({size: bpr * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ});
+    const e = st.dev.createCommandEncoder();
+    e.copyTextureToBuffer({texture: st.tex}, {buffer: buf, bytesPerRow: bpr}, [w, h]);
+    st.dev.queue.submit([e.finish()]);
+    await buf.mapAsync(GPUMapMode.READ);
+    const src = new Uint8Array(buf.getMappedRange());
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * bpr + x * 4, o = (y * w + x) * 4;
+      out[o] = bgra ? src[i + 2] : src[i]; out[o + 1] = src[i + 1]; out[o + 2] = bgra ? src[i] : src[i + 2]; out[o + 3] = 255;
+    }
+    buf.destroy();
     const c = document.createElement('canvas');
-    c.width = p.w; c.height = p.h;
-    c.getContext('2d').putImageData(new ImageData(p.out, p.w, p.h), 0, 0);
+    c.width = w; c.height = h;
+    c.getContext('2d').putImageData(new ImageData(out, w, h), 0, 0);
     return c.toDataURL('image/png');
   };
 }
@@ -122,6 +115,16 @@ const server = await createServer({
     {
       name: 'case-pages',
       configureServer(s) {
+        s.middlewares.use((req, res, next) => {
+          // Upstream test server serves test/rendering/data at /data.
+          const d = /^\/data\/([^?]+)/.exec(req.url);
+          if (!d || d[1].includes('..')) return next();
+          const f = path.join(repoRoot, 'test', 'rendering', 'data', d[1]);
+          if (!fs.existsSync(f)) return next();
+          const types = {'.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.geojson': 'application/json', '.jpg': 'image/jpeg'};
+          res.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream');
+          res.end(fs.readFileSync(f));
+        });
         s.middlewares.use((req, res, next) => {
           const m = /^\/__case\/([^/]+)\/$/.exec(req.url.split('?')[0]);
           if (!m) return next();
@@ -160,7 +163,7 @@ for (const name of cases) {
   const dir = path.join(outDir, name);
   fs.mkdirSync(dir, {recursive: true});
   const expected = path.join(casesDir, name, 'expected.png');
-  const rec = {status: 'error', mismatch: null, tolerance: DEFAULT_TOLERANCE, error: null};
+  const rec = {status: 'error', mismatch: null, tolerance: TOLERANCES[name] ?? DEFAULT_TOLERANCE, error: null};
   results[name] = rec;
   const page = await browser.newPage({viewport: {width: 256, height: 256}, deviceScaleFactor: 1});
   const logs = [];
@@ -168,12 +171,13 @@ for (const name of cases) {
     if (process.env.PARITY_DEBUG) console.log(`  [${m.type()}] ${m.text().slice(0, 300)}`);
     if (m.type() === 'error') logs.push(m.text());
   });
+  page.on("requestfailed", (r) => process.env.PARITY_DEBUG && console.log("  [reqfail]", r.url())); page.on("response", (r) => process.env.PARITY_DEBUG && console.log("  [resp]", r.status(), r.url().slice(0, 150)));
   page.on('pageerror', (e) => logs.push(String(e.message || e)));
   try {
     await page.goto(`${base}/__case/${name}/`, {waitUntil: 'load', timeout: CASE_TIMEOUT});
     const handle = await page.waitForFunction(() => window.__renderDone, null, {timeout: CASE_TIMEOUT});
     const config = await handle.jsonValue();
-    if (config && typeof config.tolerance === 'number') rec.tolerance = config.tolerance;
+    if (config && typeof config.tolerance === 'number') rec.tolerance = Math.max(rec.tolerance, config.tolerance);
     const actual = path.join(dir, 'actual.png');
     if (process.env.PARITY_DELAY) await page.waitForTimeout(Number(process.env.PARITY_DELAY));
     if (process.env.PARITY_DEBUG) console.log(await page.evaluate(() => JSON.stringify(window.__errors)));

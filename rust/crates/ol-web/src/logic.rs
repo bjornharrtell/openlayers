@@ -379,7 +379,10 @@ impl LayerCell {
             c.scissor = crate::layer_limits::scissor_rect(view, &e, fbf, fb);
             c.hidden |= c.scissor.is_none();
         }
-        if matches!(self.kind, LayerKind::Xyz | LayerKind::VectorTile) {
+        if matches!(
+            self.kind,
+            LayerKind::Xyz | LayerKind::VectorTile | LayerKind::GeoJson
+        ) {
             c.background = o.background.resolve(res);
         }
         c

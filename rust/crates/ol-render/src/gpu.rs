@@ -1067,6 +1067,34 @@ impl Renderer {
             layer_draws.push((ub, draws, clip, bg));
         }
 
+        // Backgrounds of vector layers (painted under the layer's overlay in
+        // view space, at the layer opacity), one per slot.
+        let voffset = self.slots.len().saturating_sub(self.extra_layers.len());
+        let vbgs: Vec<Option<wgpu::Buffer>> = self
+            .slots
+            .iter()
+            .enumerate()
+            .map(|(i, slot)| {
+                let clip = i
+                    .checked_sub(voffset)
+                    .and_then(|k| self.vector_clips.get(k))
+                    .copied()
+                    .unwrap_or_default();
+                match (clip.hidden, clip.background) {
+                    (false, Some(c)) => {
+                        let ext = clip.extent.unwrap_or_else(|| view.calculate_extent(w, h));
+                        let pm = premultiplied(c, clamp_opacity(slot.data.opacity));
+                        let verts: Vec<Vertex> = extent_quad(&ext)
+                            .iter()
+                            .map(|p| Vertex { pos: *p, a: pm })
+                            .collect();
+                        self.buf(&verts)
+                    }
+                    _ => None,
+                }
+            })
+            .collect();
+
         let tv = frame.texture.create_view(&Default::default());
         let mut enc = self.device.create_command_encoder(&Default::default());
         {
@@ -1078,9 +1106,9 @@ impl Renderer {
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.9,
-                            g: 0.9,
-                            b: 0.9,
+                            r: 1.0,
+                            g: 1.0,
+                            b: 1.0,
                             a: 1.0,
                         }),
                         store: wgpu::StoreOp::Store,
@@ -1134,6 +1162,13 @@ impl Renderer {
                     continue;
                 }
                 set_clip(&mut pass, &clip);
+                if let Some(Some(b)) = vbgs.get(i) {
+                    pass.set_pipeline(&self.color_pipe);
+                    pass.set_bind_group(0, &self.uniform_bind, &[]);
+                    pass.set_vertex_buffer(0, b.slice(..));
+                    pass.draw(0..6, 0..1);
+                    pass.set_pipeline(&self.tex_pipe);
+                }
                 if let Some(o) = &slot.overlay {
                     pass.set_bind_group(0, &slot.bind, &[]);
                     pass.set_bind_group(1, &o.bind, &[]);
