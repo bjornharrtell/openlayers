@@ -11,9 +11,9 @@ pub use projection::{
 };
 pub use projection::{Extent, ProjOptions, Projection};
 pub use transform::{
-    from_3857_to_lonlat, get_distance, get_point_resolution, get_transform,
-    get_transform_from_projections, lonlat_to_3857, transform, transform_extent,
-    transform_extent_codes,
+    add_custom_transform, clear_custom_transforms, from_3857_to_lonlat, get_distance,
+    get_point_resolution, get_transform, get_transform_from_projections, lonlat_to_3857, transform,
+    transform_extent, transform_extent_codes,
 };
 pub use units::Units;
 
@@ -23,6 +23,24 @@ mod tests {
 
     fn near(a: f64, b: f64, tol: f64) -> bool {
         (a - b).abs() < tol
+    }
+
+    #[test]
+    fn custom_transform_overrides_and_clears() {
+        add_custom_transform(
+            "EPSG:4326",
+            "EPSG:9999",
+            std::rc::Rc::new(|c| [c[0] * 2.0, c[1]]),
+        );
+        let p = Projection::geographic("EPSG:9999");
+        add(p);
+        assert_eq!(
+            transform([1.0, 3.0], "EPSG:4326", "EPSG:9999"),
+            Some([2.0, 3.0])
+        );
+        clear();
+        assert!(get("EPSG:9999").is_none());
+        assert!(get_transform("EPSG:4326", "EPSG:3857").is_some());
     }
 
     #[test]

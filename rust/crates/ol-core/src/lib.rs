@@ -13,6 +13,7 @@ pub mod object;
 pub mod sphere;
 pub mod tilegrid;
 pub mod tilequeue;
+pub mod transform;
 pub mod view;
 
 pub type Coordinate = [f64; 2];

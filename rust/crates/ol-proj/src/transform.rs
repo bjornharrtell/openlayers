@@ -14,8 +14,27 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
+thread_local! {
+    /// User transforms (`addCoordinateTransforms`), by (source, destination) code.
+    static CUSTOM: RefCell<HashMap<(String, String), TransformFn>> =
+        RefCell::new(HashMap::new());
+}
+
 pub(crate) fn clear_cache() {
     CACHE.with(|c| c.borrow_mut().clear());
+}
+
+/// Register a user transform for a pair of codes (`addTransform`). It
+/// takes precedence over built-in transforms.
+pub fn add_custom_transform(src: &str, dst: &str, f: TransformFn) {
+    CUSTOM.with(|c| c.borrow_mut().insert((src.to_string(), dst.to_string()), f));
+    clear_cache();
+}
+
+/// Remove all user transforms (used with `projection::clear`).
+pub fn clear_custom_transforms() {
+    CUSTOM.with(|c| c.borrow_mut().clear());
+    clear_cache();
 }
 
 /// Degrees (lon, lat) to Web Mercator meters. Latitude is clamped.
@@ -101,7 +120,9 @@ pub fn get_transform_from_projections(src: &Projection, dst: &Projection) -> Opt
     if let Some(hit) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
         return hit;
     }
-    let t = build(src, dst);
+    let t = CUSTOM
+        .with(|c| c.borrow().get(&key).cloned())
+        .or_else(|| build(src, dst));
     CACHE.with(|c| c.borrow_mut().insert(key, t.clone()));
     t
 }

@@ -261,7 +261,7 @@ pub fn set_world_extent(code: &str, extent: Option<Extent>) -> Option<Projection
 /// Remove all user registrations and restore the built-ins.
 pub fn clear() {
     REGISTRY.with(|r| *r.borrow_mut() = builtins());
-    crate::transform::clear_cache();
+    crate::transform::clear_custom_transforms();
 }
 
 /// Whether two projections are equivalent (same code or same built-in family).
