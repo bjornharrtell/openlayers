@@ -610,6 +610,7 @@ fn build(spec: &StyleSpec, c: &Ctx) -> Option<FeatureStyle> {
         text: q.text_style(),
         z_index: q.num("z-index").map(|z| z as i32),
         geometry: None,
+        geometry_src: None,
     };
     if st.fill.is_none() && st.stroke.is_none() && st.image.is_none() && st.text.is_none() {
         return None;

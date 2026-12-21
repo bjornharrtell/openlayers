@@ -15,10 +15,11 @@ use ol_geom::query;
 use ol_geom::{Feature, Geometry};
 use ol_render::label::icon_hit_box;
 use ol_render::shapes::{flatten_map, Shapes};
-use ol_render::style::{FeatureStyle, ImageStyle, RenderFeature};
+use ol_render::style::{FeatureStyle, GeometrySource, ImageStyle, RenderFeature};
 use ol_source::{ReadOptions, Uid, VectorSource};
 use serde_json::{Map, Value};
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -37,6 +38,69 @@ impl StyleDef {
     pub fn is_fn(&self) -> bool {
         matches!(self, StyleDef::Func(_))
     }
+}
+
+/// Function `feature -> geometry` of a style `geometry` option.
+pub type GeometryFn = Rc<dyn Fn(&Rc<FeatureCell>) -> Option<Geometry>>;
+
+/// The `geometry` option of a `Style`.
+#[derive(Clone)]
+pub enum StyleGeometry {
+    Static(Geometry),
+    /// Name of a feature property holding the geometry (`geometry` = the
+    /// feature geometry; other names: a GeoJSON object value).
+    Property(String),
+    Func(GeometryFn),
+}
+
+impl StyleGeometry {
+    /// Wrap for `FeatureStyle::geometry_src`.
+    pub fn into_source(self) -> GeometrySource {
+        GeometrySource(Rc::new(self))
+    }
+
+    /// The geometry to draw the style on, for one feature.
+    pub fn resolve(&self, cell: &Rc<FeatureCell>) -> Option<Geometry> {
+        match self {
+            StyleGeometry::Static(g) => Some(g.clone()),
+            StyleGeometry::Property(name) => {
+                if name == "geometry" {
+                    cell.geometry()
+                } else {
+                    crate::geomjson::from_geojson(&cell.get(name)?).ok()
+                }
+            }
+            StyleGeometry::Func(f) => f(cell),
+        }
+    }
+}
+
+/// Resolve the geometry options of `styles` for one feature: each such
+/// style gets a key (`style-geometry-<i>`) in the returned map and its
+/// `geometry` set to it; a style whose geometry resolves to nothing keeps
+/// a key without an entry (the renderer then skips it, as OpenLayers does).
+pub fn resolve_style_geometries(
+    styles: Vec<FeatureStyle>,
+    cell: &Rc<FeatureCell>,
+) -> (Vec<FeatureStyle>, BTreeMap<String, Geometry>) {
+    let mut map = BTreeMap::new();
+    let out = styles
+        .into_iter()
+        .enumerate()
+        .map(|(i, mut st)| {
+            if let Some(src) = st.geometry_src.take() {
+                if let Ok(sg) = src.0.downcast::<StyleGeometry>() {
+                    let key = format!("style-geometry-{i}");
+                    if let Some(g) = sg.resolve(cell) {
+                        map.insert(key.clone(), g);
+                    }
+                    st.geometry = Some(key);
+                }
+            }
+            st
+        })
+        .collect();
+    (out, map)
 }
 
 type FeatureListener = Rc<dyn Fn(&str, Option<Rc<FeatureCell>>)>;
@@ -564,6 +628,8 @@ struct Entry {
     /// highlighted).
     hl: Option<u64>,
     feature: Option<RenderFeature>,
+    /// Resolved style geometries (for hit detection).
+    geoms: BTreeMap<String, Geometry>,
 }
 
 /// Per-layer cache of render features computed through the style.
@@ -575,6 +641,7 @@ pub struct LayerRender {
     /// Source uid of each element of `features`.
     pub uids: Vec<Uid>,
     idx: HashMap<Uid, usize>,
+    geoms: HashMap<Uid, BTreeMap<String, Geometry>>,
     src_id: u64,
     src_rev: Option<u64>,
     style_gen: u64,
@@ -606,9 +673,17 @@ fn compute(
     let styles = match &style {
         StyleDef::Static(v) => Some(v.clone()),
         StyleDef::Func(f) => {
-            let cell = existing.unwrap_or_else(|| source.cell(uid));
+            let cell = existing.clone().unwrap_or_else(|| source.cell(uid));
             f(&cell, res)
         }
+    };
+    let (styles, geoms) = match styles {
+        Some(v) if v.iter().any(|s| s.geometry_src.is_some()) => {
+            let cell = existing.unwrap_or_else(|| source.cell(uid));
+            let (v, m) = resolve_style_geometries(v, &cell);
+            (Some(v), m)
+        }
+        v => (v, BTreeMap::new()),
     };
     let shapes = source
         .src
@@ -621,11 +696,22 @@ fn compute(
             s
         });
     let feature = match (styles, shapes) {
-        (Some(style), Some(shapes)) if !style.is_empty() => Some(RenderFeature {
-            shapes,
-            style,
-            ..Default::default()
-        }),
+        (Some(style), Some(shapes)) if !style.is_empty() => {
+            let geometries = geoms
+                .iter()
+                .map(|(k, g)| {
+                    let mut s = Shapes::default();
+                    flatten_map(&g.geom, &mut s);
+                    (k.clone(), s)
+                })
+                .collect();
+            Some(RenderFeature {
+                shapes,
+                geometries,
+                style,
+                ..Default::default()
+            })
+        }
         _ => None,
     };
     Entry {
@@ -634,6 +720,7 @@ fn compute(
         uses_fn,
         hl: hl.map(|h| h.1),
         feature,
+        geoms,
     }
 }
 
@@ -701,6 +788,7 @@ impl LayerRender {
         let mut old = std::mem::take(&mut self.entries);
         let mut entries = HashMap::new();
         let (mut features, mut uids, mut idx) = (Vec::new(), Vec::new(), HashMap::new());
+        let mut geoms = HashMap::new();
         let (mut any_fn, mut max_px) = (false, 0f32);
         for uid in source.uids() {
             let Some(frev) = source.feature_revision(uid) else {
@@ -728,6 +816,9 @@ impl LayerRender {
                     max_px = max_px.max(style_extent_px(st));
                 }
                 idx.insert(uid, features.len());
+                if !e.geoms.is_empty() {
+                    geoms.insert(uid, e.geoms.clone());
+                }
                 uids.push(uid);
                 features.push(f.clone());
             }
@@ -738,6 +829,7 @@ impl LayerRender {
             features,
             uids,
             idx,
+            geoms,
             src_id: source.id(),
             // Read after evaluation: style functions may have edited
             // features, which then count as seen.
@@ -778,7 +870,14 @@ impl LayerRender {
             };
             let rf = &self.features[fi];
             for (si, st) in rf.style.iter().enumerate() {
-                if style_hits(&g.geom, coord, resolution, tol, st) {
+                let sg = match &st.geometry {
+                    Some(k) => match self.geoms.get(&uid).and_then(|m| m.get(k)) {
+                        Some(sg) => &sg.geom,
+                        None => continue,
+                    },
+                    None => &g.geom,
+                };
+                if style_hits(sg, coord, resolution, tol, st) {
                     hits.push((rf.z_index, st.z_index.unwrap_or(0), fi, si));
                 }
             }
@@ -1054,6 +1153,80 @@ mod tests {
         lr.update(&s, &st, 1, 2.0);
         assert_eq!(calls.get(), 7);
         assert_eq!(lr.features.len(), 2);
+    }
+
+    #[test]
+    fn style_geometry_resolves_per_feature_and_caches_by_revision() {
+        use ol_geom::geo_types::Geometry as GG;
+        let f = feat(
+            "Polygon",
+            json!([[[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 0.0]]]),
+        );
+        let s = SourceCell::new();
+        s.add_feature(&f);
+        let calls = Rc::new(StdCell::new(0));
+        let c2 = calls.clone();
+        let vertices = StyleGeometry::Func(Rc::new(move |cell| {
+            c2.set(c2.get() + 1);
+            let g = cell.geometry()?;
+            let GG::Polygon(p) = &g.geom else { return None };
+            Some(Geometry::new(GG::MultiPoint(
+                p.exterior()
+                    .0
+                    .iter()
+                    .copied()
+                    .map(ol_geom::geo_types::Point)
+                    .collect::<Vec<_>>()
+                    .into(),
+            )))
+        }));
+        let mut dots = red_circle(3.0);
+        dots.geometry_src = Some(vertices.into_source());
+        let st = StyleDef::Static(vec![default_style().remove(0), dots]);
+        let lr = render(&s, &st, 1.0);
+        let rf = &lr.features[0];
+        assert_eq!(rf.style[1].geometry.as_deref(), Some("style-geometry-1"));
+        assert!(rf.style[0].geometry.is_none());
+        assert_eq!(rf.geometries["style-geometry-1"].points.len(), 4);
+        assert_eq!(calls.get(), 1);
+        // A vertex is hit through the second style only.
+        assert_eq!(lr.hit(&s, [10.0, 0.0], 1.0, 0.0).len(), 1);
+        // Feature edit: new revision re-resolves.
+        f.set_geometry(Some(
+            from_kind_coords(
+                "Polygon",
+                &json!([[[0.0, 0.0], [5.0, 0.0], [0.0, 5.0], [0.0, 0.0]]]),
+            )
+            .unwrap(),
+        ));
+        let mut lr = lr;
+        lr.update(&s, &st, 0, 1.0);
+        assert_eq!(calls.get(), 2);
+        lr.update(&s, &st, 0, 1.0);
+        assert_eq!(calls.get(), 2);
+    }
+
+    #[test]
+    fn style_geometry_property_and_static() {
+        let f = feat("Point", json!([1.0, 2.0]));
+        f.set("alt", json!({"type": "Point", "coordinates": [7.0, 8.0]}));
+        let g = StyleGeometry::Property("alt".into()).resolve(&f).unwrap();
+        assert_eq!(g.extent()[0], 7.0);
+        assert!(StyleGeometry::Property("nope".into()).resolve(&f).is_none());
+        assert_eq!(
+            StyleGeometry::Property("geometry".into())
+                .resolve(&f)
+                .unwrap()
+                .extent()[0],
+            1.0
+        );
+        let st = StyleGeometry::Static(g);
+        assert_eq!(st.resolve(&f).unwrap().extent()[1], 8.0);
+        let mut s = red_circle(2.0);
+        s.geometry_src = Some(StyleGeometry::Property("nope".into()).into_source());
+        let (out, m) = resolve_style_geometries(vec![s], &f);
+        assert!(m.is_empty());
+        assert!(out[0].geometry.is_some());
     }
 
     #[test]

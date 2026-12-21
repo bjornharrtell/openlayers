@@ -291,6 +291,28 @@ pub struct FeatureStyle {
     pub z_index: Option<i32>,
     /// Name of an alternative geometry in `RenderFeature::geometries`.
     pub geometry: Option<String>,
+    /// Unresolved geometry option of the style (a geometry, a property name
+    /// or a function). Opaque here: the style evaluation in ol-web resolves
+    /// it per feature into `geometry` + `RenderFeature::geometries` and
+    /// clears it.
+    pub geometry_src: Option<GeometrySource>,
+}
+
+/// Opaque, cheaply clonable holder of a style geometry option. Equality is
+/// identity.
+#[derive(Clone)]
+pub struct GeometrySource(pub std::rc::Rc<dyn std::any::Any>);
+
+impl PartialEq for GeometrySource {
+    fn eq(&self, o: &Self) -> bool {
+        std::rc::Rc::ptr_eq(&self.0, &o.0)
+    }
+}
+
+impl std::fmt::Debug for GeometrySource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GeometrySource")
+    }
 }
 
 #[derive(Clone, Debug, Default)]

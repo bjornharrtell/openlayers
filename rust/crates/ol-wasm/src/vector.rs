@@ -11,7 +11,7 @@ use ol_render::style::{
 };
 use ol_web::geomjson::{coordinates, from_geojson, from_kind_coords, type_name};
 use ol_web::style_spec::{self, IconOpts, RegularShapeOpts, StrokeOpts, TextOpts};
-use ol_web::vector::{FeatureCell, SourceCell, StyleDef};
+use ol_web::vector::{FeatureCell, SourceCell, StyleDef, StyleGeometry};
 use serde_json::Value;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -885,11 +885,46 @@ impl JsIcon {
 pub(crate) struct StyleCell {
     style: RefCell<FeatureStyle>,
     text: RefCell<Option<Rc<RefCell<TextStyle>>>>,
+    /// The `geometry` option as given (geometry, property name, function).
+    geometry: RefCell<JsValue>,
+}
+
+/// Style `geometry` option -> resolver; null/undefined = none.
+fn style_geometry_arg(v: &JsValue) -> Result<Option<StyleGeometry>, JsValue> {
+    if v.is_null() || v.is_undefined() {
+        return Ok(None);
+    }
+    if let Some(name) = v.as_string() {
+        return Ok(Some(StyleGeometry::Property(name)));
+    }
+    if let Some(f) = v.dyn_ref::<Function>() {
+        let f = f.clone();
+        return Ok(Some(StyleGeometry::Func(Rc::new(move |cell| {
+            let feature = Feature::from_cell(cell.clone());
+            match f.call1(&JsValue::NULL, &feature.into()) {
+                Ok(out) => match geometry_arg(&out) {
+                    Ok(g) => g,
+                    Err(e) => {
+                        web_sys::console::error_1(&e);
+                        None
+                    }
+                },
+                Err(e) => {
+                    web_sys::console::error_1(&e);
+                    None
+                }
+            }
+        }))));
+    }
+    Ok(geometry_arg(v)?.map(StyleGeometry::Static))
 }
 
 impl StyleCell {
     fn snapshot(&self) -> FeatureStyle {
         let mut s = self.style.borrow().clone();
+        if let Ok(Some(g)) = style_geometry_arg(&self.geometry.borrow()) {
+            s.geometry_src = Some(g.into_source());
+        }
         if let Some(t) = &*self.text.borrow() {
             s.text = Some(t.borrow().clone());
         }
@@ -924,9 +959,16 @@ impl JsStyle {
             text: None,
             z_index: num(o, "zIndex").map(|z| z as i32),
             geometry: None,
+            geometry_src: None,
         };
+        let geometry = get(o, "geometry");
+        style_geometry_arg(&geometry)?;
+        if !get(o, "renderer").is_undefined() && !get(o, "renderer").is_null() {
+            warn_renderer_once();
+        }
         Ok(JsStyle {
             r: Reg::new(Rc::new(StyleCell {
+                geometry: RefCell::new(geometry),
                 style: RefCell::new(s),
                 text: RefCell::new(text_handle(&get(o, "text"))?),
             })),
@@ -939,6 +981,46 @@ impl JsStyle {
     #[wasm_bindgen(js_name = getZIndex)]
     pub fn get_z_index(&self) -> Option<i32> {
         self.r.rc.style.borrow().z_index
+    }
+    /// The geometry option as given: a geometry, a property name, a
+    /// function, or null.
+    #[wasm_bindgen(js_name = getGeometry)]
+    pub fn get_geometry(&self) -> JsValue {
+        let g = self.r.rc.geometry.borrow().clone();
+        if g.is_undefined() {
+            JsValue::NULL
+        } else {
+            g
+        }
+    }
+    /// The geometry function: `feature -> geometry | undefined`. For a
+    /// static geometry or a property name a function returning it.
+    #[wasm_bindgen(js_name = getGeometryFunction)]
+    pub fn get_geometry_function(&self) -> JsValue {
+        let g = self.r.rc.geometry.borrow().clone();
+        if g.is_instance_of::<Function>() {
+            return g;
+        }
+        if g.is_null() || g.is_undefined() {
+            return Function::new_with_args("feature", "return feature.getGeometry();").into();
+        }
+        if let Some(name) = g.as_string() {
+            let f = Function::new_with_args("name", "return function (f) { return f.get(name); };");
+            return f
+                .call1(&JsValue::NULL, &JsValue::from_str(&name))
+                .unwrap_or(JsValue::NULL);
+        }
+        Function::new_with_args("g", "return function () { return g; };")
+            .call1(&JsValue::NULL, &g)
+            .unwrap_or(JsValue::NULL)
+    }
+    /// Replaces the geometry option; applies when styles are next
+    /// evaluated (layer restyle or the feature's next change).
+    #[wasm_bindgen(js_name = setGeometry)]
+    pub fn set_geometry(&self, g: &JsValue) -> Result<(), JsValue> {
+        style_geometry_arg(g)?;
+        *self.r.rc.geometry.borrow_mut() = g.clone();
+        Ok(())
     }
     /// The Text shared with this Style (or null). `setText` on it changes
     /// the label the next time styles are evaluated (a layer restyles on
@@ -976,6 +1058,15 @@ impl JsStyle {
             .into(),
             None => JsValue::NULL,
         }
+    }
+}
+
+fn warn_renderer_once() {
+    thread_local! { static WARNED: Cell<bool> = const { Cell::new(false) }; }
+    if !WARNED.with(|w| w.replace(true)) {
+        web_sys::console::warn_1(&JsValue::from_str(
+            "Style `renderer` is not supported and is ignored",
+        ));
     }
 }
 

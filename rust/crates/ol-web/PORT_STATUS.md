@@ -199,3 +199,16 @@ wiring, WMS servers, hidpi behaviour on real servers.
   `time`: parse error (style rejected).
 - `var` evaluates to null: layer `variables` / `updateStyleVariables`
   are not implemented (the examples that use `var` are WebGL/raster).
+
+## Style geometry (phase 8)
+
+- `vector::StyleGeometry` (Static / Property / Func) and
+  `resolve_style_geometries(styles, cell)`: each style with a
+  `geometry_src` gets key `style-geometry-<i>` in `RenderFeature::geometries`
+  (existing renderer support via `FeatureStyle::geometry`). Unresolvable =
+  key without entry = style skipped.
+- `LayerRender` caches the result in the per-feature entry (feature
+  revision, resolution when the style is a function), and `hit` tests each
+  style on its own geometry. Flat styles have no geometry key.
+- Native tests: resolution, property/static, cache by revision, vertex hit.
+  Unverified: browser/GPU drawing.

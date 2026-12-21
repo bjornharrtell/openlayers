@@ -701,3 +701,29 @@ type-checked for wasm32.
   `{type, key}`; `autoPan.animation.easing` ignored.
 - Unverified (no browser): DOM container choice, insertFirst ordering,
   autoPan on real layouts, listener calls from JS.
+
+## Style geometry (phase 8, gap `style-geometry`)
+
+Usage shapes of `new Style({geometry|renderer})` in examples/*.js:
+- static geometry: `geometry: new Point(..)` style over a feature (modify-scale-and-rotate, polygon vertices etc.);
+- function `feature -> geometry`: polygon-styles (`new MultiPoint(ring)` = vertices), modify-scale-and-rotate (`feature.get('modifyGeometry').geometry || feature.getGeometry()`), draw-and-modify-geodesic (returns a property value);
+- property name string: none found;
+- `renderer`: only style-renderer.js (canvas callback).
+
+Done: `Style({geometry})` accepts a geometry class, a property name
+(`'geometry'` = the feature geometry; other names: a geometry object or
+GeoJSON-like value) or a function `(feature) -> geometry`. `Style#getGeometry`
+(option as given or null), `getGeometryFunction`, `setGeometry` (applies at
+the next style evaluation). One feature can carry several styles each on its
+own geometry. A geometry resolving to nothing skips that style.
+Files: `ol-render/src/style.rs` (`FeatureStyle::geometry_src`, opaque
+`GeometrySource`), `ol-web/src/vector.rs` (`StyleGeometry`,
+`resolve_style_geometries`, cache and hit detection), `ol-wasm/src/vector.rs`.
+The result is cached per feature revision and resolution like the style
+(a function geometry sees the feature at that revision; a geometry that
+depends on other state needs a feature change or `layer.setStyle`).
+Not supported: `renderer` (ignored with a one-time console warning);
+GeometryCollection results (not a facade class) are not drawn.
+Unverified: JS callbacks and rendering in a browser/GPU (native tests cover
+resolution, caching, hit detection). `check_imports.py`: 114 fully mappable
+(unchanged).
