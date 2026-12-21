@@ -134,10 +134,7 @@
     "ol/color.js",
     "ol/math.js"
    ],
-   "missing_names": [
-    "ol/color.js#lchaToRgba",
-    "ol/color.js#rgbaToLcha"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -235,9 +232,7 @@
     "ol/proj/Projection.js",
     "ol/proj/proj4.js"
    ],
-   "missing_names": [
-    "ol/proj.js#addCommon"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -490,9 +485,7 @@
     "ol/proj/proj4.js",
     "ol/xml.js"
    ],
-   "missing_names": [
-    "ol/proj.js#addCommon"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/format/GML2.js, ol/format/GML3.js, ol/format/GML32.js, ol/format/WFS.js, ol/format/filter.js, ol/xml.js",
     "test helper import: ../../../../util/xml.js"
@@ -516,9 +509,7 @@
     "ol/proj.js",
     "ol/proj/proj4.js"
    ],
-   "missing_names": [
-    "ol/proj.js#addCommon"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/format/WMSGetFeatureInfo.js"
    ],
@@ -936,8 +927,7 @@
     "ol/source/Vector.js"
    ],
    "missing_names": [
-    "ol/interaction/Translate.js#TranslateEvent",
-    "ol/proj.js#addCommon"
+    "ol/interaction/Translate.js#TranslateEvent"
    ],
    "reasons": [
     "unmapped module: ol/MapBrowserEvent.js, ol/geom/GeometryCollection.js, ol/interaction/Interaction.js",
@@ -1057,9 +1047,7 @@
     "ol/style/Stroke.js",
     "ol/style/Style.js"
    ],
-   "missing_names": [
-    "ol/style/Style.js#createDefaultStyle"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/layer/Layer.js, ol/style/Image.js"
    ],
@@ -1176,7 +1164,6 @@
     "ol/tilegrid.js"
    ],
    "missing_names": [
-    "ol/extent.js#approximatelyEquals",
     "ol/proj.js#toUserResolution"
    ],
    "reasons": [
@@ -1210,9 +1197,7 @@
     "ol/proj.js",
     "ol/proj/epsg3857.js"
    ],
-   "missing_names": [
-    "ol/proj.js#addCommon"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/proj/epsg3857.js"
    ],
@@ -1426,9 +1411,7 @@
     "ol/webgl/Buffer.js",
     "ol/webgl/Helper.js"
    ],
-   "missing_names": [
-    "ol/transform.js#makeInverse"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/expr/gpu.js, ol/render/webgl/MixedGeometryBatch.js, ol/render/webgl/ShaderBuilder.js, ol/render/webgl/VectorStyleRenderer.js, ol/render/webgl/serialize.js, ol/webgl.js ...",
     "test helper import: ../../../../../util/equal.js",
@@ -1442,9 +1425,7 @@
     "ol/render/webgl/bufferUtil.js",
     "ol/transform.js"
    ],
-   "missing_names": [
-    "ol/transform.js#makeInverse"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/render/webgl/bufferUtil.js",
     "WebGL"
@@ -1915,7 +1896,6 @@
     "ol/tilegrid.js"
    ],
    "missing_names": [
-    "ol/proj.js#addCommon",
     "ol/tilegrid.js#getForProjection"
    ],
    "reasons": [
@@ -1945,9 +1925,7 @@
     "ol/reproj.js",
     "ol/reproj/Triangulation.js"
    ],
-   "missing_names": [
-    "ol/extent.js#getWorldOffsets"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/reproj.js, ol/reproj/Triangulation.js",
     "spies/mocks on internals"
@@ -1964,8 +1942,7 @@
     "ol/tilegrid.js"
    ],
    "missing_names": [
-    "ol/events.js#listen",
-    "ol/proj.js#addCommon"
+    "ol/events.js#listen"
    ],
    "reasons": [
     "unmapped module: ol/ImageTile.js, ol/reproj/Tile.js"
@@ -1978,9 +1955,7 @@
     "ol/proj/proj4.js",
     "ol/reproj/Triangulation.js"
    ],
-   "missing_names": [
-    "ol/proj.js#addCommon"
-   ],
+   "missing_names": [],
    "reasons": [
     "unmapped module: ol/reproj/Triangulation.js"
    ],
@@ -2275,8 +2250,7 @@
     "ol/util.js"
    ],
    "missing_names": [
-    "ol/events.js#listen",
-    "ol/proj.js#addCommon"
+    "ol/events.js#listen"
    ],
    "reasons": [
     "unmapped module: ol/ImageTile.js, ol/TileState.js, ol/proj/epsg3857.js, ol/reproj/Tile.js, ol/source/TileImage.js, ol/tileurlfunction.js ..."
@@ -2690,13 +2664,7 @@
    "imports": [
     "ol/transform.js"
    ],
-   "missing_names": [
-    "ol/transform.js#equivalent",
-    "ol/transform.js#makeInverse",
-    "ol/transform.js#makeScale",
-    "ol/transform.js#set",
-    "ol/transform.js#setFromArray"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -2958,13 +2926,7 @@
     "ol/View.js",
     "ol/proj.js"
    ],
-   "missing_names": [
-    "ol/View.js#withExtentCenter",
-    "ol/View.js#withHigherResolutions",
-    "ol/View.js#withLowerResolutions",
-    "ol/View.js#withZoom",
-    "ol/proj.js#addCommon"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -2993,10 +2955,7 @@
    "imports": [
     "ol/color.js"
    ],
-   "missing_names": [
-    "ol/color.js#lchaToRgba",
-    "ol/color.js#rgbaToLcha"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -3007,10 +2966,7 @@
     "ol/proj.js",
     "ol/proj/Projection.js"
    ],
-   "missing_names": [
-    "ol/coordinate.js#closestOnCircle",
-    "ol/coordinate.js#wrapX"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -3164,15 +3120,7 @@
     "ol/geom/LineString.js",
     "ol/proj.js"
    ],
-   "missing_names": [
-    "ol/format/Polyline.js#decodeDeltas",
-    "ol/format/Polyline.js#decodeSignedIntegers",
-    "ol/format/Polyline.js#decodeUnsignedIntegers",
-    "ol/format/Polyline.js#encodeDeltas",
-    "ol/format/Polyline.js#encodeSignedIntegers",
-    "ol/format/Polyline.js#encodeUnsignedInteger",
-    "ol/format/Polyline.js#encodeUnsignedIntegers"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -3565,9 +3513,7 @@
     "ol/style/Fill.js",
     "ol/style/Style.js"
    ],
-   "missing_names": [
-    "ol/style/Style.js#createDefaultStyle"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -3575,13 +3521,7 @@
    "imports": [
     "ol/math.js"
    ],
-   "missing_names": [
-    "ol/math.js#ceil",
-    "ol/math.js#floor",
-    "ol/math.js#round",
-    "ol/math.js#solveLinearSystem",
-    "ol/math.js#wrap"
-   ],
+   "missing_names": [],
    "reasons": [],
    "status": "candidate"
   },
@@ -3606,7 +3546,6 @@
     "ol/proj/proj4.js"
    ],
    "missing_names": [
-    "ol/proj.js#addCommon",
     "ol/proj.js#disableCoordinateWarning",
     "ol/proj.js#equivalent",
     "ol/proj.js#fromUserResolution",
@@ -3625,12 +3564,9 @@
     "ol/proj/proj4.js"
    ],
    "missing_names": [
-    "ol/proj.js#addCommon",
     "ol/proj/proj4.js#fromProjectionCode",
     "ol/proj/proj4.js#fromProjectionDefinition",
-    "ol/proj/proj4.js#getProjectionCodeLookup",
     "ol/proj/proj4.js#isRegistered",
-    "ol/proj/proj4.js#setProjectionCodeLookup",
     "ol/proj/proj4.js#unregister"
    ],
    "reasons": [],
