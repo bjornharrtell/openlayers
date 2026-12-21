@@ -45,6 +45,56 @@ window.render = (options = {}) => {
   }
 };
 window.__errors = [];
+// Headless chromium here never composites WebGPU canvas content (screenshots
+// and drawImage give blank). So the harness hands the renderer an offscreen
+// texture in place of the canvas texture and reads it back after each submit.
+{
+  const st = {dev: null, fmt: null, tex: null, used: false, busy: false, w: 0, h: 0, pixels: null};
+  window.__gpu = st;
+  const cfg = GPUCanvasContext.prototype.configure;
+  GPUCanvasContext.prototype.configure = function (c) { st.dev = c.device; st.fmt = c.format; return cfg.call(this, c); };
+  const gct = GPUCanvasContext.prototype.getCurrentTexture;
+  GPUCanvasContext.prototype.getCurrentTexture = function () {
+    const cv = this.canvas;
+    if (!st.dev) return gct.call(this);
+    if (!st.tex || st.w !== cv.width || st.h !== cv.height) {
+      st.w = cv.width; st.h = cv.height;
+      st.tex = st.dev.createTexture({size: [st.w, st.h], format: st.fmt, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC});
+    }
+    st.used = true;
+    return st.tex;
+  };
+  const submit = GPUQueue.prototype.submit;
+  GPUQueue.prototype.submit = function (cmds) {
+    submit.call(this, cmds);
+    if (!st.used || st.busy || !st.dev) return;
+    st.used = false; st.busy = true;
+    const bpr = Math.ceil(st.w * 4 / 256) * 256;
+    const buf = st.dev.createBuffer({size: bpr * st.h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ});
+    const e = st.dev.createCommandEncoder();
+    e.copyTextureToBuffer({texture: st.tex}, {buffer: buf, bytesPerRow: bpr}, [st.w, st.h]);
+    submit.call(this, [e.finish()]);
+    const w = st.w, h = st.h, bgra = st.fmt.startsWith('bgra');
+    buf.mapAsync(GPUMapMode.READ).then(() => {
+      const src = new Uint8Array(buf.getMappedRange());
+      const out = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * bpr + x * 4, o = (y * w + x) * 4;
+        out[o] = bgra ? src[i + 2] : src[i]; out[o + 1] = src[i + 1]; out[o + 2] = bgra ? src[i] : src[i + 2]; out[o + 3] = 255;
+      }
+      st.pixels = {w, h, out};
+      buf.destroy(); st.busy = false;
+    }, () => { st.busy = false; });
+  };
+  window.__snapshot = () => {
+    const p = st.pixels;
+    if (!p) return null;
+    const c = document.createElement('canvas');
+    c.width = p.w; c.height = p.h;
+    c.getContext('2d').putImageData(new ImageData(p.out, p.w, p.h), 0, 0);
+    return c.toDataURL('image/png');
+  };
+}
 addEventListener('error', (e) => window.__errors.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => window.__errors.push(String(e.reason && e.reason.message || e.reason)));
 </script></head>
@@ -90,9 +140,22 @@ await server.listen();
 const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 const browser = await chromium.launch({
   executablePath: process.env.PARITY_CHROMIUM || '/usr/bin/chromium-browser',
-  args: ['--no-sandbox', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+  args: ['--no-sandbox', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(process.env.PARITY_CHROMIUM_ARGS ? process.env.PARITY_CHROMIUM_ARGS.split(' ') : [])],
 });
 const results = {};
+{
+  const p = await browser.newPage();
+  await p.goto(`${base}/__case/map/`, {waitUntil: 'load'}).catch(() => {});
+  const info = await p.evaluate(async () => {
+    if (!navigator.gpu) return 'navigator.gpu missing';
+    const a = await navigator.gpu.requestAdapter();
+    if (!a) return 'no adapter';
+    const i = a.info || {};
+    return `vendor=${i.vendor} arch=${i.architecture} device=${i.device} desc=${i.description} fallback=${a.isFallbackAdapter}`;
+  }).catch((e) => 'adapter query failed: ' + e.message);
+  console.log('WebGPU adapter:', info);
+  await p.close();
+}
 for (const name of cases) {
   const dir = path.join(outDir, name);
   fs.mkdirSync(dir, {recursive: true});
@@ -101,7 +164,10 @@ for (const name of cases) {
   results[name] = rec;
   const page = await browser.newPage({viewport: {width: 256, height: 256}, deviceScaleFactor: 1});
   const logs = [];
-  page.on('console', (m) => m.type() === 'error' && logs.push(m.text()));
+  page.on('console', (m) => {
+    if (process.env.PARITY_DEBUG) console.log(`  [${m.type()}] ${m.text().slice(0, 300)}`);
+    if (m.type() === 'error') logs.push(m.text());
+  });
   page.on('pageerror', (e) => logs.push(String(e.message || e)));
   try {
     await page.goto(`${base}/__case/${name}/`, {waitUntil: 'load', timeout: CASE_TIMEOUT});
@@ -109,7 +175,11 @@ for (const name of cases) {
     const config = await handle.jsonValue();
     if (config && typeof config.tolerance === 'number') rec.tolerance = config.tolerance;
     const actual = path.join(dir, 'actual.png');
-    await page.screenshot({path: actual});
+    if (process.env.PARITY_DELAY) await page.waitForTimeout(Number(process.env.PARITY_DELAY));
+    if (process.env.PARITY_DEBUG) console.log(await page.evaluate(() => JSON.stringify(window.__errors)));
+    const dataUrl = await page.evaluate(() => window.__snapshot());
+    if (dataUrl) fs.writeFileSync(actual, Buffer.from(dataUrl.split(',')[1], 'base64'));
+    else await page.screenshot({path: actual});
     const c = compare(actual, expected, path.join(dir, 'diff.png'));
     if (c.error) {
       rec.error = c.error;

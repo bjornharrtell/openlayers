@@ -1253,6 +1253,12 @@ fn make_sink(listeners: Listeners, host: Rc<MapHost>) -> EventSink {
     })
 }
 
+thread_local! {
+    /// Handles of live maps, so a map keeps running after JS drops the
+    /// wrapper (garbage collection frees it) until `dispose()`.
+    static LIVE_MAPS: RefCell<Vec<Rc<RefCell<Option<MapHandle>>>>> = const { RefCell::new(Vec::new()) };
+}
+
 #[wasm_bindgen(js_class = Map)]
 impl Map {
     /// `new Map({target, layers, view})`: initialization (WebGPU adapter
@@ -1264,6 +1270,9 @@ impl Map {
         let target_el = Rc::new(RefCell::new(target_el));
         let listeners: Listeners = Rc::new(RefCell::new(ListenerSet::default()));
         let handle = Rc::new(RefCell::new(None));
+        // A map must outlive its JS wrapper (cases do `new Map(...)` and drop
+        // the reference): keep the handle in a registry until `dispose`.
+        LIVE_MAPS.with(|l| l.borrow_mut().push(handle.clone()));
         let disposed = Rc::new(Cell::new(false));
         let host = MapHost::new(view.clone(), layers.clone(), target_el.clone());
         let controls_list: controls::JsList = Rc::new(RefCell::new(Vec::new()));
@@ -1619,6 +1628,7 @@ impl Map {
     /// from inside an event callback is safe.
     pub fn dispose(&self) {
         self.disposed.set(true);
+        LIVE_MAPS.with(|l| l.borrow_mut().retain(|x| !Rc::ptr_eq(x, &self.handle)));
         self.host.dispose();
         self.listeners.borrow_mut().clear();
         let h = self.handle.borrow_mut().take();
