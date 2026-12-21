@@ -326,7 +326,7 @@ def runtime_source(facade):
             '  console.error("ol-rust: WebGPU is required (navigator.gpu is missing)");\n'
             '}\n'
             'await init();\n'
-            'export {%s} from "../pkg/ol_wasm.js";\n') % ', '.join(sorted(facade))
+            'export {%s} from "../pkg/ol_wasm.js";\n') % ', '.join(sorted(set(facade)))
 
 
 def build_importmap(modules, prefix='./'):
