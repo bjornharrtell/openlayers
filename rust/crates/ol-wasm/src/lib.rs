@@ -17,6 +17,7 @@ mod helpers;
 mod interactions;
 mod layer_opts;
 mod overlay_opts;
+mod projection_class;
 mod tilegrid;
 mod tilejson;
 mod transform_fns;

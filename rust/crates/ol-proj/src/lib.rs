@@ -145,6 +145,67 @@ mod tests {
     }
 
     #[test]
+    fn unit_only_projection() {
+        let p = Projection::unit_only(
+            "unit-test-pixel",
+            Units::Pixels,
+            None,
+            ProjOptions {
+                extent: Some([0.0, 0.0, 1024.0, 968.0]),
+                ..Default::default()
+            },
+        );
+        assert!(p.is_unit_only());
+        add(p);
+        let g = get("unit-test-pixel").unwrap();
+        assert_eq!(g.units(), Units::Pixels);
+        assert_eq!(g.meters_per_unit(), None);
+        assert_eq!(g.extent(), Some([0.0, 0.0, 1024.0, 968.0]));
+        assert_eq!(
+            transform([3.0, 4.0], "unit-test-pixel", "unit-test-pixel"),
+            Some([3.0, 4.0])
+        );
+        assert!(transform([3.0, 4.0], "unit-test-pixel", "EPSG:3857").is_none());
+        assert!(transform([3.0, 4.0], "EPSG:4326", "unit-test-pixel").is_none());
+        let e = set_extent("unit-test-pixel", Some([0.0, 0.0, 1.0, 1.0])).unwrap();
+        assert!(e.is_unit_only());
+        let m = Projection::unit_only("unit-test-m", Units::Meters, Some(2.0), Default::default());
+        assert_eq!(m.meters_per_unit(), Some(2.0));
+    }
+
+    #[test]
+    fn custom_transforms() {
+        add(Projection::unit_only(
+            "unit-test-ch",
+            Units::Meters,
+            None,
+            Default::default(),
+        ));
+        assert!(transform([1.0, 2.0], "EPSG:4326", "unit-test-ch").is_none());
+        add_custom_transform(
+            "EPSG:4326",
+            "unit-test-ch",
+            std::rc::Rc::new(|c| [c[0] * 10.0, c[1] * 10.0]),
+        );
+        add_custom_transform(
+            "unit-test-ch",
+            "EPSG:4326",
+            std::rc::Rc::new(|c| [c[0] / 10.0, c[1] / 10.0]),
+        );
+        assert_eq!(
+            transform([1.0, 2.0], "EPSG:4326", "unit-test-ch"),
+            Some([10.0, 20.0])
+        );
+        assert_eq!(
+            transform([10.0, 20.0], "unit-test-ch", "EPSG:4326"),
+            Some([1.0, 2.0])
+        );
+        let f = get_transform("EPSG:4326", "unit-test-ch").unwrap();
+        let e = transform_extent([0.0, 0.0, 1.0, 2.0], &*f, 1);
+        assert_eq!(e, [0.0, 0.0, 10.0, 20.0]);
+    }
+
+    #[test]
     fn extent_transform() {
         let e = transform_extent_codes(
             [-180.0, -85.0511287798, 180.0, 85.0511287798],

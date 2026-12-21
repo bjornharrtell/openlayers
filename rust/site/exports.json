@@ -57,6 +57,7 @@
   "PinchZoom",
   "Point",
   "Polygon",
+  "Projection",
   "Polyline",
   "RegularShape",
   "Rotate",
@@ -142,6 +143,7 @@
   "math_toFixed",
   "math_toRadians",
   "proj_addProj4Definition",
+  "proj_addCoordinateTransforms",
   "proj_addProjection",
   "proj_clearUserProjection",
   "proj_fromUserCoordinate",
@@ -222,6 +224,7 @@
    "getPointResolution": "facade:proj_getPointResolution",
    "addProjection": "facade:proj_addProjection",
    "addProj4Definition": "facade:proj_addProj4Definition",
+   "addCoordinateTransforms": "facade:proj_addCoordinateTransforms",
    "useGeographic": "facade:proj_useGeographic",
    "setUserProjection": "facade:proj_setUserProjection",
    "clearUserProjection": "facade:proj_clearUserProjection",
@@ -259,6 +262,9 @@
   },
   "ol/proj/proj4.js": {
    "register": "alias:proj4-register.js:register"
+  },
+  "ol/proj/Projection.js": {
+   "default": "facade:Projection"
   },
   "ol/source/TileJSON.js": {
    "default": "facade:TileJSON"

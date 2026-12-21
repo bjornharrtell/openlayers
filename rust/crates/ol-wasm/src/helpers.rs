@@ -477,28 +477,27 @@ fn extent_or_null(e: Option<[f64; 4]>) -> JsValue {
     e.map_or(JsValue::NULL, ext_js)
 }
 
-/// A registered projection (`get(code)`). Read-only description: code,
-/// units, extents; coordinates are transformed with `transform`.
-#[wasm_bindgen(js_name = ProjectionInfo)]
+/// A registered projection (`get(code)`) or `new Projection({...})`
+/// (exported to JS as `Projection`; the old name `ProjectionInfo` is gone).
+/// Coordinates are transformed with `transform`.
+#[wasm_bindgen(js_name = Projection)]
 pub struct JsProjection {
-    p: ol_proj::Projection,
+    pub(crate) p: ol_proj::Projection,
 }
 
-#[wasm_bindgen(js_class = ProjectionInfo)]
+#[wasm_bindgen(js_class = Projection)]
 impl JsProjection {
     /// `setExtent(extent)`: updates the registered projection (what
     /// `get(code)` and later maps see). `null` clears it.
     #[wasm_bindgen(js_name = setExtent)]
     pub fn set_extent(&mut self, extent: &JsValue) {
-        if let Some(p) = ol_proj::set_extent(self.p.code(), ext(extent)) {
-            self.p = p;
-        }
+        let e = crate::projection_class::ext(extent);
+        crate::projection_class::update(&mut self.p, |p| p.with_extent(e));
     }
     #[wasm_bindgen(js_name = setWorldExtent)]
     pub fn set_world_extent(&mut self, extent: &JsValue) {
-        if let Some(p) = ol_proj::set_world_extent(self.p.code(), ext(extent)) {
-            self.p = p;
-        }
+        let e = crate::projection_class::ext(extent);
+        crate::projection_class::update(&mut self.p, |p| p.with_world_extent(e));
     }
     #[wasm_bindgen(js_name = getCode)]
     pub fn get_code(&self) -> String {
@@ -530,7 +529,7 @@ impl JsProjection {
     }
     #[wasm_bindgen(js_name = getPointResolution)]
     pub fn get_point_resolution(&self, resolution: f64, point: &JsValue) -> Result<f64, JsValue> {
-        Ok(ol_proj::get_point_resolution(
+        Ok(crate::projection_class::point_resolution(
             &self.p,
             resolution,
             coord_or_err(point)?,
@@ -621,7 +620,7 @@ pub fn proj_get_point_resolution(
             Some(ol_proj::Units::from_name(n).ok_or_else(|| err(format!("unknown units: {n}")))?)
         }
     };
-    Ok(ol_proj::get_point_resolution(
+    Ok(crate::projection_class::point_resolution(
         &proj_arg(projection)?,
         resolution,
         coord_or_err(point)?,
@@ -682,12 +681,11 @@ pub fn proj_from_user_extent(e: &JsValue, dest: &JsValue) -> Result<JsValue, JsV
         &d,
     )))
 }
-/// `addProjection(projection)` for a projection obtained from `get`
-/// (re-registers it); custom projections come from `addProj4Definition`.
+/// `addProjection(projection)`: registers a `Projection` (from `get` or
+/// `new Projection`) under its code, replacing any earlier entry.
 #[wasm_bindgen(js_name = proj_addProjection)]
-pub fn proj_add_projection(projection: &JsValue) -> Result<(), JsValue> {
-    ol_proj::add(proj_arg(projection)?);
-    Ok(())
+pub fn proj_add_projection(projection: &crate::helpers::JsProjection) {
+    crate::projection_class::add_projection(projection)
 }
 /// Registers a projection from a proj4 definition string (the Rust
 /// replacement of `proj4.defs(code, def)` + `register(proj4)`):

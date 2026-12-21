@@ -174,21 +174,6 @@ pub fn proj_get_transform(source: &JsValue, destination: &JsValue) -> Result<Fun
     Ok(c.into_js_value().unchecked_into())
 }
 
-/// `addCoordinateTransforms(source, destination, forward, inverse)`.
-#[wasm_bindgen(js_name = proj_addCoordinateTransforms)]
-pub fn proj_add_coordinate_transforms(
-    source: &JsValue,
-    destination: &JsValue,
-    forward: &Function,
-    inverse: &Function,
-) -> Result<(), JsValue> {
-    let s = code_or_err(source, "addCoordinateTransforms")?;
-    let d = code_or_err(destination, "addCoordinateTransforms")?;
-    ol_proj::add_custom_transform(&s, &d, js_transform(forward.clone()));
-    ol_proj::add_custom_transform(&d, &s, js_transform(inverse.clone()));
-    Ok(())
-}
-
 /// `clearAllProjections()`: restores the built-in projections and drops
 /// user transforms.
 #[wasm_bindgen(js_name = proj_clearAllProjections)]

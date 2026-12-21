@@ -198,4 +198,3 @@ vector layers.
   and texture orientation (v = 0 at the top edge), opacity, texture
   release, order against tile layers.
 - A bitmap larger than the device texture limit is not handled.
->>>>>>> bb0ffc903 (Add WMS tile and image layers)

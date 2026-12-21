@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 115,
+ "mappable": 119,
  "examples": {
   "accessible": {
    "modules": [
@@ -1264,8 +1264,7 @@
     "ol/source/VectorTile.js"
    ],
    "unmapped": [
-    "geojson-vt",
-    "ol/proj/Projection.js"
+    "geojson-vt"
    ],
    "mappable": false
   },
@@ -3195,8 +3194,7 @@
     "ol/source/Vector.js"
    ],
    "unmapped": [
-    "ol/layer/Graticule.js",
-    "ol/proj/Projection.js"
+    "ol/layer/Graticule.js"
    ],
    "mappable": false
   },
@@ -3257,10 +3255,8 @@
     "ol/proj/Projection.js",
     "ol/source/ImageStatic.js"
    ],
-   "unmapped": [
-    "ol/proj/Projection.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "street-labels": {
    "modules": [
@@ -4036,10 +4032,8 @@
     "ol/proj/Projection.js",
     "ol/source/TileWMS.js"
    ],
-   "unmapped": [
-    "ol/proj/Projection.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "wms-custom-tilegrid-512x256": {
    "modules": [
@@ -4091,10 +4085,8 @@
     "ol/proj/proj4.js",
     "ol/source/ImageWMS.js"
    ],
-   "unmapped": [
-    "ol/proj/Projection.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "wms-image-svg": {
    "modules": [
@@ -4126,10 +4118,8 @@
     "ol/source/ImageWMS.js",
     "ol/source/TileWMS.js"
    ],
-   "unmapped": [
-    "ol/proj/Projection.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "wms-tiled": {
    "modules": [
@@ -4534,14 +4524,6 @@
    "vector-osm",
    "vector-wfs",
    "vector-wfs-geographic"
-  ],
-  "ol/proj/Projection.js": [
-   "geojson-vt",
-   "sphere-mollweide",
-   "static-image",
-   "wms-custom-proj",
-   "wms-image-custom-proj",
-   "wms-no-proj"
   ],
   "ol/format/WMTSCapabilities.js": [
    "print-to-scale",

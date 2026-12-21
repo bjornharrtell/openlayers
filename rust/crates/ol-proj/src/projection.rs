@@ -21,6 +21,9 @@ pub(crate) enum Kind {
     WebMercator,
     Geographic,
     Proj4(Rc<Proj>),
+    /// No definition: units and extent only (`new Projection({code, units})`).
+    /// Transforms exist only to itself, or via registered custom transforms.
+    UnitOnly,
 }
 
 struct Inner {
@@ -136,6 +139,36 @@ impl Projection {
             meters_per_unit: to_meter.or_else(|| units.meters_per_unit()),
             kind: Kind::Proj4(Rc::new(proj)),
         })))
+    }
+
+    /// A projection without a proj4 definition (units and extent only).
+    /// `meters_per_unit` defaults to the table value for `units`.
+    pub fn unit_only(
+        code: &str,
+        units: Units,
+        meters_per_unit: Option<f64>,
+        opts: ProjOptions,
+    ) -> Projection {
+        Projection(Rc::new(Inner {
+            code: code.to_string(),
+            units,
+            extent: opts.extent,
+            world_extent: opts.world_extent,
+            global: opts.global,
+            axis_orientation: opts.axis_orientation.unwrap_or_else(|| "enu".into()),
+            meters_per_unit: meters_per_unit.or_else(|| units.meters_per_unit()),
+            kind: Kind::UnitOnly,
+        }))
+    }
+
+    /// Whether this is the very same projection value (not just same code).
+    pub fn same_instance(&self, o: &Projection) -> bool {
+        Rc::ptr_eq(&self.0, &o.0)
+    }
+
+    /// Whether this is a unit-only projection.
+    pub fn is_unit_only(&self) -> bool {
+        matches!(self.0.kind, Kind::UnitOnly)
     }
 
     /// Built-in EPSG:3857 with the given code.

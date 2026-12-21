@@ -727,3 +727,22 @@ GeometryCollection results (not a facade class) are not drawn.
 Unverified: JS callbacks and rendering in a browser/GPU (native tests cover
 resolution, caching, hit detection). `check_imports.py`: 114 fully mappable
 (unchanged).
+
+## Phase 8 step 3: Projection class (gap `projection-class`)
+
+Example usage shapes (grep of `examples/*.js`):
+- `new Projection({code, units: 'pixels', extent})` as `ImageStatic` projection (static-image).
+- `new Projection({code, extent, units: 'm'})` + `addProjection` + `addCoordinateTransforms('EPSG:4326', projection, fwd, inv)` (wms-custom-proj).
+- `new Projection({code, units: 'm'})` without extent as View projection (wms-no-proj); `{code, extent}` as ImageWMS projection (wms-image-custom-proj, with proj4 registered under the same code, so the existing definition wins).
+- `{code, extent, worldExtent}` for View/Graticule (sphere-mollweide); `{code, units: 'tile-pixels', extent}` as GeoJSON `dataProjection` (geojson-vt).
+- `getTransform('EPSG:4326', newProj)` (reprojection-by-code) is NOT provided.
+
+Implementation:
+- ol-proj: `Projection::unit_only(code, units, metersPerUnit, opts)` (kind `UnitOnly`, no proj4 definition); `add_transform(src, dst, fn)` registers a custom transform that takes priority for exactly that pair; `clear()` drops them. Unit-only projections transform only to an equivalent (same code) projection; other pairs give no transform.
+- ol-wasm `projection_class.rs`: `new Projection({code, units = 'm', extent, axisOrientation, global, metersPerUnit, worldExtent, getPointResolution})`. The facade class `ProjectionInfo` is renamed `Projection` (same object returned by `get(code)`). The constructor registers the projection under `code` if the code is free (OpenLayers does not; this lets View/ImageStatic/tile grids that resolve projections by code accept it). If the code exists (e.g. proj4 registered), the registered one is kept for lookups; `addProjection(p)` always replaces.
+- `setExtent/setWorldExtent` on any `Projection` update the registry when the code is registered. `setGetPointResolution(fn|null)` and the `getPointResolution` option store a JS callback `(resolution, point) => number` per code, used by `getPointResolution` (method and ol/proj function).
+- `addCoordinateTransforms(source, destination, forward, inverse)`: both projections must be registered (or code strings of registered projections). Callbacks take `[x, y]` and return `[x, y]` (errors / bad returns give NaN). They are called once per coordinate across the JS/wasm boundary: `transformExtent` = 4 calls per stop, so reprojecting many coordinates is slower than built-in transforms. Used by `transform`, `transformExtent`, `fromLonLat/toLonLat`, `ScaleLine`, `MousePosition`.
+- Not provided: `fromProjectionCode`, `getTransform`, layer reprojection (a layer projection different from the view still logs "reprojection is not supported").
+- Site: `ol/proj/Projection.js` default -> `Projection`; `ol/proj.js` `addCoordinateTransforms`. `check_imports.py`: 118 fully mappable (was 114).
+
+Unverified (no browser): all JS-facing behavior (constructor, callbacks, examples rendering). Native tests cover unit-only projections and custom transforms in ol-proj; wasm build checked only for compilation. Release wasm: 5429420 bytes.
