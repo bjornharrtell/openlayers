@@ -143,7 +143,6 @@
   "math_toFixed",
   "math_toRadians",
   "proj_addProj4Definition",
-  "proj_addCoordinateTransforms",
   "proj_addProjection",
   "proj_clearUserProjection",
   "proj_fromUserCoordinate",
