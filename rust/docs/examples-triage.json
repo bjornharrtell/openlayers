@@ -3,10 +3,10 @@
  "note": "Runtime caveat: nothing in the facade has been run in a browser (see ol-wasm/PORT_STATUS.md); `ready` means features exist on paper.",
  "total": 286,
  "status_counts": {
-  "blocked-feature": 77,
+  "blocked-feature": 76,
   "out-of-scope": 78,
-  "ready": 102,
-  "small-gap": 29
+  "ready": 110,
+  "small-gap": 22
  },
  "gap_catalogue": {
   "arcgis-source": {
@@ -117,10 +117,6 @@
    "size": "big",
    "name": "Heatmap layer (deferred in RUST_PORT.md)"
   },
-  "helper-modules": {
-   "size": "small",
-   "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)"
-  },
   "icon-style": {
    "size": "medium",
    "name": "Icon style (image load, anchor, scale, rotation, color)"
@@ -181,10 +177,6 @@
    "size": "small",
    "name": "OSM source (XYZ preset with OSM url and attribution)"
   },
-  "overlay-extra": {
-   "size": "small",
-   "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays"
-  },
   "overviewmap": {
    "size": "medium",
    "name": "OverviewMap control"
@@ -196,10 +188,6 @@
   "proj4-register": {
    "size": "small",
    "name": "ol/proj/proj4 fromProjectionCode() (EPSG lookup over the network) is not available; proj4.defs + register(proj4) work through the site alias shim (see PORT_STATUS)"
-  },
-  "projection-class": {
-   "size": "small",
-   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()"
   },
   "raster-source": {
    "size": "big",
@@ -225,13 +213,13 @@
    "size": "small",
    "name": "StadiaMaps source (XYZ preset)"
   },
-  "style-geometry": {
-   "size": "small",
-   "name": "Style geometry option / renderer function"
-  },
   "style-integration": {
    "size": "oos",
    "name": "ol-mapbox-style / ol-stac / pmtiles / style-integration packages (dropped, decision 5)"
+  },
+  "style-renderer": {
+   "size": "small",
+   "name": "Style renderer function (custom canvas drawing per feature; not supported)"
   },
   "subclassing": {
    "size": "oos",
@@ -359,7 +347,7 @@
    "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 8
+   "sole_blocker": 9
   },
   {
    "id": "style-integration",
@@ -397,34 +385,6 @@
    "sole_blocker": 3
   },
   {
-   "id": "helper-modules",
-   "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 1
-  },
-  {
-   "id": "overlay-extra",
-   "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 2
-  },
-  {
-   "id": "projection-class",
-   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 3
-  },
-  {
-   "id": "style-geometry",
-   "name": "Style geometry option / renderer function",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 1
-  },
-  {
    "id": "subclassing",
    "name": "JS subclassing of core classes (dropped, decision 2)",
    "size": "oos",
@@ -450,7 +410,7 @@
    "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
    "size": "small",
    "examples_using": 5,
-   "sole_blocker": 1
+   "sole_blocker": 3
   },
   {
    "id": "control-defaults",
@@ -464,7 +424,7 @@
    "name": "Custom Layer with render function / custom canvas layer",
    "size": "big",
    "examples_using": 4,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "dragandrop",
@@ -527,7 +487,7 @@
    "name": "Cluster source",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 1
+   "sole_blocker": 3
   },
   {
    "id": "fill-pattern",
@@ -548,7 +508,7 @@
    "name": "Graticule layer",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 1
+   "sole_blocker": 2
   },
   {
    "id": "map-events",
@@ -670,18 +630,25 @@
    "sole_blocker": 0
   },
   {
+   "id": "style-renderer",
+   "name": "Style renderer function (custom canvas drawing per feature; not supported)",
+   "size": "small",
+   "examples_using": 1,
+   "sole_blocker": 0
+  },
+  {
    "id": "tile-load-fn",
    "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
    "size": "medium",
    "examples_using": 1,
-   "sole_blocker": 0
+   "sole_blocker": 1
   },
   {
    "id": "utfgrid-source",
    "name": "UTFGrid source",
    "size": "medium",
    "examples_using": 1,
-   "sole_blocker": 0
+   "sole_blocker": 1
   }
  ],
  "roadmap_greedy": [
@@ -698,8 +665,8 @@
    "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
    "size": "medium",
    "examples_using": 11,
-   "sole_blocker": 8,
-   "newly_completed": 8
+   "sole_blocker": 9,
+   "newly_completed": 9
   },
   {
    "id": "declutter",
@@ -718,20 +685,12 @@
    "newly_completed": 5
   },
   {
-   "id": "overlay-extra",
-   "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
+   "id": "geom-methods",
+   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
    "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 2,
-   "newly_completed": 3
-  },
-  {
-   "id": "projection-class",
-   "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-   "size": "small",
-   "examples_using": 6,
+   "examples_using": 5,
    "sole_blocker": 3,
-   "newly_completed": 3
+   "newly_completed": 4
   },
   {
    "id": "arcgis-source",
@@ -755,22 +714,6 @@
    "size": "small",
    "examples_using": 5,
    "sole_blocker": 3,
-   "newly_completed": 3
-  },
-  {
-   "id": "geom-methods",
-   "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
-   "size": "small",
-   "examples_using": 5,
-   "sole_blocker": 1,
-   "newly_completed": 3
-  },
-  {
-   "id": "style-geometry",
-   "name": "Style geometry option / renderer function",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 1,
    "newly_completed": 3
   },
   {
@@ -802,7 +745,7 @@
    "name": "Cluster source",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 1,
+   "sole_blocker": 3,
    "newly_completed": 3
   },
   {
@@ -822,14 +765,6 @@
    "newly_completed": 3
   },
   {
-   "id": "helper-modules",
-   "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-   "size": "small",
-   "examples_using": 6,
-   "sole_blocker": 1,
-   "newly_completed": 2
-  },
-  {
    "id": "tiledebug-source",
    "name": "TileDebug source",
    "size": "small",
@@ -842,7 +777,7 @@
    "name": "Graticule layer",
    "size": "medium",
    "examples_using": 3,
-   "sole_blocker": 1,
+   "sole_blocker": 2,
    "newly_completed": 3
   },
   {
@@ -866,7 +801,7 @@
    "name": "Custom Layer with render function / custom canvas layer",
    "size": "big",
    "examples_using": 4,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 2
   },
   {
@@ -982,6 +917,14 @@
    "newly_completed": 1
   },
   {
+   "id": "style-renderer",
+   "name": "Style renderer function (custom canvas drawing per feature; not supported)",
+   "size": "small",
+   "examples_using": 1,
+   "sole_blocker": 0,
+   "newly_completed": 1
+  },
+  {
    "id": "dragbox",
    "name": "DragBox interaction",
    "size": "medium",
@@ -1002,7 +945,7 @@
    "name": "tileLoadFunction / tileUrlFunction / imageLoadFunction",
    "size": "medium",
    "examples_using": 1,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1010,7 +953,7 @@
    "name": "UTFGrid source",
    "size": "medium",
    "examples_using": 1,
-   "sole_blocker": 0,
+   "sole_blocker": 1,
    "newly_completed": 1
   },
   {
@@ -1740,8 +1683,7 @@
      "Icon",
      "Stroke",
      "Style",
-     "Text",
-     "style geometry/renderer option"
+     "Text"
     ],
     "geometry": [
      "LineString",
@@ -1773,14 +1715,6 @@
      "name": "Cluster source",
      "seen": [
       "Cluster"
-     ]
-    },
-    {
-     "id": "style-geometry",
-     "size": "small",
-     "name": "Style geometry option / renderer function",
-     "seen": [
-      "style geometry/renderer option"
      ]
     }
    ],
@@ -3324,8 +3258,7 @@
      "Circle",
      "Fill",
      "Stroke",
-     "Style",
-     "style geometry/renderer option"
+     "Style"
     ],
     "geometry": [
      "GeometryCollection/LinearRing",
@@ -3343,8 +3276,8 @@
     "DOM events",
     "DOM elements"
    ],
-   "status": "blocked-feature",
-   "effort": 3,
+   "status": "small-gap",
+   "effort": 2,
    "missing": [
     {
      "id": "draw-options",
@@ -3360,14 +3293,6 @@
      "name": "GeometryCollection / LinearRing in facade",
      "seen": [
       "GeometryCollection/LinearRing"
-     ]
-    },
-    {
-     "id": "style-geometry",
-     "size": "small",
-     "name": "Style geometry option / renderer function",
-     "seen": [
-      "style geometry/renderer option"
      ]
     }
    ],
@@ -3651,8 +3576,7 @@
      "RegularShape",
      "Stroke",
      "Style",
-     "Text",
-     "style geometry/renderer option"
+     "Text"
     ],
     "misc": [
      "extent helpers"
@@ -3672,14 +3596,6 @@
      "name": "Cluster source",
      "seen": [
       "Cluster"
-     ]
-    },
-    {
-     "id": "style-geometry",
-     "size": "small",
-     "name": "Style geometry option / renderer function",
-     "seen": [
-      "style geometry/renderer option"
      ]
     }
    ],
@@ -4003,14 +3919,6 @@
      "name": "Heatmap layer (deferred in RUST_PORT.md)",
      "seen": [
       "HeatmapLayer"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-     "seen": [
-      "coordinate/sphere/math/color/transform helpers"
      ]
     },
     {
@@ -4730,18 +4638,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "overlay-extra",
-     "size": "small",
-     "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
-     "seen": [
-      "Overlay extras"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -4823,14 +4722,6 @@
    "status": "blocked-feature",
    "effort": 2,
    "missing": [
-    {
-     "id": "projection-class",
-     "size": "small",
-     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-     "seen": [
-      "Projection class"
-     ]
-    },
     {
      "id": "tile-load-fn",
      "size": "medium",
@@ -4934,7 +4825,7 @@
     "DOM elements"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "geolocation",
@@ -4950,14 +4841,6 @@
      "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
      "seen": [
       "geometry methods"
-     ]
-    },
-    {
-     "id": "overlay-extra",
-     "size": "small",
-     "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
-     "seen": [
-      "Overlay extras"
      ]
     }
    ],
@@ -5808,14 +5691,6 @@
      "name": "OGC API sources (OGCMapTile, OGCVectorTile, OGCMap)",
      "seen": [
       "OGC API"
-     ]
-    },
-    {
-     "id": "overlay-extra",
-     "size": "small",
-     "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
-     "seen": [
-      "Overlay extras"
      ]
     }
    ],
@@ -6978,8 +6853,7 @@
     "style": [
      "Icon",
      "Stroke",
-     "Style",
-     "style geometry/renderer option"
+     "Style"
     ],
     "geometry": [
      "Point"
@@ -6989,18 +6863,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "style-geometry",
-     "size": "small",
-     "name": "Style geometry option / renderer function",
-     "seen": [
-      "style geometry/renderer option"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -7611,14 +7476,6 @@
      "seen": [
       "geometry methods"
      ]
-    },
-    {
-     "id": "overlay-extra",
-     "size": "small",
-     "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
-     "seen": [
-      "Overlay extras"
-     ]
     }
    ],
    "manual_override": false,
@@ -7887,8 +7744,7 @@
      "Circle",
      "Fill",
      "Stroke",
-     "Style",
-     "style geometry/renderer option"
+     "Style"
     ],
     "geometry": [
      "MultiPoint",
@@ -7918,14 +7774,6 @@
      "name": "Geometry methods in facade (getClosestPoint, getLength, transform, clone, simplify, ...)",
      "seen": [
       "geometry methods"
-     ]
-    },
-    {
-     "id": "style-geometry",
-     "size": "small",
-     "name": "Style geometry option / renderer function",
-     "seen": [
-      "style geometry/renderer option"
      ]
     }
    ],
@@ -8218,14 +8066,6 @@
      "name": "Custom Layer with render function / custom canvas layer",
      "seen": [
       "Layer (custom)"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-     "seen": [
-      "coordinate/sphere/math/color/transform helpers"
      ]
     },
     {
@@ -8540,18 +8380,9 @@
    "dom_apis": [
     "DOM elements"
    ],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "overlay-extra",
-     "size": "small",
-     "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
-     "seen": [
-      "Overlay extras"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -9453,7 +9284,7 @@
     "Promise/async"
    ],
    "status": "blocked-feature",
-   "effort": 3,
+   "effort": 2,
    "missing": [
     {
      "id": "graticule-layer",
@@ -9461,14 +9292,6 @@
      "name": "Graticule layer",
      "seen": [
       "Graticule"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-     "seen": [
-      "proj helpers"
      ]
     },
     {
@@ -10351,14 +10174,6 @@
      "seen": [
       "Graticule"
      ]
-    },
-    {
-     "id": "projection-class",
-     "size": "small",
-     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-     "seen": [
-      "Projection class"
-     ]
     }
    ],
    "manual_override": false,
@@ -10522,18 +10337,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "projection-class",
-     "size": "small",
-     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-     "seen": [
-      "Projection class"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -10682,9 +10488,9 @@
      ]
     },
     {
-     "id": "style-geometry",
+     "id": "style-renderer",
      "size": "small",
-     "name": "Style geometry option / renderer function",
+     "name": "Style renderer function (custom canvas drawing per feature; not supported)",
      "seen": [
       "style geometry/renderer option"
      ]
@@ -10739,14 +10545,6 @@
      "name": "Custom Layer with render function / custom canvas layer",
      "seen": [
       "Layer (custom)"
-     ]
-    },
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-     "seen": [
-      "coordinate/sphere/math/color/transform helpers"
      ]
     }
    ],
@@ -11320,14 +11118,6 @@
    "effort": 2,
    "missing": [
     {
-     "id": "overlay-extra",
-     "size": "small",
-     "name": "Overlay extras (getOverlayById, stopEvent, insertFirst) / map.getOverlays",
-     "seen": [
-      "Overlay extras"
-     ]
-    },
-    {
      "id": "utfgrid-source",
      "size": "medium",
      "name": "UTFGrid source",
@@ -11600,18 +11390,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-     "seen": [
-      "Collection/Observable"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12787,26 +12568,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 2,
-   "missing": [
-    {
-     "id": "helper-modules",
-     "size": "small",
-     "name": "Helper modules still missing in the facade: ol/Collection, ol/color, ol/transform, ol/proj user-projection and getTransform helpers (proj, extent, coordinate, sphere, math, easing, events/condition, unByKey are done)",
-     "seen": [
-      "proj helpers"
-     ]
-    },
-    {
-     "id": "projection-class",
-     "size": "small",
-     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-     "seen": [
-      "Projection class"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -12948,18 +12712,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
-   "effort": 2,
-   "missing": [
-    {
-     "id": "projection-class",
-     "size": "small",
-     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-     "seen": [
-      "Projection class"
-     ]
-    }
-   ],
+   "status": "ready",
+   "effort": 1,
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
@@ -13038,18 +12793,9 @@
     ]
    },
    "dom_apis": [],
-   "status": "small-gap",
+   "status": "ready",
    "effort": 1,
-   "missing": [
-    {
-     "id": "projection-class",
-     "size": "small",
-     "name": "ol/proj/Projection constructor (custom projection objects with extent/units); use addProj4Definition or get()",
-     "seen": [
-      "Projection class"
-     ]
-    }
-   ],
+   "missing": [],
    "manual_override": false,
    "note": ""
   },
