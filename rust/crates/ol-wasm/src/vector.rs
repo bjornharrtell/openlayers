@@ -165,8 +165,8 @@ macro_rules! geometry_class {
                 self.h.rc.set_coordinates(c)
             }
             #[wasm_bindgen(js_name = getExtent)]
-            pub fn get_extent(&self) -> Vec<f64> {
-                self.h.rc.geom.borrow().extent().to_vec()
+            pub fn get_extent(&self) -> Array {
+                extent_js(&self.h.rc.geom.borrow().extent())
             }
             /// An independent copy (not linked to a feature).
             #[wasm_bindgen(js_name = clone)]
@@ -262,6 +262,9 @@ geometry_class!(MultiPointGeom, MultiPoint, "MultiPoint");
 geometry_class!(MultiLineStringGeom, MultiLineString, "MultiLineString");
 geometry_class!(MultiPolygonGeom, MultiPolygon, "MultiPolygon");
 
+mod geom_extra;
+pub(crate) mod style_extra;
+
 // ---- Circle geometry ----
 
 pub(crate) struct CircleHandle {
@@ -325,8 +328,8 @@ impl CircleGeom {
         self.h.rc.c.borrow_mut().radius = r;
     }
     #[wasm_bindgen(js_name = getExtent)]
-    pub fn get_extent(&self) -> Vec<f64> {
-        self.get().extent().to_vec()
+    pub fn get_extent(&self) -> Array {
+        extent_js(&self.get().extent())
     }
     #[wasm_bindgen(js_name = clone)]
     pub fn clone_circle(&self) -> CircleGeom {
@@ -396,6 +399,11 @@ pub(crate) fn wrap_geometry(g: Geometry, owner: Option<Weak<FeatureCell>>) -> Js
         // GeometryCollection: not exposed as a class.
         _ => JsValue::UNDEFINED,
     }
+}
+
+/// A plain array (upstream returns plain arrays, not typed arrays).
+fn extent_js(e: &[f64; 4]) -> Array {
+    e.iter().map(|v| JsValue::from_f64(*v)).collect()
 }
 
 fn pair_js(c: [f64; 2]) -> JsValue {

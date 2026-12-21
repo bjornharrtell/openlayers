@@ -784,3 +784,47 @@ Known remaining gaps (cause in parentheses):
   readProjection, last-digit float differences after reprojection.
 - Non-wrapping projections: `wrapX` uses `isGlobal() && extent` as
   `canWrapX` (like upstream) via the registered projection.
+
+## Phase 9 step 2b: geometry and style facade gaps
+
+Parity run (10 affected upstream files, `--no-render` subset): before 64
+passed / 192 failed, after 129 passed / 127 failed.
+
+Done:
+- Geometry classes: `getLayout`, `getStride`, `getFlatCoordinates` (XY
+  only, plain array), `containsXY`, `getSimplifiedGeometry`, `getExtent`
+  as a plain array (was a Float64Array, which failed deepEqual).
+  `getPoints/getPoint/appendPoint` (MultiPoint),
+  `getLineStrings/getLineString/appendLineString` (MultiLineString),
+  `getPolygons/getPolygon/appendPolygon` (MultiPolygon),
+  `getLinearRings/getLinearRing` (Polygon; rings are LineStrings, there is
+  no LinearRing class).
+- `getCoordinateAtM` on LineString and MultiLineString: M is the length
+  along the parts (no stored M), `interpolate` counts gaps
+  (`ol-geom/src/measure.rs`, native tests).
+- Circle geometry: `getLayout`, `getStride`, `getFlatCoordinates`, `rotate`.
+- Styles: `clone()` on Fill, Stroke, Circle, RegularShape, Icon, Text,
+  Style. Getters: Fill/Stroke (color as `[r,g,b,a]`, width, cap, join,
+  dash, offset, miter limit), Circle (radius, fill, stroke), RegularShape
+  (points, radius, radius2, angle, rotation, fill, stroke, size,
+  imageSize, origin, anchor), Text (fill, stroke, background*, offsets,
+  scale, rotation, rotateWithView + setter, align, baseline, placement,
+  maxAngle, overflow, padding), Style (fill, stroke).
+- `RegularShape` options no longer validated: upstream accepts missing
+  `points`/`radius` (shape draws nothing). Only negative or NaN rejected.
+  `ol-web/src/style_calc.rs` ports `calculateLineJoinSize_` for `getSize`.
+- `createDefaultStyle` exported from `ol/style/Style.js`
+  (`style_fns.rs`). `layer.getStyle()` still returns `undefined` for the
+  default style, so `Vector.test.js` getStyle identity check still fails
+  where it compares with the function.
+
+Not done:
+- Z/M storage: geo-types keeps XY only, so `getCoordinates` of Z/M
+  geometries, `XYM`/`XYZM` layouts and M-based `getCoordinateAtM` fail.
+- `applyTransform`, `setProperties`, `getInteriorPoints`,
+  `getFlatMidpoints`, `setFlatCoordinates`, Circle `on`/`getSimplifiedGeometry`
+  (no event system on geometries), `getTransformFromProjections`.
+- Styles: `setColor`/`getKey` on Fill (immutable), `getDisplacement`,
+  `setOpacity`, `getOptional`, `getRepeat`, `getImage` (canvas),
+  `createPath_` (private), `scale`/`displacement` on RegularShape.
+- Geometry-valued getters return new wrappers, not shared state.

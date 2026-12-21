@@ -21,6 +21,7 @@
   "transform_scale",
   "transform_toString",
   "transform_translate",
+  "style_createDefaultStyle",
   "Attribution",
   "Circle",
   "CircleGeometry",
@@ -367,6 +368,7 @@
    "default": "facade:MultiPolygon"
   },
   "ol/style/Style.js": {
+   "createDefaultStyle": "facade:style_createDefaultStyle",
    "default": "facade:Style"
   },
   "ol/style/Fill.js": {

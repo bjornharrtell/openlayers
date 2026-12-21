@@ -4,6 +4,7 @@ pub mod circle;
 pub mod extent;
 pub mod feature;
 pub mod flat;
+pub mod measure;
 pub mod query;
 pub mod simplify;
 

@@ -104,13 +104,15 @@ pub struct RegularShapeOpts {
     pub stroke: Option<Stroke>,
 }
 
-/// `new RegularShape({...})`; `points` (>= 2) and `radius` are required.
+/// `new RegularShape({...})`; `points` and `radius` are optional (as upstream).
 pub fn regular_shape(o: &RegularShapeOpts) -> Result<RegularShape, String> {
-    let points = o.points.ok_or("RegularShape: points is required")?;
-    if !(points.is_finite() && points >= 2.0) {
-        return Err("RegularShape: points must be a number >= 2".into());
+    // Upstream does not validate: missing `points`/`radius` give a shape that
+    // draws nothing (points 0, radius 0). Only invalid numbers are rejected.
+    let points = o.points.unwrap_or(0.0);
+    if points.is_nan() || points < 0.0 {
+        return Err("RegularShape: points must be a non-negative number".into());
     }
-    let radius = o.radius.ok_or("RegularShape: radius is required")?;
+    let radius = o.radius.unwrap_or(0.0);
     if !(radius.is_finite() && radius >= 0.0) {
         return Err("RegularShape: radius must be a non-negative number".into());
     }
@@ -445,9 +447,10 @@ mod tests {
             (r.points, r.radius, r.radius2, r.rotation),
             (5, 10.0, Some(4.0), 0.5)
         );
-        assert!(regular_shape(&RegularShapeOpts::default()).is_err());
+        let none = regular_shape(&RegularShapeOpts::default()).unwrap();
+        assert_eq!((none.points, none.radius), (0, 0.0));
         assert!(regular_shape(&RegularShapeOpts {
-            points: Some(4.0),
+            radius: Some(-1.0),
             ..Default::default()
         })
         .is_err());
