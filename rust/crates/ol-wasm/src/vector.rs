@@ -9,7 +9,9 @@ use ol_render::style::{
     CircleStyle, FeatureStyle, Fill as RFill, IconStyle, ImageStyle, RegularShape as RRegularShape,
     Stroke as RStroke, TextStyle,
 };
-use ol_web::geomjson::{coordinates, from_geojson, from_kind_coords, type_name};
+use ol_web::geomjson::{
+    coordinates, first_last_full, from_geojson, from_kind_coords_with_layout, type_name,
+};
 use ol_web::style_spec::{self, IconOpts, RegularShapeOpts, StrokeOpts, TextOpts};
 use ol_web::vector::{FeatureCell, SourceCell, StyleDef, StyleGeometry};
 use serde_json::Value;
@@ -110,9 +112,9 @@ impl GeomHandle {
             owner: RefCell::new(owner),
         })
     }
-    fn set_coordinates(&self, c: &JsValue) -> Result<(), JsValue> {
+    fn set_coordinates(&self, c: &JsValue, layout: Option<&str>) -> Result<(), JsValue> {
         let kind = type_name(&self.geom.borrow());
-        let g = from_kind_coords(kind, &js_to_json(c)).map_err(err)?;
+        let g = from_kind_coords_with_layout(kind, &js_to_json(c), layout).map_err(err)?;
         self.replace(g);
         Ok(())
     }
@@ -140,8 +142,13 @@ macro_rules! geometry_class {
         impl $rust {
             /// Coordinates in the map projection (EPSG:3857 by default).
             #[wasm_bindgen(constructor)]
-            pub fn new(coordinates: &JsValue) -> Result<$rust, JsValue> {
-                let g = from_kind_coords($kind, &js_to_json(coordinates)).map_err(err)?;
+            pub fn new(coordinates: &JsValue, layout: Option<String>) -> Result<$rust, JsValue> {
+                let g = from_kind_coords_with_layout(
+                    $kind,
+                    &js_to_json(coordinates),
+                    layout.as_deref(),
+                )
+                .map_err(err)?;
                 Ok($rust {
                     h: Reg::new(GeomHandle::rc(g, None)),
                 })
@@ -161,8 +168,12 @@ macro_rules! geometry_class {
             /// Replaces the coordinates; a geometry obtained from a feature
             /// updates that feature (index and redraw).
             #[wasm_bindgen(js_name = setCoordinates)]
-            pub fn set_coordinates(&self, c: &JsValue) -> Result<(), JsValue> {
-                self.h.rc.set_coordinates(c)
+            pub fn set_coordinates(
+                &self,
+                c: &JsValue,
+                layout: Option<String>,
+            ) -> Result<(), JsValue> {
+                self.h.rc.set_coordinates(c, layout.as_deref())
             }
             #[wasm_bindgen(js_name = getExtent)]
             pub fn get_extent(&self) -> Array {
@@ -233,13 +244,21 @@ macro_rules! geometry_class {
             }
             #[wasm_bindgen(js_name = getFirstCoordinate)]
             pub fn get_first_coordinate(&self) -> JsValue {
-                ol_web::geomjson::first_last(&self.h.rc.current())
-                    .map_or(JsValue::UNDEFINED, |(f, _)| pair_js(f))
+                first_last_full(&self.h.rc.current()).map_or(JsValue::UNDEFINED, |(f, _)| {
+                    f.into_iter()
+                        .map(JsValue::from_f64)
+                        .collect::<Array>()
+                        .into()
+                })
             }
             #[wasm_bindgen(js_name = getLastCoordinate)]
             pub fn get_last_coordinate(&self) -> JsValue {
-                ol_web::geomjson::first_last(&self.h.rc.current())
-                    .map_or(JsValue::UNDEFINED, |(_, l)| pair_js(l))
+                first_last_full(&self.h.rc.current()).map_or(JsValue::UNDEFINED, |(_, l)| {
+                    l.into_iter()
+                        .map(JsValue::from_f64)
+                        .collect::<Array>()
+                        .into()
+                })
             }
             /// Planar length (map units); lines and polygon rings.
             #[wasm_bindgen(js_name = getLength)]

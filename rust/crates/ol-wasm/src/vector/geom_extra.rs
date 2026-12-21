@@ -32,10 +32,13 @@ macro_rules! common_extra {
             pub fn get_stride(&self) -> u32 {
                 self.h.rc().current().layout.stride() as u32
             }
-            /// Interleaved XY of all vertices (a copy).
+            /// Interleaved flat coordinates of all vertices (including Z/M when present).
             #[wasm_bindgen(js_name = getFlatCoordinates)]
             pub fn get_flat_coordinates(&self) -> Array {
-                geom_parts::flat_xy(&self.h.rc().current())
+                self.h
+                    .rc()
+                    .current()
+                    .flat_coordinates()
                     .into_iter()
                     .map(JsValue::from_f64)
                     .collect()

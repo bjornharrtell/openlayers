@@ -15,8 +15,7 @@ pub use feature::Feature;
 pub use geo_types;
 use geo_types::{Coord, Geometry as G, LineString, Polygon};
 
-/// Coordinate layout (as in ol/geom/Geometry). Z and M values are not
-/// stored by geo-types; the layout records what the source had.
+/// Coordinate layout (as in ol/geom/Geometry).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Layout {
     #[default]
@@ -34,12 +33,28 @@ impl Layout {
             Layout::XYZM => 4,
         }
     }
+    pub fn extra_stride(self) -> usize {
+        self.stride() - 2
+    }
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "XY" => Some(Layout::XY),
+            "XYZ" => Some(Layout::XYZ),
+            "XYM" => Some(Layout::XYM),
+            "XYZM" => Some(Layout::XYZM),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Geometry {
     pub geom: G<f64>,
     pub layout: Layout,
+    /// Optional per-vertex extra values (Z, M, or Z,M interleaved) in the
+    /// same vertex traversal order as `geom`. Empty for `Layout::XY` or when
+    /// extra values were not supplied.
+    pub extra: Vec<f64>,
 }
 
 impl Geometry {
@@ -47,10 +62,63 @@ impl Geometry {
         Self {
             geom,
             layout: Layout::XY,
+            extra: Vec::new(),
         }
     }
     pub fn with_layout(geom: G<f64>, layout: Layout) -> Self {
-        Self { geom, layout }
+        Self {
+            geom,
+            layout,
+            extra: Vec::new(),
+        }
+    }
+    pub fn with_layout_and_extra(geom: G<f64>, layout: Layout, extra: Vec<f64>) -> Self {
+        Self {
+            geom,
+            layout,
+            extra,
+        }
+    }
+    /// Extra values (`[z]`, `[m]`, or `[z, m]`) for vertex `index` in flat
+    /// traversal order, or `&[]` if absent.
+    pub fn extra_for_vertex(&self, index: usize) -> &[f64] {
+        let es = self.layout.extra_stride();
+        if es == 0 {
+            return &[];
+        }
+        let start = index.saturating_mul(es);
+        let end = start.saturating_add(es);
+        self.extra.get(start..end).unwrap_or(&[])
+    }
+    /// Interleaved flat coordinates (`[x, y, ...extra]`) in traversal order.
+    pub fn flat_coordinates(&self) -> Vec<f64> {
+        let es = self.layout.extra_stride();
+        let mut out = Vec::new();
+        let mut idx = 0usize;
+        let _ = transform_dyn(&self.geom, &mut |c| {
+            out.push(c.x);
+            out.push(c.y);
+            if es > 0 {
+                let start = idx * es;
+                if let Some(slice) = self.extra.get(start..start + es) {
+                    out.extend_from_slice(slice);
+                } else {
+                    out.resize(out.len() + es, 0.0);
+                }
+            }
+            idx += 1;
+            c
+        });
+        out
+    }
+    /// Count of vertices in flat traversal order.
+    pub fn vertex_count(&self) -> usize {
+        let mut n = 0usize;
+        let _ = transform_dyn(&self.geom, &mut |c| {
+            n += 1;
+            c
+        });
+        n
     }
     pub fn extent(&self) -> [f64; 4] {
         extent::geometry_extent(&self.geom)
@@ -65,6 +133,7 @@ impl Geometry {
         Geometry {
             geom: transform(&self.geom, f),
             layout: self.layout,
+            extra: self.extra.clone(),
         }
     }
     pub fn distance_to_point(&self, p: [f64; 2]) -> Option<f64> {
@@ -115,7 +184,8 @@ impl Geometry {
     pub fn simplify(&self, tolerance: f64) -> Geometry {
         Geometry {
             geom: simplify::simplify_geometry(&self.geom, tolerance),
-            layout: self.layout,
+            layout: Layout::XY,
+            extra: Vec::new(),
         }
     }
 }
@@ -188,5 +258,21 @@ mod tests {
         let mut f = Feature::with_geometry(Geometry::new(G::Point(Point::new(0.0, 0.0))));
         f.set("a", serde_json::json!(1));
         assert_eq!(f.get("a"), Some(&serde_json::json!(1)));
+    }
+    #[test]
+    fn preserves_zm_extra_on_transform() {
+        let g = Geometry::with_layout_and_extra(
+            G::Point(Point::new(1.0, 2.0)),
+            Layout::XYZM,
+            vec![3.0, 4.0],
+        );
+        assert_eq!(g.flat_coordinates(), vec![1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(g.extra_for_vertex(0), &[3.0, 4.0]);
+        let t = g.translate(10.0, 20.0);
+        assert_eq!(t.layout, Layout::XYZM);
+        assert_eq!(t.flat_coordinates(), vec![11.0, 22.0, 3.0, 4.0]);
+        let s = g.simplify(0.0);
+        assert_eq!(s.layout, Layout::XY);
+        assert!(s.extra.is_empty());
     }
 }

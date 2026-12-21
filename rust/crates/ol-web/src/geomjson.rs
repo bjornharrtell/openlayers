@@ -9,6 +9,30 @@ pub fn from_kind_coords(kind: &str, coords: &Value) -> Result<Geometry, String> 
     from_geojson(&json!({"type": kind, "coordinates": coords}))
 }
 
+/// Build a geometry with an explicit optional OpenLayers layout (`"XY"`,
+/// `"XYZ"`, `"XYM"`, `"XYZM"`). When `layout` is `"XYM"` and coordinates have
+/// 3 elements, the 3rd element is preserved as M.
+pub fn from_kind_coords_with_layout(
+    kind: &str,
+    coords: &Value,
+    layout: Option<&str>,
+) -> Result<Geometry, String> {
+    let mut g = from_kind_coords(kind, coords)?;
+    if let Some(l) = layout.and_then(ol_geom::Layout::parse) {
+        g.layout = l;
+        let es = l.extra_stride();
+        let n = g.vertex_count();
+        if es == 0 {
+            g.extra.clear();
+        } else if g.extra.len() < n * es {
+            g.extra.resize(n * es, 0.0);
+        } else if g.extra.len() > n * es {
+            g.extra.truncate(n * es);
+        }
+    }
+    Ok(g)
+}
+
 /// Geometry from a GeoJSON geometry object.
 pub fn from_geojson(v: &Value) -> Result<Geometry, String> {
     ol_format::geojson::read_geometry(&v.to_string()).map_err(|e| e.to_string())
@@ -188,6 +212,18 @@ pub fn sphere_area(g: &Geometry, projection: &str, radius: f64) -> Result<f64, S
 pub fn first_last(g: &Geometry) -> Option<([f64; 2], [f64; 2])> {
     let flat = flat_coords(g);
     Some((*flat.first()?, *flat.last()?))
+}
+
+/// First and last full coordinate (including Z/M when present).
+pub fn first_last_full(g: &Geometry) -> Option<(Vec<f64>, Vec<f64>)> {
+    let stride = g.layout.stride();
+    let flat = g.flat_coordinates();
+    if flat.len() < stride || stride == 0 {
+        return None;
+    }
+    let first = flat[..stride].to_vec();
+    let last = flat[flat.len() - stride..].to_vec();
+    Some((first, last))
 }
 
 /// All vertices in order.
