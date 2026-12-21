@@ -47,7 +47,11 @@ fn extent_arg(v: &JsValue) -> Option<[f64; 4]> {
     for (i, slot) in e.iter_mut().enumerate() {
         *slot = a.get(i as u32).as_f64()?;
     }
-    Some(e)
+    // The API takes the extent in the user projection (`useGeographic`).
+    Some(ol_web::userproj::from_user_extent(
+        e,
+        &crate::active_view_code(),
+    ))
 }
 
 fn background_of(v: &JsValue) -> Background {
@@ -148,6 +152,7 @@ fn get_prop(cell: &LayerCell, key: &str) -> JsValue {
         "minZoom" => n(l.min_zoom),
         "maxZoom" => n(l.max_zoom),
         "extent" => l.extent.map_or(JsValue::UNDEFINED, |e| {
+            let e = ol_web::userproj::to_user_extent(e, &crate::active_view_code());
             e.iter().map(|v| n(*v)).collect::<Array>().into()
         }),
         "className" => JsValue::from_str(&o.class_name),
