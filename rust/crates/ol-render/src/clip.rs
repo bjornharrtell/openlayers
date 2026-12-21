@@ -39,6 +39,12 @@ pub fn premultiplied(c: [f32; 4], opacity: f32) -> [f32; 4] {
     [c[0] * a, c[1] * a, c[2] * a, a]
 }
 
+/// Whether exact stencil clipping is needed for a layer `extent` (the
+/// framebuffer scissor is only exact when the view is not rotated).
+pub fn extent_clip_needed(rotation: f64, extent: Option<[f64; 4]>) -> bool {
+    extent.is_some() && rotation.abs() > 1e-6
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,5 +69,15 @@ mod tests {
         let q = extent_quad(&[0.0, 1.0, 2.0, 3.0]);
         assert_eq!(q[0], [0.0, 3.0]);
         assert_eq!(q[5], [2.0, 1.0]);
+    }
+
+    #[test]
+    fn stencil_clip_only_when_rotated_with_extent() {
+        let e = Some([0.0, 0.0, 10.0, 10.0]);
+        assert!(!extent_clip_needed(0.0, e));
+        assert!(!extent_clip_needed(1e-9, e));
+        assert!(!extent_clip_needed(0.5, None));
+        assert!(extent_clip_needed(0.5, e));
+        assert!(extent_clip_needed(-0.1, e));
     }
 }

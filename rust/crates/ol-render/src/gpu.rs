@@ -1,6 +1,6 @@
 //! wgpu renderer (WebGPU only; wasm32 only). Draws XYZ tiles then vector
 //! fill/stroke.
-use crate::clip::{extent_quad, premultiplied, LayerClip};
+use crate::clip::{extent_clip_needed, extent_quad, premultiplied, LayerClip};
 use crate::images::{image_quad, stage_order, ImageLayerSpec, Stage};
 use crate::label::{ImageProvider, TextProvider};
 use crate::overlay::{overlay_matrix, Settle, ViewState};
@@ -57,6 +57,12 @@ pub struct Renderer {
     config: wgpu::SurfaceConfiguration,
     color_pipe: wgpu::RenderPipeline,
     tex_pipe: wgpu::RenderPipeline,
+    /// Stencil pipelines for exact rotated layer-extent clipping.
+    stencil_write_pipe: wgpu::RenderPipeline,
+    color_pipe_clip: wgpu::RenderPipeline,
+    tex_pipe_clip: wgpu::RenderPipeline,
+    stencil_tex: wgpu::Texture,
+    stencil_view: wgpu::TextureView,
     uniform: wgpu::Buffer,
     uniform_bind: wgpu::BindGroup,
     tex_layout: wgpu::BindGroupLayout,
@@ -211,7 +217,59 @@ impl Renderer {
             ..Default::default()
         });
         let attrs = wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4];
-        let mk = |layouts: &[Option<&wgpu::BindGroupLayout>], fs: &str| {
+        let stencil_face =
+            |cmp: wgpu::CompareFunction, pass_op: wgpu::StencilOperation| wgpu::StencilFaceState {
+                compare: cmp,
+                fail_op: wgpu::StencilOperation::Keep,
+                depth_fail_op: wgpu::StencilOperation::Keep,
+                pass_op,
+            };
+        let ds_always = wgpu::DepthStencilState {
+            format: wgpu::TextureFormat::Stencil8,
+            depth_write_enabled: Some(false),
+            depth_compare: Some(wgpu::CompareFunction::Always),
+            stencil: wgpu::StencilState {
+                front: stencil_face(wgpu::CompareFunction::Always, wgpu::StencilOperation::Keep),
+                back: stencil_face(wgpu::CompareFunction::Always, wgpu::StencilOperation::Keep),
+                read_mask: 0xff,
+                write_mask: 0x00,
+            },
+            bias: wgpu::DepthBiasState::default(),
+        };
+        let ds_write = wgpu::DepthStencilState {
+            format: wgpu::TextureFormat::Stencil8,
+            depth_write_enabled: Some(false),
+            depth_compare: Some(wgpu::CompareFunction::Always),
+            stencil: wgpu::StencilState {
+                front: stencil_face(
+                    wgpu::CompareFunction::Always,
+                    wgpu::StencilOperation::Replace,
+                ),
+                back: stencil_face(
+                    wgpu::CompareFunction::Always,
+                    wgpu::StencilOperation::Replace,
+                ),
+                read_mask: 0xff,
+                write_mask: 0xff,
+            },
+            bias: wgpu::DepthBiasState::default(),
+        };
+        let ds_test = wgpu::DepthStencilState {
+            format: wgpu::TextureFormat::Stencil8,
+            depth_write_enabled: Some(false),
+            depth_compare: Some(wgpu::CompareFunction::Always),
+            stencil: wgpu::StencilState {
+                front: stencil_face(wgpu::CompareFunction::Equal, wgpu::StencilOperation::Keep),
+                back: stencil_face(wgpu::CompareFunction::Equal, wgpu::StencilOperation::Keep),
+                read_mask: 0xff,
+                write_mask: 0x00,
+            },
+            bias: wgpu::DepthBiasState::default(),
+        };
+        let mk = |layouts: &[Option<&wgpu::BindGroupLayout>],
+                  fs: &str,
+                  ds: wgpu::DepthStencilState,
+                  write_mask: wgpu::ColorWrites| {
             let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: None,
                 bind_group_layouts: layouts,
@@ -237,18 +295,47 @@ impl Renderer {
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
                         blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
-                        write_mask: wgpu::ColorWrites::ALL,
+                        write_mask,
                     })],
                 }),
                 primitive: wgpu::PrimitiveState::default(),
-                depth_stencil: None,
+                depth_stencil: Some(ds),
                 multisample: wgpu::MultisampleState::default(),
                 multiview_mask: None,
                 cache: None,
             })
         };
-        let color_pipe = mk(&[Some(&ubl)], "fs_color");
-        let tex_pipe = mk(&[Some(&ubl), Some(&tex_layout)], "fs_tex");
+        let color_pipe = mk(
+            &[Some(&ubl)],
+            "fs_color",
+            ds_always.clone(),
+            wgpu::ColorWrites::ALL,
+        );
+        let tex_pipe = mk(
+            &[Some(&ubl), Some(&tex_layout)],
+            "fs_tex",
+            ds_always,
+            wgpu::ColorWrites::ALL,
+        );
+        let stencil_write_pipe = mk(
+            &[Some(&ubl)],
+            "fs_color",
+            ds_write,
+            wgpu::ColorWrites::empty(),
+        );
+        let color_pipe_clip = mk(
+            &[Some(&ubl)],
+            "fs_color",
+            ds_test.clone(),
+            wgpu::ColorWrites::ALL,
+        );
+        let tex_pipe_clip = mk(
+            &[Some(&ubl), Some(&tex_layout)],
+            "fs_tex",
+            ds_test,
+            wgpu::ColorWrites::ALL,
+        );
+        let (stencil_tex, stencil_view) = Self::make_stencil(&device, w, h);
         Ok(Self {
             surface,
             device,
@@ -256,6 +343,11 @@ impl Renderer {
             config,
             color_pipe,
             tex_pipe,
+            stencil_write_pipe,
+            color_pipe_clip,
+            tex_pipe_clip,
+            stencil_tex,
+            stencil_view,
             uniform,
             uniform_bind,
             tex_layout,
@@ -732,10 +824,33 @@ impl Renderer {
         }
     }
 
+    fn make_stencil(device: &wgpu::Device, w: u32, h: u32) -> (wgpu::Texture, wgpu::TextureView) {
+        let tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("extent-stencil"),
+            size: wgpu::Extent3d {
+                width: w.max(1),
+                height: h.max(1),
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Stencil8,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let view = tex.create_view(&Default::default());
+        (tex, view)
+    }
+
     pub fn resize(&mut self, w: u32, h: u32) {
         self.config.width = w.max(1);
         self.config.height = h.max(1);
         self.surface.configure(&self.device, &self.config);
+        let (st, sv) = Self::make_stencil(&self.device, self.config.width, self.config.height);
+        self.stencil_tex = st;
+        self.stencil_view = sv;
     }
 
     pub fn size(&self) -> (u32, u32) {
@@ -1114,26 +1229,98 @@ impl Renderer {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.stencil_view,
+                    depth_ops: None,
+                    stencil_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(0),
+                        store: wgpu::StoreOp::Discard,
+                    }),
+                }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.tex_pipe);
+            let mut next_stencil_ref: u32 = 1;
             let full = [0, 0, self.config.width, self.config.height];
             let set_clip = |pass: &mut wgpu::RenderPass<'_>, c: &LayerClip| {
                 let s = c.scissor.unwrap_or(full);
                 pass.set_scissor_rect(s[0], s[1], s[2], s[3]);
             };
+            let rot = view.rotation();
+            let mut mask_bufs: Vec<wgpu::Buffer> = Vec::new();
+            for (_ub, _draws, clip, _bg) in &layer_draws {
+                if extent_clip_needed(rot, clip.extent) {
+                    if let Some(ext) = clip.extent {
+                        let verts: Vec<Vertex> = extent_quad(&ext)
+                            .iter()
+                            .map(|p| Vertex {
+                                pos: *p,
+                                a: [0.0; 4],
+                            })
+                            .collect();
+                        if let Some(b) = self.buf(&verts) {
+                            mask_bufs.push(b);
+                        }
+                    }
+                }
+            }
+            let offset_v = self.slots.len().saturating_sub(self.extra_layers.len());
+            let mut vmask_bufs: Vec<Option<wgpu::Buffer>> = Vec::with_capacity(self.slots.len());
+            for (i, _slot) in self.slots.iter().enumerate() {
+                let clip = i
+                    .checked_sub(offset_v)
+                    .and_then(|k| self.vector_clips.get(k))
+                    .copied()
+                    .unwrap_or_default();
+                let mb = if !clip.hidden && extent_clip_needed(rot, clip.extent) {
+                    clip.extent.and_then(|ext| {
+                        let verts: Vec<Vertex> = extent_quad(&ext)
+                            .iter()
+                            .map(|p| Vertex {
+                                pos: *p,
+                                a: [0.0; 4],
+                            })
+                            .collect();
+                        self.buf(&verts)
+                    })
+                } else {
+                    None
+                };
+                vmask_bufs.push(mb);
+            }
+            let mut mask_idx = 0usize;
             for (ub, draws, clip, bg) in &layer_draws {
                 set_clip(&mut pass, clip);
+                let use_stencil = extent_clip_needed(rot, clip.extent)
+                    && mask_idx < mask_bufs.len()
+                    && next_stencil_ref < 256;
+                if use_stencil {
+                    pass.set_stencil_reference(next_stencil_ref);
+                    pass.set_pipeline(&self.stencil_write_pipe);
+                    pass.set_bind_group(0, &self.uniform_bind, &[]);
+                    pass.set_vertex_buffer(0, mask_bufs[mask_idx].slice(..));
+                    pass.draw(0..6, 0..1);
+                    mask_idx += 1;
+                    next_stencil_ref += 1;
+                }
+                let cp = if use_stencil {
+                    &self.color_pipe_clip
+                } else {
+                    &self.color_pipe
+                };
+                let tp = if use_stencil {
+                    &self.tex_pipe_clip
+                } else {
+                    &self.tex_pipe
+                };
                 if let Some(b) = bg {
-                    pass.set_pipeline(&self.color_pipe);
+                    pass.set_pipeline(cp);
                     pass.set_bind_group(0, *ub, &[]);
                     pass.set_vertex_buffer(0, b.slice(..));
                     pass.draw(0..6, 0..1);
-                    pass.set_pipeline(&self.tex_pipe);
                 }
+                pass.set_pipeline(tp);
                 pass.set_bind_group(0, *ub, &[]);
                 for (b, bind) in draws {
                     pass.set_bind_group(1, *bind, &[]);
@@ -1150,7 +1337,6 @@ impl Renderer {
                 pass.draw_indexed(0..*n, 0, 0..1);
             }
             // Rasterized vector layers, composited over the tiles in order.
-            pass.set_pipeline(&self.tex_pipe);
             let offset = self.slots.len().saturating_sub(self.extra_layers.len());
             for (i, slot) in self.slots.iter().enumerate() {
                 let clip = i
@@ -1162,14 +1348,33 @@ impl Renderer {
                     continue;
                 }
                 set_clip(&mut pass, &clip);
+                let use_stencil = vmask_bufs[i].is_some() && next_stencil_ref < 256;
+                if use_stencil {
+                    pass.set_stencil_reference(next_stencil_ref);
+                    pass.set_pipeline(&self.stencil_write_pipe);
+                    pass.set_bind_group(0, &self.uniform_bind, &[]);
+                    pass.set_vertex_buffer(0, vmask_bufs[i].as_ref().unwrap().slice(..));
+                    pass.draw(0..6, 0..1);
+                    next_stencil_ref += 1;
+                }
+                let cp = if use_stencil {
+                    &self.color_pipe_clip
+                } else {
+                    &self.color_pipe
+                };
+                let tp = if use_stencil {
+                    &self.tex_pipe_clip
+                } else {
+                    &self.tex_pipe
+                };
                 if let Some(Some(b)) = vbgs.get(i) {
-                    pass.set_pipeline(&self.color_pipe);
+                    pass.set_pipeline(cp);
                     pass.set_bind_group(0, &self.uniform_bind, &[]);
                     pass.set_vertex_buffer(0, b.slice(..));
                     pass.draw(0..6, 0..1);
-                    pass.set_pipeline(&self.tex_pipe);
                 }
                 if let Some(o) = &slot.overlay {
+                    pass.set_pipeline(tp);
                     pass.set_bind_group(0, &slot.bind, &[]);
                     pass.set_bind_group(1, &o.bind, &[]);
                     pass.set_vertex_buffer(0, o.quad.slice(..));
