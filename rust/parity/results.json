@@ -1,0 +1,575 @@
+{
+ "counts": {
+  "browser": {
+   "blocked": 158,
+   "candidate": 14,
+   "skipped": 0,
+   "total": 172
+  },
+  "node": {
+   "blocked": 62,
+   "candidate": 14,
+   "skipped": 0,
+   "total": 76
+  },
+  "rendering": {
+   "blocked": 120,
+   "candidate": 120,
+   "skipped": 0,
+   "total": 240
+  }
+ },
+ "files": {
+  "test/browser/spec/ol/color.test.js": {
+   "error": "failed to parse \"violet\" as color (x1); failed to parse \"wheat\" as color (x1); failed to parse \"hsla(84, 51%, 87%, 0.7)\" as color (x1)",
+   "errors": {
+    "AssertionError: expected false to equal true": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"hsl(oops)\" as color'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"hsla(5)\" as color'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"oops\" as color'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"rgb(garbage)\" as col\u2026'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"rgba(42)\" as color'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"tuesday\" as color'": 1,
+    "failed to parse \"hsl(0 80% 50% / 25%)\" as color": 1,
+    "failed to parse \"hsl(150deg 30% 60%)\" as color": 1,
+    "failed to parse \"hsl(210deg 68% 80.39%)\" as color": 1,
+    "failed to parse \"hsl(46, 24%, 82%)\" as color": 1,
+    "failed to parse \"hsl(50 80% 40%)\" as color": 1,
+    "failed to parse \"hsla(84, 51%, 87%, 0.7)\" as color": 1,
+    "failed to parse \"hwb(50deg 30% 40%)\" as color": 1,
+    "failed to parse \"lch(0% 0 0)\" as color": 1,
+    "failed to parse \"lch(100% 0 0)\" as color": 1,
+    "failed to parse \"lch(29.57% 131.21 306.29)\" as color": 1,
+    "failed to parse \"lch(29.78% 104.55 328.23)\" as color": 1,
+    "failed to parse \"lch(51.87% 44.55 102.85)\" as color": 1,
+    "failed to parse \"lch(54.29% 106.84 40.85)\" as color": 1,
+    "failed to parse \"lch(60.32% 96.98 328.23)\" as color": 1,
+    "failed to parse \"lch(74.93% 106.84 70.85)\" as color": 1,
+    "failed to parse \"lch(87.73% 119.78 136.02)\" as color": 1,
+    "failed to parse \"lch(90.14% 19.31 86.29)\" as color": 1,
+    "failed to parse \"lch(97.61% 94.48 102.85)\" as color": 1,
+    "failed to parse \"lch(from rgba(234 56 78 / 90%) l c h)\" as color": 1,
+    "failed to parse \"violet\" as color": 1,
+    "failed to parse \"wheat\" as color": 1
+   },
+   "failed": 28,
+   "passed": 10,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/control/fullscreen.test.js": {
+   "error": "TypeError: Cannot read properties of undefined (reading 'className') (x2); AssertionError: expected undefined to equal <span></span> (x2); AssertionError: expected undefined to be an instance of Text (x1)",
+   "errors": {
+    "AssertionError: expected undefined to be an instance of Text": 1,
+    "AssertionError: expected undefined to equal <span></span>": 2,
+    "TypeError: Cannot read properties of undefined (reading 'className')": 2,
+    "TypeError: Cannot read properties of undefined (reading 'data')": 1
+   },
+   "failed": 6,
+   "passed": 1,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/control/rotate.test.js": {
+   "error": "",
+   "errors": {},
+   "failed": 0,
+   "passed": 1,
+   "skipped": 0,
+   "status": "passed"
+  },
+  "test/browser/spec/ol/control/scaleline.test.js": {
+   "error": "TypeError: ctrl.setMap is not a function (x26); TypeError: ctrl.getUnits is not a function (x3); AssertionError: expected undefined to equal 4711 (x2)",
+   "errors": {
+    "AssertionError: expected undefined to equal 4711": 2,
+    "AssertionError: expected undefined to equal 64": 1,
+    "AssertionError: expected undefined to equal [Function myRender]": 1,
+    "TypeError: Cannot read properties of undefined (reading 'innerText')": 1,
+    "TypeError: ctrl.getUnits is not a function": 3,
+    "TypeError: ctrl.setMap is not a function": 26,
+    "TypeError: map.setView is not a function": 1
+   },
+   "failed": 35,
+   "passed": 3,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/control/zoom.test.js": {
+   "error": "",
+   "errors": {},
+   "failed": 0,
+   "passed": 1,
+   "skipped": 0,
+   "status": "passed"
+  },
+  "test/browser/spec/ol/control/zoomtoextent.test.js": {
+   "error": "TypeError: control.handleZoomToExtent is not a function (x3)",
+   "errors": {
+    "TypeError: control.handleZoomToExtent is not a function": 3
+   },
+   "failed": 3,
+   "passed": 1,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/layer/Image.test.js": {
+   "error": "TypeError: map.renderSync is not a function (x1); Error: STACK_TRACE_ERROR (x1)",
+   "errors": {
+    "Error: STACK_TRACE_ERROR": 1,
+    "TypeError: map.renderSync is not a function": 1
+   },
+   "failed": 2,
+   "passed": 0,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/layer/Tile.test.js": {
+   "error": "Error: STACK_TRACE_ERROR (x3); TypeError: layer.dispose is not a function (x2); TypeError: layer.getData is not a function (x2)",
+   "errors": {
+    "Error: STACK_TRACE_ERROR": 3,
+    "TypeError: layer.dispose is not a function": 2,
+    "TypeError: layer.getData is not a function": 2,
+    "TypeError: layer.getUseInterimTilesOnError is not a function": 1,
+    "TypeError: map.renderSync is not a function": 1
+   },
+   "failed": 9,
+   "passed": 0,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/overlay.test.js": {
+   "error": "Overlay: element must be an HTMLElement (x2); TypeError: map.renderSync is not a function (x1)",
+   "errors": {
+    "Overlay: element must be an HTMLElement": 2,
+    "TypeError: map.renderSync is not a function": 1
+   },
+   "failed": 3,
+   "passed": 1,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/source/StadiaMaps.test.js": {
+   "error": "TypeError: source.getTileGrid is not a function (x2)",
+   "errors": {
+    "TypeError: source.getTileGrid is not a function": 2
+   },
+   "failed": 2,
+   "passed": 1,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/style/RegularShape.test.js": {
+   "error": "RegularShape: points is required (x10); TypeError: style.getSize is not a function (x9); TypeError: style.createPath_ is not a function (x3)",
+   "errors": {
+    "RegularShape: points is required": 10,
+    "RegularShape: radius is required": 1,
+    "TypeError: original.setOpacity is not a function": 1,
+    "TypeError: style.createPath_ is not a function": 3,
+    "TypeError: style.getSize is not a function": 9
+   },
+   "failed": 24,
+   "passed": 0,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/style/stroke.test.js": {
+   "error": "TypeError: original.clone is not a function (x3)",
+   "errors": {
+    "TypeError: original.clone is not a function": 3
+   },
+   "failed": 3,
+   "passed": 0,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/style/text.test.js": {
+   "error": "TypeError: style.getFill is not a function (x3); TypeError: original.clone is not a function (x3); TypeError: textStyle.getRotateWithView is not a function (x1)",
+   "errors": {
+    "TypeError: original.clone is not a function": 3,
+    "TypeError: style.getFill is not a function": 3,
+    "TypeError: textStyle.getRotateWithView is not a function": 1
+   },
+   "failed": 7,
+   "passed": 0,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/browser/spec/ol/transform.test.js": {
+   "error": "Error: not provided by facade: ol/transform.js#makeScale (x2); Error: not provided by facade: ol/transform.js#makeInverse (x2); Error: not provided by facade: ol/transform.js#set (x1)",
+   "errors": {
+    "Error: not provided by facade: ol/transform.js#equivalent": 1,
+    "Error: not provided by facade: ol/transform.js#makeInverse": 2,
+    "Error: not provided by facade: ol/transform.js#makeScale": 2,
+    "Error: not provided by facade: ol/transform.js#set": 1,
+    "Error: not provided by facade: ol/transform.js#setFromArray": 1
+   },
+   "failed": 7,
+   "passed": 11,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/View.test.js": {
+   "error": "TypeError: view.setResolutions is not a function (x5); Error: not provided by facade: ol/View.js#withZoom (x2); TypeError: view.setMaxResolution is not a function (x2)",
+   "errors": {
+    "Error: not provided by facade: ol/View.js#withExtentCenter": 1,
+    "Error: not provided by facade: ol/View.js#withHigherResolutions": 1,
+    "Error: not provided by facade: ol/View.js#withLowerResolutions": 1,
+    "Error: not provided by facade: ol/View.js#withZoom": 2,
+    "Error: not provided by facade: ol/proj.js#addCommon": 1,
+    "TypeError: view.setExtent is not a function": 2,
+    "TypeError: view.setMaxResolution is not a function": 2,
+    "TypeError: view.setMinResolution is not a function": 2,
+    "TypeError: view.setResolutions is not a function": 5
+   },
+   "failed": 17,
+   "passed": 0,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/color.test.js": {
+   "error": "AssertionError: expected [ 1, 2, 3, 0.4 ] to equal [ 1, 2, 3, 0.4 ] (x1); AssertionError: expected undefined to equal 'failed to parse \"#ab\" as color' (x1); AssertionError: expected undefined to equal 'failed to parse \"#xyz123\" as color' (x1)",
+   "errors": {
+    "AssertionError: expected 'assert.fail()' to equal 'failed to parse \"rgb(0%,0,0)\" as color'": 1,
+    "AssertionError: expected 'assert.fail()' to equal 'failed to parse \"rgb(1.,2,3)\" as color'": 1,
+    "AssertionError: expected [ 1, 2, 3, 0.4 ] to equal [ 1, 2, 3, 0.4 ]": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"#ab\" as color'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"#xyz123\" as color'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"rgb(0 0,0)\" as color'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"rgb(1..2,2,3)\" as co\u2026'": 1,
+    "AssertionError: expected undefined to equal 'failed to parse \"rgba(0,0,0/0)\" as co\u2026'": 1,
+    "Error: not provided by facade: ol/color.js#rgbaToLcha": 1
+   },
+   "failed": 9,
+   "passed": 31,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/coordinate.test.js": {
+   "error": "Error: not provided by facade: ol/coordinate.js#wrapX (x6); Error: not provided by facade: ol/coordinate.js#closestOnCircle (x2); expected a coordinate [x, y] (x1)",
+   "errors": {
+    "Error: not provided by facade: ol/coordinate.js#closestOnCircle": 2,
+    "Error: not provided by facade: ol/coordinate.js#wrapX": 6,
+    "TypeError: Cannot read properties of undefined (reading 'length')": 1,
+    "expected a coordinate [x, y]": 1
+   },
+   "failed": 10,
+   "passed": 27,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/extent.test.js": {
+   "error": "TypeError: _ol_extent_.intersectsSegment is not a function (x23); TypeError: _ol_extent_.coordinateRelationship is not a function (x13); TypeError: _ol_extent_.wrapX is not a function (x8)",
+   "errors": {
+    "AssertionError: expected 45 to be close to 5009377.085697311 +/- 1e-9": 2,
+    "AssertionError: expected 6 to be close to 166021.44308053964 +/- 1e-8": 1,
+    "TypeError: _ol_extent_.approximatelyEquals is not a function": 2,
+    "TypeError: _ol_extent_.coordinateRelationship is not a function": 13,
+    "TypeError: _ol_extent_.createOrUpdateFromCoordinate is not a function": 2,
+    "TypeError: _ol_extent_.createOrUpdateFromCoordinates is not a function": 4,
+    "TypeError: _ol_extent_.createOrUpdateFromRings is not a function": 4,
+    "TypeError: _ol_extent_.extendCoordinate is not a function": 1,
+    "TypeError: _ol_extent_.forEachCorner is not a function": 5,
+    "TypeError: _ol_extent_.getCorner is not a function": 4,
+    "TypeError: _ol_extent_.getDifference is not a function": 6,
+    "TypeError: _ol_extent_.intersectsSegment is not a function": 23,
+    "TypeError: _ol_extent_.wrapAndSliceX is not a function": 4,
+    "TypeError: _ol_extent_.wrapX is not a function": 8
+   },
+   "failed": 79,
+   "passed": 30,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/format/Polyline.test.js": {
+   "error": "Error: not provided by facade: ol/format/Polyline.js#encodeDeltas (x7); Error: not provided by facade: ol/format/Polyline.js#decodeDeltas (x4); AssertionError: expected [ [ -13380602.793351484, \u2026(1) ], \u2026(2) ] to deeply equal [ [ -13380602.793351483, \u2026(1) ], \u2026(2) ] (x4)",
+   "errors": {
+    "AssertionError: expected [ [ -13380602.793351484, \u2026(1) ], \u2026(2) ] to deeply equal [ [ -13380602.793351483, \u2026(1) ], \u2026(2) ]": 4,
+    "Error: not provided by facade: ol/format/Polyline.js#decodeDeltas": 4,
+    "Error: not provided by facade: ol/format/Polyline.js#decodeSignedIntegers": 2,
+    "Error: not provided by facade: ol/format/Polyline.js#decodeUnsignedIntegers": 2,
+    "Error: not provided by facade: ol/format/Polyline.js#encodeDeltas": 7,
+    "Error: not provided by facade: ol/format/Polyline.js#encodeSignedIntegers": 2,
+    "Error: not provided by facade: ol/format/Polyline.js#encodeUnsignedInteger": 1,
+    "Error: not provided by facade: ol/format/Polyline.js#encodeUnsignedIntegers": 1,
+    "TypeError: format.readProjection is not a function": 1,
+    "TypeError: format.readProjectionFromText is not a function": 1,
+    "TypeError: geometry.getFlatCoordinates is not a function": 3
+   },
+   "failed": 28,
+   "passed": 6,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/format/WKT.test.js": {
+   "error": "TypeError: geom.getPoints is not a function (x4); TypeError: geom.getLineStrings is not a function (x4); TypeError: geom.getLinearRings is not a function (x4)",
+   "errors": {
+    "AssertionError: expected 'POINT(0.000000003 0.000000001)' to deeply equal 'POINT(3e-9 1e-9)'": 1,
+    "AssertionError: expected +0 to equal 2": 1,
+    "AssertionError: expected [ 3.0000000000000005e+25, 1e+25 ] to deeply equal [ 3e+25, 1e+25 ]": 1,
+    "AssertionError: expected [ 30, 10 ] to deeply equal [ 30, 10, 5 ]": 2,
+    "AssertionError: expected [ 30, 10 ] to deeply equal [ 30, 10, 5, 0.1 ]": 1,
+    "AssertionError: expected [ [ 30, 10 ], [ 10, 30 ], [ 40, 40 ] ] to deeply equal [ [ 30, 10, 1 ], [ 10, 30, 2 ], \u2026(1) ]": 2,
+    "AssertionError: expected [ [ 30, 10 ], [ 10, 30 ], [ 40, 40 ] ] to deeply equal [ [ 30, 10, 1, 0.1 ], \u2026(2) ]": 1,
+    "AssertionError: expected [Function] to throw an error": 1,
+    "AssertionError: expected [] to have a length of 2 but got +0": 1,
+    "TypeError: Cannot read properties of undefined (reading 'getCoordinates')": 1,
+    "TypeError: Cannot read properties of undefined (reading 'getGeometries')": 2,
+    "TypeError: format.readProjectionFromText is not a function": 1,
+    "TypeError: geom.getLineStrings is not a function": 4,
+    "TypeError: geom.getLinearRings is not a function": 4,
+    "TypeError: geom.getPoints is not a function": 4,
+    "TypeError: geom.getPolygons is not a function": 4,
+    "writeGeometry: no geometry": 2
+   },
+   "failed": 33,
+   "passed": 14,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/geom/Circle.test.js": {
+   "error": "TypeError: circle.getLayout is not a function (x2); TypeError: circle.on is not a function (x2); TypeError: circle.rotate is not a function (x2)",
+   "errors": {
+    "AssertionError: expected Float64Array[ -1, -1, 1, 1 ] to deeply equal [ -1, -1, 1, 1 ]": 1,
+    "AssertionError: expected Float64Array[ 5, 10, 7, 12 ] to deeply equal [ 5, 10, 7, 12 ]": 1,
+    "AssertionError: expected [ 1, +0 ] to have a length of 3 but got 2": 1,
+    "AssertionError: expected false to equal true": 1,
+    "TypeError: circle.getLayout is not a function": 2,
+    "TypeError: circle.getSimplifiedGeometry is not a function": 1,
+    "TypeError: circle.on is not a function": 2,
+    "TypeError: circle.rotate is not a function": 2,
+    "TypeError: circle.setFlatCoordinates is not a function": 1,
+    "TypeError: circle.setProperties is not a function": 1
+   },
+   "failed": 13,
+   "passed": 16,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/geom/MultiLineString.test.js": {
+   "error": "TypeError: multiLineString.getCoordinateAtM is not a function (x6); TypeError: multiLineString.getLayout is not a function (x5); TypeError: multiLineString.getFlatCoordinates is not a function (x5)",
+   "errors": {
+    "AssertionError: expected Float64Array[ 1, 2, 10, 11 ] to deeply equal [ 1, 2, 10, 11 ]": 2,
+    "AssertionError: expected Float64Array[ 1, 2, 13, 14 ] to deeply equal [ 1, 2, 13, 14 ]": 1,
+    "AssertionError: expected Float64Array[ 1, 2, 7, 8 ] to deeply equal [ 1, 2, 7, 8 ]": 1,
+    "AssertionError: expected [ [ [ 1, 2 ], [ 4, 5 ] ], \u2026(1) ] to deeply equal [ [ [ 1, 2, 3 ], [ 4, 5, 6 ] ], \u2026(1) ]": 2,
+    "AssertionError: expected [ [ [ 1, 2 ], [ 5, 6 ] ], \u2026(1) ] to deeply equal [ \u2026(2) ]": 1,
+    "Error while deserializing GeoJSON: invalid type: map, expected a coordinate element (number or array) at line 1 column 42": 1,
+    "TypeError: multiLineString.appendLineString is not a function": 1,
+    "TypeError: multiLineString.containsXY is not a function": 2,
+    "TypeError: multiLineString.getCoordinateAtM is not a function": 6,
+    "TypeError: multiLineString.getFlatCoordinates is not a function": 5,
+    "TypeError: multiLineString.getFlatMidpoints is not a function": 1,
+    "TypeError: multiLineString.getLayout is not a function": 5,
+    "TypeError: multiLineString.getLineString is not a function": 1,
+    "TypeError: multiLineString.getStride is not a function": 5,
+    "expected an extent [minX, minY, maxX, maxY]": 1
+   },
+   "failed": 35,
+   "passed": 9,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/geom/MultiPoint.test.js": {
+   "error": "TypeError: multiPoint.getLayout is not a function (x5); TypeError: multiPoint.getFlatCoordinates is not a function (x5); TypeError: multiPoint.getStride is not a function (x5)",
+   "errors": {
+    "AssertionError: expected Float64Array[ 1, 2, 3, 4 ] to deeply equal [ 1, 2, 3, 4 ]": 1,
+    "AssertionError: expected Float64Array[ 1, 2, 4, 5 ] to deeply equal [ 1, 2, 4, 5 ]": 2,
+    "AssertionError: expected Float64Array[ 1, 2, 5, 6 ] to deeply equal [ 1, 2, 5, 6 ]": 1,
+    "AssertionError: expected [ 5, 6 ] to deeply equal [ 5, 6, 7, 8 ]": 1,
+    "AssertionError: expected [ [ 1, 2 ], [ 4, 5 ] ] to deeply equal [ [ 1, 2, 3 ], [ 4, 5, 6 ] ]": 2,
+    "AssertionError: expected [ [ 1, 2 ], [ 5, 6 ] ] to deeply equal [ [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ] ]": 1,
+    "AssertionError: expected undefined to be an instance of MultiPoint": 1,
+    "TypeError: multi.applyTransform is not a function": 3,
+    "TypeError: multi.containsXY is not a function": 2,
+    "TypeError: multiPoint.appendPoint is not a function": 1,
+    "TypeError: multiPoint.getFlatCoordinates is not a function": 5,
+    "TypeError: multiPoint.getLayout is not a function": 5,
+    "TypeError: multiPoint.getPoint is not a function": 1,
+    "TypeError: multiPoint.getPoints is not a function": 1,
+    "TypeError: multiPoint.getStride is not a function": 5,
+    "expected an extent [minX, minY, maxX, maxY]": 1
+   },
+   "failed": 33,
+   "passed": 8,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/geom/MultiPolygon.test.js": {
+   "error": "TypeError: multiPolygon.getPolygons is not a function (x2); AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(2) ] (x2); Error while deserializing GeoJSON: invalid type: map, expected a coordinate element (number or array) at line 1 column 39 (x1)",
+   "errors": {
+    "AssertionError: expected Float64Array[ 0, 0, 5, 2 ] to deeply equal [ +0, +0, 5, 2 ]": 1,
+    "AssertionError: expected [ \u2026(2) ] to deeply equal [ \u2026(2) ]": 2,
+    "Error while deserializing GeoJSON: invalid type: map, expected a coordinate element (number or array) at line 1 column 39": 1,
+    "TypeError: geom.getInteriorPoints is not a function": 1,
+    "TypeError: multiPolygon.appendPolygon is not a function": 1,
+    "TypeError: multiPolygon.getPolygon is not a function": 1,
+    "TypeError: multiPolygon.getPolygons is not a function": 2,
+    "TypeError: multiPolygon.getSimplifiedGeometry is not a function": 1,
+    "TypeError: multiPolygon.setProperties is not a function": 1
+   },
+   "failed": 11,
+   "passed": 7,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/geom/Point.test.js": {
+   "error": "TypeError: point.getLayout is not a function (x3); AssertionError: expected Float64Array[ 1, 2, 1, 2 ] to deeply equal [ 1, 2, 1, 2 ] (x3); TypeError: point.getFlatCoordinates is not a function (x3)",
+   "errors": {
+    "AssertionError: expected Float64Array[ 1, 2, 1, 2 ] to deeply equal [ 1, 2, 1, 2 ]": 3,
+    "AssertionError: expected [ 1, 2 ] to deeply equal [ 1, 2, 3 ]": 1,
+    "AssertionError: expected [ 1, 2 ] to deeply equal [ 1, 2, 3, 4 ]": 2,
+    "AssertionError: expected [ 258665.59206872867, \u2026(1) ] to deeply equal [ 258665.59206872867, \u2026(2) ]": 2,
+    "AssertionError: expected false to equal true": 3,
+    "AssertionError: expected undefined to be an instance of Point": 1,
+    "Error: not provided by facade: ol/proj.js#getTransformFromProjections": 3,
+    "Error: not provided by facade: ol/proj/proj4.js#unregister": 1,
+    "TypeError: geom.getLayout is not a function": 2,
+    "TypeError: point.applyTransform is not a function": 3,
+    "TypeError: point.containsXY is not a function": 2,
+    "TypeError: point.getFlatCoordinates is not a function": 3,
+    "TypeError: point.getLayout is not a function": 3,
+    "TypeError: point.getStride is not a function": 3
+   },
+   "failed": 32,
+   "passed": 8,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/layer/Vector.test.js": {
+   "error": "AssertionError: expected undefined to equal [Function createDefaultStyle] (x1)",
+   "errors": {
+    "AssertionError: expected undefined to equal [Function createDefaultStyle]": 1
+   },
+   "failed": 1,
+   "passed": 2,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/math.test.js": {
+   "error": "Error: not provided by facade: ol/math.js#wrap (x8); Error: not provided by facade: ol/math.js#round (x5); Error: not provided by facade: ol/math.js#floor (x4)",
+   "errors": {
+    "Error: not provided by facade: ol/math.js#ceil": 4,
+    "Error: not provided by facade: ol/math.js#floor": 4,
+    "Error: not provided by facade: ol/math.js#round": 5,
+    "Error: not provided by facade: ol/math.js#solveLinearSystem": 2,
+    "Error: not provided by facade: ol/math.js#wrap": 8
+   },
+   "failed": 23,
+   "passed": 32,
+   "skipped": 0,
+   "status": "failed"
+  },
+  "test/node/ol/proj/proj4.test.js": {
+   "error": "Error: not provided by facade: ol/proj/proj4.js#getProjectionCodeLookup (x12)",
+   "errors": {
+    "Error: not provided by facade: ol/proj/proj4.js#getProjectionCodeLookup": 12
+   },
+   "failed": 12,
+   "passed": 0,
+   "skipped": 0,
+   "status": "failed"
+  }
+ },
+ "ran": {
+  "rendering": "yes",
+  "vitest": "yes (74s)"
+ },
+ "rendering": {
+  "circle-style": {
+   "error": "page: Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "mismatch": 0.013458251953125,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "layer-vector": {
+   "error": null,
+   "mismatch": 0.1765594482421875,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "layer-vector-polygon": {
+   "error": null,
+   "mismatch": 0.832244873046875,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "linestring-style": {
+   "error": null,
+   "mismatch": 0.0408782958984375,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "linestring-style-offset": {
+   "error": null,
+   "mismatch": 0.03289794921875,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "linestring-style-opacity": {
+   "error": null,
+   "mismatch": 0.0407562255859375,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "map": {
+   "error": null,
+   "mismatch": 0.000213623046875,
+   "status": "passed",
+   "tolerance": 0.005
+  },
+  "multiple-layers": {
+   "error": "page.waitForFunction: Timeout 20000ms exceeded. | page: unmanaged.setMap is not a function",
+   "mismatch": null,
+   "status": "error",
+   "tolerance": 0.005
+  },
+  "multipoint-style": {
+   "error": null,
+   "mismatch": 0.00775146484375,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "point-style": {
+   "error": null,
+   "mismatch": 0.00775146484375,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "polygon-style": {
+   "error": null,
+   "mismatch": 0.107391357421875,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "polygon-style-stroke-offset": {
+   "error": null,
+   "mismatch": 0.1463470458984375,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "regularshape-style": {
+   "error": null,
+   "mismatch": 0.0371856689453125,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "vector-id": {
+   "error": null,
+   "mismatch": 0.1794281005859375,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "vector-style-rules": {
+   "error": null,
+   "mismatch": 0.058349609375,
+   "status": "failed",
+   "tolerance": 0.005
+  },
+  "vector-zindex": {
+   "error": null,
+   "mismatch": 0.043792724609375,
+   "status": "failed",
+   "tolerance": 0.005
+  }
+ }
+}

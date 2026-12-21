@@ -1,0 +1,5 @@
+node_modules/
+.tools/
+out/
+results.raw.json
+__pycache__/

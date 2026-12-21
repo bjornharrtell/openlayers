@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Classify upstream test files as candidate / blocked / skipped.
+
+Input: import lists of test/node/ol/**/*.test.js, test/browser/spec/**/*.test.js
+and test/rendering/cases/*/main.js, checked against rust/site/exports.json.
+Output: rust/parity/selection.json. Re-run: python3 rust/parity/classify.py
+"""
+import json
+import os
+import re
+import sys
+from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(REPO, 'rust', 'site'))
+import site_lib  # noqa: E402
+
+# Path fragments that mean the area is out of scope for the facade.
+PATH_BLOCKS = [
+    (r'webgl', 'WebGL'),
+    (r'geotiff|/cog|^cog', 'GeoTIFF'),
+    (r'wmts', 'WMTS'),
+    (r'/(GML|WFS|WMSCapabilities|WMTSCapabilities|OWS|XLink|xsd|filter)|GML|WFS|[Cc]apabilities', 'GML/WFS/capabilities formats'),
+    (r'/interaction/|interaction', 'interaction internals'),
+    (r'/renderer/|/render/|render/', 'renderer internals'),
+]
+# Content patterns: (regex, reason).
+CONTENT_BLOCKS = [
+    (r'\bclass\s+\w+\s+extends\b|\bextends\s+(?:Observable|BaseObject|Source|Layer)\b', 'subclassing'),
+    (r'\bsinon\b|\bvi\.(?:spyOn|mock)\b', 'spies/mocks on internals'),
+    (r'\b(?:getRenderer|getRenderer\(\)|\.renderer_|\.getImage\(\)\.getImage)', 'renderer internals'),
+]
+TEST_RE = re.compile(r'\b(?:it|test)\s*\(')
+SKIP_ALL_RE = re.compile(r'\bdescribe\.skip\s*\(')
+
+
+def walk(root, pred):
+    out = []
+    for d, _, files in os.walk(root):
+        for f in files:
+            p = os.path.join(d, f)
+            if pred(p):
+                out.append(p)
+    return sorted(out)
+
+
+def resolve_ol(file, spec):
+    """`ol/X.js` for a relative spec that lands in src/ol, else None."""
+    if not spec.startswith('.'):
+        return None
+    full = os.path.normpath(os.path.join(os.path.dirname(file), spec))
+    rel = os.path.relpath(full, os.path.join(REPO, 'src'))
+    return rel if rel.startswith('ol' + os.sep) or rel == 'ol' else None
+
+
+def analyse(path, modules, is_test):
+    with open(path, encoding='utf-8') as f:
+        src = f.read()
+    imports = site_lib.extract_imports(src)
+    problems, external, helpers, mapped = set(), set(), set(), set()
+    for imp in imports:
+        mod = resolve_ol(path, imp['spec'])
+        if mod is None:
+            if imp['spec'].startswith('.'):
+                helpers.add(imp['spec'])
+            elif imp['spec'] not in ('chai', 'vitest', 'proj4') and not imp['spec'].startswith('node:'):
+                external.add(imp['spec'])
+            continue
+        mod = mod.replace(os.sep, '/')
+        entry = modules.get(mod)
+        if entry is None:
+            problems.add(mod)
+            continue
+        mapped.add(mod)
+        if imp['default'] and 'default' not in entry:
+            problems.add(mod + '#default')
+        for n in imp['names']:
+            if n not in entry:
+                problems.add(mod + '#' + n)
+    rel = os.path.relpath(path, REPO).replace(os.sep, '/')
+    reasons = []
+    unmapped_mods = sorted(p for p in problems if '#' not in p)
+    missing_names = sorted(p for p in problems if '#' in p)
+    if unmapped_mods:
+        reasons.append('unmapped module: ' + ', '.join(unmapped_mods[:6]) + (' ...' if len(unmapped_mods) > 6 else ''))
+    # A missing name in a mapped module does not block: the plugin exports a
+    # stub that throws 'not provided by facade', so only the tests using it fail.
+    if external:
+        reasons.append('external package: ' + ', '.join(sorted(external)))
+    if helpers:
+        reasons.append('test helper import: ' + ', '.join(sorted(helpers)))
+    for rx, why in PATH_BLOCKS:
+        if re.search(rx, rel.split('/', 3)[-1] if False else rel):
+            reasons.append(why)
+            break
+    for rx, why in CONTENT_BLOCKS:
+        if re.search(rx, src):
+            reasons.append(why)
+    status = 'blocked' if reasons else 'candidate'
+    if is_test and not TEST_RE.search(src):
+        status, reasons = 'skipped', ['no test cases']
+    elif is_test and SKIP_ALL_RE.search(src) and not re.search(r'\bdescribe\s*\(', src):
+        status, reasons = 'skipped', ['all suites skipped']
+    return {'status': status, 'reasons': reasons, 'imports': sorted(mapped | set(unmapped_mods)),
+            'missing_names': missing_names}
+
+
+def main():
+    modules = site_lib.load_exports()['modules']
+    groups = {
+        'node': walk(os.path.join(REPO, 'test/node/ol'), lambda p: p.endswith('.test.js')),
+        'browser': walk(os.path.join(REPO, 'test/browser/spec'), lambda p: p.endswith('.test.js')),
+        'rendering': [os.path.join(REPO, 'test/rendering/cases', c, 'main.js')
+                      for c in sorted(os.listdir(os.path.join(REPO, 'test/rendering/cases')))
+                      if os.path.exists(os.path.join(REPO, 'test/rendering/cases', c, 'main.js'))],
+    }
+    result = {'_comment': 'Generated by rust/parity/classify.py; do not edit.', 'counts': {}}
+    for kind, files in groups.items():
+        entries = {}
+        for p in files:
+            entries[os.path.relpath(p, REPO).replace(os.sep, '/')] = analyse(p, modules, kind != 'rendering')
+        if kind == 'rendering':
+            # Rendering needs an expected image and must not use raw WebGL/GeoTIFF layers.
+            for rel, e in entries.items():
+                d = os.path.dirname(rel)
+                if not os.path.exists(os.path.join(REPO, d, 'expected.png')):
+                    e.update(status='blocked', reasons=e['reasons'] + ['no expected.png'])
+        result[kind] = entries
+        c = Counter(e['status'] for e in entries.values())
+        result['counts'][kind] = {k: c.get(k, 0) for k in ('candidate', 'blocked', 'skipped')}
+        result['counts'][kind]['total'] = len(entries)
+    path = os.path.join(HERE, 'selection.json')
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(result, f, indent=1, sort_keys=True)
+        f.write('\n')
+    for kind, c in result['counts'].items():
+        print('%-9s %s' % (kind, c))
+    # Top blocking reasons for orientation.
+    r = Counter()
+    for kind in groups:
+        for e in result[kind].values():
+            for why in e['reasons']:
+                r[why.split(':')[0]] += 1
+    print('reason categories:', dict(r.most_common()))
+
+
+if __name__ == '__main__':
+    main()
