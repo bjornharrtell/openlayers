@@ -58,6 +58,7 @@
   "PinchZoom",
   "Point",
   "Polygon",
+  "polygon_fromExtent",
   "Projection",
   "Polyline",
   "RegularShape",
@@ -366,7 +367,8 @@
    "default": "facade:LineString"
   },
   "ol/geom/Polygon.js": {
-   "default": "facade:Polygon"
+   "default": "facade:Polygon",
+   "fromExtent": "facade:polygon_fromExtent"
   },
   "ol/geom/MultiPoint.js": {
    "default": "facade:MultiPoint"

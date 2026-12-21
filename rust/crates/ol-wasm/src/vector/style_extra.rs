@@ -51,9 +51,22 @@ pub(crate) fn default_style_array() -> Array {
     ol_web::style_spec::default_style()
         .into_iter()
         .map(|s| {
+            let image = match &s.image {
+                Some(ImageStyle::Circle(c)) => {
+                    Some(ImageHandle::Circle(Rc::new(RefCell::new(c.clone()))))
+                }
+                Some(ImageStyle::RegularShape(r)) => {
+                    Some(ImageHandle::RegularShape(Rc::new(RefCell::new(r.clone()))))
+                }
+                Some(ImageStyle::Icon(i)) => {
+                    Some(ImageHandle::Icon(Rc::new(RefCell::new(i.clone()))))
+                }
+                None => None,
+            };
             JsValue::from(JsStyle {
                 r: Reg::new(Rc::new(StyleCell {
                     style: RefCell::new(s),
+                    image: RefCell::new(image),
                     text: RefCell::new(None),
                     geometry: RefCell::new(JsValue::NULL),
                 })),
@@ -131,19 +144,37 @@ impl JsStroke {
 impl JsCircle {
     #[wasm_bindgen(js_name = getRadius)]
     pub fn get_radius(&self) -> f64 {
-        self.r.rc().radius as f64
+        self.r.rc().borrow().radius as f64
+    }
+    #[wasm_bindgen(js_name = setRadius)]
+    pub fn set_radius(&self, radius: f64) {
+        self.r.rc().borrow_mut().radius = radius as f32;
     }
     #[wasm_bindgen(js_name = getFill)]
     pub fn get_fill(&self) -> JsValue {
-        fill_js(&self.r.rc().fill)
+        fill_js(&self.r.rc().borrow().fill)
+    }
+    #[wasm_bindgen(js_name = setFill)]
+    pub fn set_fill(&self, fill: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().fill = fill_arg(fill)?;
+        Ok(())
     }
     #[wasm_bindgen(js_name = getStroke)]
     pub fn get_stroke(&self) -> JsValue {
-        stroke_js(&self.r.rc().stroke)
+        stroke_js(&self.r.rc().borrow().stroke)
+    }
+    #[wasm_bindgen(js_name = setStroke)]
+    pub fn set_stroke(&self, stroke: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().stroke = stroke_arg(stroke)?;
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = getDisplacement)]
+    pub fn get_displacement(&self) -> Array {
+        Array::of2(&0.into(), &0.into())
     }
     pub fn clone(&self) -> JsCircle {
         JsCircle {
-            r: Reg::new(Rc::new((**self.r.rc()).clone())),
+            r: Reg::new(Rc::new(RefCell::new(self.r.rc().borrow().clone()))),
         }
     }
 }
@@ -153,42 +184,75 @@ impl JsRegularShape {
     /// `undefined` when no `points` option was given.
     #[wasm_bindgen(js_name = getPoints)]
     pub fn get_points(&self) -> JsValue {
-        match self.r.rc().points {
+        match self.r.rc().borrow().points {
             0 => JsValue::UNDEFINED,
             n => JsValue::from_f64(n as f64),
         }
     }
     #[wasm_bindgen(js_name = getRadius)]
     pub fn get_radius(&self) -> f64 {
-        self.r.rc().radius as f64
+        self.r.rc().borrow().radius as f64
+    }
+    #[wasm_bindgen(js_name = setRadius)]
+    pub fn set_radius(&self, radius: f64) {
+        self.r.rc().borrow_mut().radius = radius as f32;
     }
     #[wasm_bindgen(js_name = getRadius2)]
     pub fn get_radius2(&self) -> JsValue {
         self.r
             .rc()
+            .borrow()
             .radius2
             .map_or(JsValue::UNDEFINED, |r| JsValue::from_f64(r as f64))
     }
+    #[wasm_bindgen(js_name = setRadius2)]
+    pub fn set_radius2(&self, radius2: Option<f64>) {
+        self.r.rc().borrow_mut().radius2 = radius2.map(|r| r as f32);
+    }
     #[wasm_bindgen(js_name = getAngle)]
     pub fn get_angle(&self) -> f64 {
-        self.r.rc().angle as f64
+        self.r.rc().borrow().angle as f64
+    }
+    #[wasm_bindgen(js_name = setAngle)]
+    pub fn set_angle(&self, angle: f64) {
+        self.r.rc().borrow_mut().angle = angle as f32;
     }
     #[wasm_bindgen(js_name = getRotation)]
     pub fn get_rotation(&self) -> f64 {
-        self.r.rc().rotation as f64
+        self.r.rc().borrow().rotation as f64
+    }
+    #[wasm_bindgen(js_name = setRotation)]
+    pub fn set_rotation(&self, rotation: f64) {
+        self.r.rc().borrow_mut().rotation = rotation as f32;
     }
     #[wasm_bindgen(js_name = getFill)]
     pub fn get_fill(&self) -> JsValue {
-        fill_js(&self.r.rc().fill)
+        fill_js(&self.r.rc().borrow().fill)
+    }
+    #[wasm_bindgen(js_name = setFill)]
+    pub fn set_fill(&self, fill: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().fill = fill_arg(fill)?;
+        Ok(())
     }
     #[wasm_bindgen(js_name = getStroke)]
     pub fn get_stroke(&self) -> JsValue {
-        stroke_js(&self.r.rc().stroke)
+        stroke_js(&self.r.rc().borrow().stroke)
+    }
+    #[wasm_bindgen(js_name = setStroke)]
+    pub fn set_stroke(&self, stroke: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().stroke = stroke_arg(stroke)?;
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = getDisplacement)]
+    pub fn get_displacement(&self) -> Array {
+        Array::of2(&0.into(), &0.into())
     }
     /// `[size, size]` in CSS pixels (radius plus stroke join).
     #[wasm_bindgen(js_name = getSize)]
     pub fn get_size(&self) -> Array {
-        let s = JsValue::from_f64(ol_web::style_calc::regular_shape_size(self.r.rc()));
+        let s = JsValue::from_f64(ol_web::style_calc::regular_shape_size(
+            &self.r.rc().borrow(),
+        ));
         Array::of2(&s, &s)
     }
     #[wasm_bindgen(js_name = getImageSize)]
@@ -202,21 +266,62 @@ impl JsRegularShape {
     /// The center of the canvas (displacement is not supported).
     #[wasm_bindgen(js_name = getAnchor)]
     pub fn get_anchor(&self) -> Array {
-        let h = JsValue::from_f64(ol_web::style_calc::regular_shape_size(self.r.rc()) / 2.0);
+        let h =
+            JsValue::from_f64(ol_web::style_calc::regular_shape_size(&self.r.rc().borrow()) / 2.0);
         Array::of2(&h, &h)
     }
     pub fn clone(&self) -> JsRegularShape {
         JsRegularShape {
-            r: Reg::new(Rc::new((**self.r.rc()).clone())),
+            r: Reg::new(Rc::new(RefCell::new(self.r.rc().borrow().clone()))),
         }
     }
 }
 
 #[wasm_bindgen(js_class = Icon)]
 impl JsIcon {
+    #[wasm_bindgen(js_name = getScale)]
+    pub fn get_scale(&self) -> JsValue {
+        scale_js(self.r.rc().borrow().scale)
+    }
+    #[wasm_bindgen(js_name = setScale)]
+    pub fn set_scale(&self, scale: &JsValue) {
+        if let Some(s) = scale.as_f64() {
+            self.r.rc().borrow_mut().scale = [s as f32, s as f32];
+        } else if let Some(arr) = nums(scale) {
+            if arr.len() >= 2 {
+                self.r.rc().borrow_mut().scale = [arr[0] as f32, arr[1] as f32];
+            } else if arr.len() == 1 {
+                self.r.rc().borrow_mut().scale = [arr[0] as f32, arr[0] as f32];
+            }
+        }
+    }
+    #[wasm_bindgen(js_name = setOpacity)]
+    pub fn set_opacity(&self, opacity: f64) {
+        self.r.rc().borrow_mut().opacity = opacity as f32;
+    }
+    #[wasm_bindgen(js_name = getRotation)]
+    pub fn get_rotation(&self) -> f64 {
+        self.r.rc().borrow().rotation as f64
+    }
+    #[wasm_bindgen(js_name = setRotation)]
+    pub fn set_rotation(&self, rotation: f64) {
+        self.r.rc().borrow_mut().rotation = rotation as f32;
+    }
+    #[wasm_bindgen(js_name = getDisplacement)]
+    pub fn get_displacement(&self) -> JsValue {
+        nums_js(&self.r.rc().borrow().displacement)
+    }
+    #[wasm_bindgen(js_name = setDisplacement)]
+    pub fn set_displacement(&self, d: &JsValue) {
+        if let Some(arr) = nums(d) {
+            if arr.len() >= 2 {
+                self.r.rc().borrow_mut().displacement = [arr[0] as f32, arr[1] as f32];
+            }
+        }
+    }
     pub fn clone(&self) -> JsIcon {
         JsIcon {
-            r: Reg::new(Rc::new((**self.r.rc()).clone())),
+            r: Reg::new(Rc::new(RefCell::new(self.r.rc().borrow().clone()))),
         }
     }
 }
@@ -316,6 +421,67 @@ impl JsText {
     pub fn get_padding(&self) -> JsValue {
         nums_js(&self.r.rc().borrow().padding)
     }
+    #[wasm_bindgen(js_name = setFill)]
+    pub fn set_fill(&self, fill: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().fill = fill_arg(fill)?;
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = setStroke)]
+    pub fn set_stroke(&self, stroke: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().stroke = stroke_arg(stroke)?;
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = setBackgroundFill)]
+    pub fn set_background_fill(&self, fill: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().background_fill = fill_arg(fill)?;
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = setBackgroundStroke)]
+    pub fn set_background_stroke(&self, stroke: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().borrow_mut().background_stroke = stroke_arg(stroke)?;
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = setOffsetX)]
+    pub fn set_offset_x(&self, x: f64) {
+        self.r.rc().borrow_mut().offset_x = x as f32;
+    }
+    #[wasm_bindgen(js_name = setOffsetY)]
+    pub fn set_offset_y(&self, y: f64) {
+        self.r.rc().borrow_mut().offset_y = y as f32;
+    }
+    #[wasm_bindgen(js_name = setScale)]
+    pub fn set_scale(&self, scale: &JsValue) {
+        if let Some(s) = scale.as_f64() {
+            self.r.rc().borrow_mut().scale = [s as f32, s as f32];
+        } else if let Some(arr) = nums(scale) {
+            if arr.len() >= 2 {
+                self.r.rc().borrow_mut().scale = [arr[0] as f32, arr[1] as f32];
+            } else if arr.len() == 1 {
+                self.r.rc().borrow_mut().scale = [arr[0] as f32, arr[0] as f32];
+            }
+        }
+    }
+    #[wasm_bindgen(js_name = setRotation)]
+    pub fn set_rotation(&self, rotation: f64) {
+        self.r.rc().borrow_mut().rotation = rotation as f32;
+    }
+    #[wasm_bindgen(js_name = setMaxAngle)]
+    pub fn set_max_angle(&self, angle: f64) {
+        self.r.rc().borrow_mut().max_angle = angle as f32;
+    }
+    #[wasm_bindgen(js_name = setOverflow)]
+    pub fn set_overflow(&self, overflow: bool) {
+        self.r.rc().borrow_mut().overflow = overflow;
+    }
+    #[wasm_bindgen(js_name = setPadding)]
+    pub fn set_padding(&self, padding: &JsValue) {
+        if let Some(arr) = nums(padding) {
+            if arr.len() >= 4 {
+                self.r.rc().borrow_mut().padding =
+                    [arr[0] as f32, arr[1] as f32, arr[2] as f32, arr[3] as f32];
+            }
+        }
+    }
     pub fn clone(&self) -> JsText {
         JsText {
             r: Reg::new(Rc::new(RefCell::new(self.r.rc().borrow().clone()))),
@@ -329,17 +495,41 @@ impl JsStyle {
     pub fn get_fill(&self) -> JsValue {
         fill_js(&self.r.rc().style.borrow().fill)
     }
+    #[wasm_bindgen(js_name = setFill)]
+    pub fn set_fill(&self, fill: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().style.borrow_mut().fill = fill_arg(fill)?;
+        Ok(())
+    }
     #[wasm_bindgen(js_name = getStroke)]
     pub fn get_stroke(&self) -> JsValue {
         stroke_js(&self.r.rc().style.borrow().stroke)
+    }
+    #[wasm_bindgen(js_name = setStroke)]
+    pub fn set_stroke(&self, stroke: &JsValue) -> Result<(), JsValue> {
+        self.r.rc().style.borrow_mut().stroke = stroke_arg(stroke)?;
+        Ok(())
+    }
+    #[wasm_bindgen(js_name = setZIndex)]
+    pub fn set_z_index(&self, z: Option<i32>) {
+        self.r.rc().style.borrow_mut().z_index = z;
     }
     /// A copy with copied fill, stroke, image and text (the geometry
     /// option is shared).
     pub fn clone(&self) -> JsStyle {
         let c = &self.r.rc();
+        let image = c.image.borrow().as_ref().map(|h| match h {
+            ImageHandle::Circle(x) => {
+                ImageHandle::Circle(Rc::new(RefCell::new(x.borrow().clone())))
+            }
+            ImageHandle::RegularShape(x) => {
+                ImageHandle::RegularShape(Rc::new(RefCell::new(x.borrow().clone())))
+            }
+            ImageHandle::Icon(x) => ImageHandle::Icon(Rc::new(RefCell::new(x.borrow().clone()))),
+        });
         JsStyle {
             r: Reg::new(Rc::new(StyleCell {
                 style: RefCell::new(c.style.borrow().clone()),
+                image: RefCell::new(image),
                 text: RefCell::new(
                     c.text
                         .borrow()

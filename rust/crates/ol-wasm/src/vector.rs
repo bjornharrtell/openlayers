@@ -284,6 +284,25 @@ geometry_class!(MultiPolygonGeom, MultiPolygon, "MultiPolygon");
 mod geom_extra;
 pub(crate) mod style_extra;
 
+/// `ol/geom/Polygon.js#fromExtent`: rectangular Polygon covering `extent`.
+#[wasm_bindgen(js_name = polygon_fromExtent)]
+pub fn polygon_from_extent(extent: &JsValue) -> Result<PolygonGeom, JsValue> {
+    let e = extent_arg(extent).ok_or_else(|| err("extent must be [minX, minY, maxX, maxY]"))?;
+    let ring = ol_geom::geo_types::LineString::from(vec![
+        (e[0], e[1]),
+        (e[0], e[3]),
+        (e[2], e[3]),
+        (e[2], e[1]),
+        (e[0], e[1]),
+    ]);
+    let g = Geometry::new(ol_geom::geo_types::Geometry::Polygon(
+        ol_geom::geo_types::Polygon::new(ring, vec![]),
+    ));
+    Ok(PolygonGeom {
+        h: Reg::new(GeomHandle::rc(g, None)),
+    })
+}
+
 // ---- Circle geometry ----
 
 pub(crate) struct CircleHandle {
@@ -687,7 +706,7 @@ impl JsStroke {
 
 #[wasm_bindgen(js_name = Circle)]
 pub struct JsCircle {
-    r: Reg<CircleStyle>,
+    r: Reg<RefCell<CircleStyle>>,
 }
 
 #[wasm_bindgen(js_class = Circle)]
@@ -702,7 +721,7 @@ impl JsCircle {
         )
         .map_err(err)?;
         Ok(JsCircle {
-            r: Reg::new(Rc::new(c)),
+            r: Reg::new(Rc::new(RefCell::new(c))),
         })
     }
     #[wasm_bindgen(getter, js_name = _id)]
@@ -713,7 +732,7 @@ impl JsCircle {
 
 #[wasm_bindgen(js_name = RegularShape)]
 pub struct JsRegularShape {
-    r: Reg<RRegularShape>,
+    r: Reg<RefCell<RRegularShape>>,
 }
 
 #[wasm_bindgen(js_class = RegularShape)]
@@ -732,7 +751,9 @@ impl JsRegularShape {
             stroke: stroke_arg(&get(o, "stroke"))?,
         };
         Ok(JsRegularShape {
-            r: Reg::new(Rc::new(style_spec::regular_shape(&opts).map_err(err)?)),
+            r: Reg::new(Rc::new(RefCell::new(
+                style_spec::regular_shape(&opts).map_err(err)?,
+            ))),
         })
     }
     #[wasm_bindgen(getter, js_name = _id)]
@@ -741,18 +762,51 @@ impl JsRegularShape {
     }
 }
 
-fn image_arg(v: &JsValue) -> Result<Option<ImageStyle>, JsValue> {
+#[derive(Clone)]
+pub(crate) enum ImageHandle {
+    Circle(Rc<RefCell<CircleStyle>>),
+    RegularShape(Rc<RefCell<RRegularShape>>),
+    Icon(Rc<RefCell<IconStyle>>),
+}
+
+impl ImageHandle {
+    fn snapshot(&self) -> ImageStyle {
+        match self {
+            ImageHandle::Circle(c) => ImageStyle::Circle(c.borrow().clone()),
+            ImageHandle::RegularShape(r) => ImageStyle::RegularShape(r.borrow().clone()),
+            ImageHandle::Icon(i) => ImageStyle::Icon(i.borrow().clone()),
+        }
+    }
+    fn to_js(&self) -> JsValue {
+        match self {
+            ImageHandle::Circle(c) => JsCircle {
+                r: Reg::new(c.clone()),
+            }
+            .into(),
+            ImageHandle::RegularShape(r) => JsRegularShape {
+                r: Reg::new(r.clone()),
+            }
+            .into(),
+            ImageHandle::Icon(i) => JsIcon {
+                r: Reg::new(i.clone()),
+            }
+            .into(),
+        }
+    }
+}
+
+fn image_handle(v: &JsValue) -> Result<Option<ImageHandle>, JsValue> {
     if v.is_undefined() || v.is_null() {
         return Ok(None);
     }
-    if let Some(c) = lookup::<CircleStyle>(v) {
-        return Ok(Some(ImageStyle::Circle((*c).clone())));
+    if let Some(c) = lookup::<RefCell<CircleStyle>>(v) {
+        return Ok(Some(ImageHandle::Circle(c)));
     }
-    if let Some(r) = lookup::<RRegularShape>(v) {
-        return Ok(Some(ImageStyle::RegularShape((*r).clone())));
+    if let Some(r) = lookup::<RefCell<RRegularShape>>(v) {
+        return Ok(Some(ImageHandle::RegularShape(r)));
     }
-    if let Some(i) = lookup::<IconStyle>(v) {
-        return Ok(Some(ImageStyle::Icon((*i).clone())));
+    if let Some(i) = lookup::<RefCell<IconStyle>>(v) {
+        return Ok(Some(ImageHandle::Icon(i)));
     }
     Err(err("image must be a Circle, RegularShape or Icon"))
 }
@@ -860,7 +914,7 @@ impl JsText {
 
 #[wasm_bindgen(js_name = Icon)]
 pub struct JsIcon {
-    r: Reg<IconStyle>,
+    r: Reg<RefCell<IconStyle>>,
 }
 
 #[wasm_bindgen(js_class = Icon)]
@@ -891,7 +945,7 @@ impl JsIcon {
             img_size: nums(&get(o, "imgSize")),
         };
         Ok(JsIcon {
-            r: Reg::new(Rc::new(style_spec::icon(&opts).map_err(err)?)),
+            r: Reg::new(Rc::new(RefCell::new(style_spec::icon(&opts).map_err(err)?))),
         })
     }
     #[wasm_bindgen(getter, js_name = _id)]
@@ -900,18 +954,20 @@ impl JsIcon {
     }
     #[wasm_bindgen(js_name = getSrc)]
     pub fn get_src(&self) -> String {
-        self.r.rc.src.clone()
+        self.r.rc.borrow().src.clone()
     }
     #[wasm_bindgen(js_name = getOpacity)]
     pub fn get_opacity(&self) -> f64 {
-        self.r.rc.opacity as f64
+        self.r.rc.borrow().opacity as f64
     }
 }
 
-/// State behind a JS `Style`: the style plus the shared `Text` it was built
-/// with, so `style.getText().setText(..)` is seen by later evaluations.
+/// State behind a JS `Style`: the style plus the shared `Text` and `Image`
+/// it was built with, so `style.getText().setText(..)` and
+/// `style.getImage().setRadius(..)` are seen by later evaluations.
 pub(crate) struct StyleCell {
     style: RefCell<FeatureStyle>,
+    image: RefCell<Option<ImageHandle>>,
     text: RefCell<Option<Rc<RefCell<TextStyle>>>>,
     /// The `geometry` option as given (geometry, property name, function).
     geometry: RefCell<JsValue>,
@@ -953,6 +1009,9 @@ impl StyleCell {
         if let Ok(Some(g)) = style_geometry_arg(&self.geometry.borrow()) {
             s.geometry_src = Some(g.into_source());
         }
+        if let Some(i) = &*self.image.borrow() {
+            s.image = Some(i.snapshot());
+        }
         if let Some(t) = &*self.text.borrow() {
             s.text = Some(t.borrow().clone());
         }
@@ -980,10 +1039,11 @@ impl JsStyle {
     /// Circle, RegularShape or Icon, `text` a Text.
     #[wasm_bindgen(constructor)]
     pub fn new(o: &JsValue) -> Result<JsStyle, JsValue> {
+        let image = image_handle(&get(o, "image"))?;
         let s = FeatureStyle {
             fill: fill_arg(&get(o, "fill"))?,
             stroke: stroke_arg(&get(o, "stroke"))?,
-            image: image_arg(&get(o, "image"))?,
+            image: image.as_ref().map(ImageHandle::snapshot),
             text: None,
             z_index: num(o, "zIndex").map(|z| z as i32),
             geometry: None,
@@ -998,6 +1058,7 @@ impl JsStyle {
             r: Reg::new(Rc::new(StyleCell {
                 geometry: RefCell::new(geometry),
                 style: RefCell::new(s),
+                image: RefCell::new(image),
                 text: RefCell::new(text_handle(&get(o, "text"))?),
             })),
         })
@@ -1068,24 +1129,21 @@ impl JsStyle {
         *self.r.rc.text.borrow_mut() = text_handle(text)?;
         Ok(())
     }
-    /// A copy of the image style, as a new Circle/RegularShape/Icon.
+    /// The image style shared with this Style (or null), so mutators like
+    /// `style.getImage().setRadius(...)` apply on the next style evaluation.
     #[wasm_bindgen(js_name = getImage)]
     pub fn get_image(&self) -> JsValue {
-        match &self.r.rc.style.borrow().image {
-            Some(ImageStyle::Circle(c)) => JsCircle {
-                r: Reg::new(Rc::new(c.clone())),
-            }
-            .into(),
-            Some(ImageStyle::RegularShape(r)) => JsRegularShape {
-                r: Reg::new(Rc::new(r.clone())),
-            }
-            .into(),
-            Some(ImageStyle::Icon(i)) => JsIcon {
-                r: Reg::new(Rc::new(i.clone())),
-            }
-            .into(),
+        match &*self.r.rc.image.borrow() {
+            Some(h) => h.to_js(),
             None => JsValue::NULL,
         }
+    }
+    #[wasm_bindgen(js_name = setImage)]
+    pub fn set_image(&self, image: &JsValue) -> Result<(), JsValue> {
+        let h = image_handle(image)?;
+        self.r.rc.style.borrow_mut().image = h.as_ref().map(ImageHandle::snapshot);
+        *self.r.rc.image.borrow_mut() = h;
+        Ok(())
     }
 }
 
