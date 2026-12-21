@@ -231,13 +231,14 @@ impl FullScreen {
 /// An HTML element positioned at a map coordinate.
 #[wasm_bindgen(js_name = Overlay)]
 pub struct Overlay {
-    inner: Rc<CoreOverlay>,
-    id: u32,
+    pub(crate) inner: Rc<CoreOverlay>,
+    pub(crate) id: u32,
 }
 
 impl Drop for Overlay {
     fn drop(&mut self) {
         OVERLAYS.with(|m| m.borrow_mut().remove(&self.id));
+        crate::overlay_opts::forget(self.id);
     }
 }
 
@@ -279,6 +280,7 @@ impl Overlay {
         );
         let id = next_id();
         OVERLAYS.with(|m| m.borrow_mut().insert(id, Rc::downgrade(&inner)));
+        crate::overlay_opts::init(id, &inner, options);
         Ok(Overlay { inner, id })
     }
     #[wasm_bindgen(getter, js_name = _oid)]
@@ -298,10 +300,14 @@ impl Overlay {
     /// `setPosition(undefined)` hides the overlay.
     #[wasm_bindgen(js_name = setPosition)]
     pub fn set_position(&self, p: &JsValue) {
+        let old = self.inner.position();
         self.inner.set_position(
             coord_arg(p)
                 .map(|c| ol_web::userproj::from_user_coordinate(c, &crate::active_view_code())),
         );
+        if old != self.inner.position() {
+            crate::overlay_opts::fire(self.id, "change:position");
+        }
     }
     #[wasm_bindgen(js_name = getOffset)]
     pub fn get_offset(&self) -> Vec<f64> {
@@ -310,11 +316,13 @@ impl Overlay {
     #[wasm_bindgen(js_name = setOffset)]
     pub fn set_offset(&self, o: &JsValue) {
         self.inner.set_offset(offset_arg(o));
+        crate::overlay_opts::fire(self.id, "change:offset");
     }
     #[wasm_bindgen(js_name = setPositioning)]
     pub fn set_positioning(&self, p: &str) {
         if let Some(p) = Positioning::from_name(p) {
             self.inner.set_positioning(p);
+            crate::overlay_opts::fire(self.id, "change:positioning");
         }
     }
 }

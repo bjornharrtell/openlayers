@@ -1,8 +1,9 @@
 //! `Overlay`: an HTML element positioned at a map coordinate (port of
 //! `ol/Overlay.js`, without events or `stopEvent`/`insertFirst` options).
+use crate::autopan::auto_pan_delta;
 use crate::dom::{create, show};
 use crate::host::MapHost;
-use crate::logic::{overlay_transform, pan_delta, Positioning};
+use crate::logic::{overlay_transform, Positioning};
 use ol_core::view::AnimateOptions;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -27,7 +28,9 @@ impl Default for AutoPan {
 
 pub struct Overlay {
     wrapper: web_sys::HtmlElement,
-    element: web_sys::HtmlElement,
+    element: RefCell<web_sys::HtmlElement>,
+    stop_event: Cell<bool>,
+    insert_first: Cell<bool>,
     position: Cell<Option<[f64; 2]>>,
     offset: Cell<[f64; 2]>,
     positioning: Cell<Positioning>,
@@ -52,7 +55,9 @@ impl Overlay {
         show(&wrapper, false);
         Rc::new(Self {
             wrapper,
-            element,
+            element: RefCell::new(element),
+            stop_event: Cell::new(true),
+            insert_first: Cell::new(true),
             position: Cell::new(position),
             offset: Cell::new(offset),
             positioning: Cell::new(positioning),
@@ -70,7 +75,52 @@ impl Overlay {
 
     /// The user's element.
     pub fn content(&self) -> web_sys::HtmlElement {
-        self.element.clone()
+        self.element.borrow().clone()
+    }
+
+    /// Replace the user's element (`setElement`).
+    pub fn set_content(&self, el: web_sys::HtmlElement) {
+        let old = self.element.replace(el.clone());
+        old.remove();
+        let _ = self.wrapper.append_child(&el);
+    }
+
+    /// `className` option: css class of the wrapper.
+    pub fn set_class_name(&self, c: &str) {
+        self.wrapper.set_class_name(c);
+    }
+
+    /// `stopEvent` / `insertFirst` options; call before adding to a map.
+    pub fn set_container_options(&self, stop_event: bool, insert_first: bool) {
+        self.stop_event.set(stop_event);
+        self.insert_first.set(insert_first);
+    }
+
+    /// Whether events are stopped (the overlay lives in the controls
+    /// container).
+    pub fn stop_event(&self) -> bool {
+        self.stop_event.get()
+    }
+
+    pub fn insert_first(&self) -> bool {
+        self.insert_first.get()
+    }
+
+    /// Whether the overlay is on a map.
+    pub fn on_map(&self) -> bool {
+        self.host.borrow().upgrade().is_some()
+    }
+
+    /// Remove the overlay from its map (`setMap(null)`).
+    pub fn detach(&self) -> bool {
+        let host = self.host.borrow().upgrade();
+        host.is_some_and(|h| {
+            h.overlays()
+                .iter()
+                .find(|o| std::ptr::eq(o.as_ref(), self))
+                .cloned()
+                .is_some_and(|me| h.remove_overlay(&me))
+        })
     }
 
     pub fn position(&self) -> Option<[f64; 2]> {
@@ -159,7 +209,7 @@ impl Overlay {
             t.get_bounding_client_rect(),
             self.wrapper.get_bounding_client_rect(),
         );
-        let d = pan_delta(
+        let d = auto_pan_delta(
             [m.left(), m.top(), m.right(), m.bottom()],
             [o.left(), o.top(), o.right(), o.bottom()],
             a.margin,

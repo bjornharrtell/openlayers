@@ -680,3 +680,24 @@ returned function). Native tests cover the pure pieces only
 (ol-core transform, ol-proj custom transforms, existing collection/color).
 The wasm crate is empty on native targets, so facade code is only
 type-checked for wasm32.
+
+## Overlay extras (gap `overlay-extra`)
+
+- Subset used by `examples/*.js` (grep): `new Overlay(` in 7 examples;
+  options `autoPan`, `className`, `insertFirst`, `stopEvent`; methods
+  `getElement`, `getPosition`, `setPosition`, `setOffset`.
+- Added: options `id`, `className`, `stopEvent` (true: overlay lives in
+  the controls container), `insertFirst`, `autoPanMargin`,
+  `autoPanAnimation.duration`; `getId`, `getOptions`, `getPositioning`,
+  `setElement`, `setMap(null)`, `on/once/un` (`change:position`,
+  `change:element`, `change:offset`, `change:positioning`, `change:map`);
+  `map.getOverlayById`. `getOverlays()` prunes overlays removed via
+  `setMap(null)`.
+- Pure logic: `ol-controls/src/autopan.rs` (`auto_pan_delta`,
+  `overlay_rect`, `positioning_name`), natively tested.
+- Not done: `getMap` returns `null`; `setMap(map)` throws (use
+  `map.addOverlay`); `change:*` events are only fired by the setters
+  (not by `set('position', ...)`/`get`); event objects are plain
+  `{type, key}`; `autoPan.animation.easing` ignored.
+- Unverified (no browser): DOM container choice, insertFirst ordering,
+  autoPan on real layouts, listener calls from JS.

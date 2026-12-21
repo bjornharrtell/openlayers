@@ -16,6 +16,7 @@ mod geojson;
 mod helpers;
 mod interactions;
 mod layer_opts;
+mod overlay_opts;
 mod tilegrid;
 mod tilejson;
 mod transform_fns;
@@ -1401,6 +1402,11 @@ impl Map {
     /// The live overlay list.
     #[wasm_bindgen(js_name = getOverlays)]
     pub fn get_overlays(&self) -> controls::OverlayCollection {
+        // drop overlays removed through `overlay.setMap(null)`
+        let live = self.host.overlays();
+        self.overlays.borrow_mut().retain(|j| {
+            controls::overlay_of(j).is_some_and(|x| live.iter().any(|l| Rc::ptr_eq(l, &x)))
+        });
         controls::OverlayCollection {
             host: self.host.clone(),
             list: self.overlays.clone(),

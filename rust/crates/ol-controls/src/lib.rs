@@ -1,6 +1,7 @@
 //! Map controls and overlays as DOM widgets. `scale` and `logic` are pure
 //! and build natively; the DOM widgets are wasm32 only (empty on native).
 //! See PORT_STATUS.md.
+pub mod autopan;
 #[cfg(target_arch = "wasm32")]
 mod controls;
 #[cfg(target_arch = "wasm32")]

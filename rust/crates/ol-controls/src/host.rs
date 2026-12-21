@@ -100,8 +100,13 @@ impl MapHost {
             }
             for o in self.overlays.borrow().iter() {
                 let el = o.element();
-                if !same_node(el.parent_element(), &c.overlays) {
-                    let _ = c.overlays.append_child(&el);
+                let cont = if o.stop_event() {
+                    &c.controls
+                } else {
+                    &c.overlays
+                };
+                if !same_node(el.parent_element(), cont) {
+                    let _ = cont.append_child(&el);
                 }
             }
         }
@@ -143,8 +148,14 @@ impl MapHost {
         if self.overlays.borrow().iter().any(|x| Rc::ptr_eq(x, &o)) {
             return;
         }
-        if let Some(cont) = self.container(false) {
-            let _ = cont.append_child(&o.element());
+        if let Some(cont) = self.container(o.stop_event()) {
+            let el = o.element();
+            if o.insert_first() {
+                let first = cont.first_child();
+                let _ = cont.insert_before(&el, first.as_ref());
+            } else {
+                let _ = cont.append_child(&el);
+            }
         }
         o.on_add(self);
         self.overlays.borrow_mut().push(o.clone());
