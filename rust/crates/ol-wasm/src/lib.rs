@@ -6,6 +6,8 @@
 //! errors go to the console. See README for the limitation.
 //! wasm32 only; an empty crate on native targets.
 #![cfg(target_arch = "wasm32")]
+mod collection;
+mod color_fns;
 mod controls;
 mod edit;
 mod flat;
@@ -16,9 +18,12 @@ mod interactions;
 mod layer_opts;
 mod tilegrid;
 mod tilejson;
+mod transform_fns;
 mod vector;
 mod vtile;
 mod wms;
+pub use collection::JsCollection;
+pub use color_fns::*;
 pub use formats::{Gpx, Kml, Polyline, TopoJson, Wkb, Wkt};
 pub use geojson::*;
 pub use helpers::*;
@@ -37,6 +42,7 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 pub use tilegrid::*;
 pub use tilejson::TileJsonSource;
+pub use transform_fns::*;
 pub use vector::*;
 pub use vtile::*;
 use wasm_bindgen::prelude::*;
@@ -313,10 +319,25 @@ fn tile_spec_of(src: &JsValue) -> Result<TileSpec, JsValue> {
 }
 
 /// The value as a JS array, or `None` when it is not one (`undefined`,
-/// `null`, a string, ...). `Array::from` throws on `undefined`, so optional
+/// `null`, a string, ...). A `Collection` is read as a copy of its array.
+/// `Array::from` throws on `undefined`, so optional
 /// option values must go through this.
 pub(crate) fn array_arg(v: &JsValue) -> Option<Array> {
-    Array::is_array(v).then(|| v.clone().unchecked_into::<Array>())
+    if Array::is_array(v) {
+        return Some(v.clone().unchecked_into::<Array>());
+    }
+    if v.is_object() {
+        if let Some(f) = get(v, "getArray").dyn_ref::<Function>() {
+            if get(v, "getLength").is_function() {
+                return f
+                    .call0(v)
+                    .ok()
+                    .filter(Array::is_array)
+                    .map(|a| a.unchecked_into());
+            }
+        }
+    }
+    None
 }
 
 /// `attributions`: a string or an array of strings (joined with a space).

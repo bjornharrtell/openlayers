@@ -1,6 +1,26 @@
 {
  "_comment": "OpenLayers module path -> export name -> facade:<ol-wasm export> | alias:<file in rust/site/alias>:<export>. Run gen_shims.py to regenerate shims.",
  "facade": [
+  "Collection",
+  "color_asArray",
+  "color_asString",
+  "color_fromString",
+  "color_isStringColor",
+  "color_toString",
+  "proj_addCoordinateTransforms",
+  "proj_clearAllProjections",
+  "proj_getTransform",
+  "transform_apply",
+  "transform_compose",
+  "transform_composeCssTransform",
+  "transform_create",
+  "transform_invert",
+  "transform_multiply",
+  "transform_reset",
+  "transform_rotate",
+  "transform_scale",
+  "transform_toString",
+  "transform_translate",
   "Attribution",
   "Circle",
   "CircleGeometry",
@@ -209,7 +229,33 @@
    "toUserCoordinate": "facade:proj_toUserCoordinate",
    "fromUserCoordinate": "facade:proj_fromUserCoordinate",
    "toUserExtent": "facade:proj_toUserExtent",
-   "fromUserExtent": "facade:proj_fromUserExtent"
+   "fromUserExtent": "facade:proj_fromUserExtent",
+   "getTransform": "facade:proj_getTransform",
+   "addCoordinateTransforms": "facade:proj_addCoordinateTransforms",
+   "clearAllProjections": "facade:proj_clearAllProjections"
+  },
+  "ol/Collection.js": {
+   "default": "facade:Collection"
+  },
+  "ol/color.js": {
+   "asArray": "facade:color_asArray",
+   "asString": "facade:color_asString",
+   "fromString": "facade:color_fromString",
+   "toString": "facade:color_toString",
+   "isStringColor": "facade:color_isStringColor"
+  },
+  "ol/transform.js": {
+   "create": "facade:transform_create",
+   "reset": "facade:transform_reset",
+   "multiply": "facade:transform_multiply",
+   "apply": "facade:transform_apply",
+   "rotate": "facade:transform_rotate",
+   "scale": "facade:transform_scale",
+   "translate": "facade:transform_translate",
+   "compose": "facade:transform_compose",
+   "composeCssTransform": "facade:transform_composeCssTransform",
+   "invert": "facade:transform_invert",
+   "toString": "facade:transform_toString"
   },
   "ol/proj/proj4.js": {
    "register": "alias:proj4-register.js:register"

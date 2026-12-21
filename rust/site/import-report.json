@@ -1,6 +1,6 @@
 {
  "total": 288,
- "mappable": 114,
+ "mappable": 115,
  "examples": {
   "accessible": {
    "modules": [
@@ -988,7 +988,6 @@
    "unmapped": [
     "fflate",
     "geotiff",
-    "ol/color.js",
     "ol/layer/Heatmap.js"
    ],
    "mappable": false
@@ -2452,8 +2451,7 @@
    ],
    "unmapped": [
     "ol/layer/Layer.js",
-    "ol/source/Source.js",
-    "ol/transform.js"
+    "ol/source/Source.js"
    ],
    "mappable": false
   },
@@ -2884,7 +2882,6 @@
    ],
    "unmapped": [
     "ol/layer/Graticule.js",
-    "ol/proj.js#getTransform",
     "ol/source/TileDebug.js"
    ],
    "mappable": false
@@ -3323,8 +3320,7 @@
     "ol/transform.js"
    ],
    "unmapped": [
-    "ol/layer/Layer.js",
-    "ol/transform.js"
+    "ol/layer/Layer.js"
    ],
    "mappable": false
   },
@@ -3661,10 +3657,8 @@
     "ol/style/Style.js",
     "ol/style/Text.js"
    ],
-   "unmapped": [
-    "ol/Collection.js"
-   ],
-   "mappable": false
+   "unmapped": [],
+   "mappable": true
   },
   "vector-layer": {
    "modules": [
@@ -4043,7 +4037,6 @@
     "ol/source/TileWMS.js"
    ],
    "unmapped": [
-    "ol/proj.js#addCoordinateTransforms",
     "ol/proj/Projection.js"
    ],
    "mappable": false
@@ -4711,10 +4704,6 @@
    "mapserver-wms",
    "wms-image-svg"
   ],
-  "ol/transform.js": [
-   "offscreen-canvas",
-   "svg-layer"
-  ],
   "pmtiles": [
    "pmtiles-elevation",
    "pmtiles-image"
@@ -4779,14 +4768,8 @@
   "ol-stac": [
    "stac-item"
   ],
-  "ol/Collection.js": [
-   "vector-labels-justify-text"
-  ],
   "ol/Image.js": [
    "wms-image-svg"
-  ],
-  "ol/color.js": [
-   "export-map"
   ],
   "ol/format/IIIFInfo.js": [
    "iiif"
@@ -4832,12 +4815,6 @@
   ],
   "ol/layer/WebGLVectorTile.js": [
    "webgl-vector-tiles"
-  ],
-  "ol/proj.js#addCoordinateTransforms": [
-   "wms-custom-proj"
-  ],
-  "ol/proj.js#getTransform": [
-   "reprojection-by-code"
   ],
   "ol/proj/proj4.js#fromProjectionCode": [
    "cog-modeltransformation"
