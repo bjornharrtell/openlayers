@@ -639,3 +639,44 @@ Shared by `TileLayer`, `VectorLayer`, `ImageLayer`, `VectorTileLayer`
 - Unverified at runtime (no browser/GPU): conversion of real JS style
   objects through `JSON.stringify`, console warnings, rendering of the
   produced styles. Native tests cover parsing, evaluation and conversion.
+
+## Helper modules: Collection, color, transform, proj extras
+
+Examples use exactly (grep of `examples/*.js`):
+- `ol/Collection`: `new Collection(array)` (vector-labels-justify-text, as
+  the `features` option of VectorSource).
+- `ol/color`: `asArray` (export-map).
+- `ol/transform`: `create`, `compose`, `toString` (offscreen-canvas),
+  `composeCssTransform` (svg-layer).
+- `ol/proj`: `getTransform` (reprojection-by-code),
+  `addCoordinateTransforms` (wms-custom-proj).
+
+Implemented:
+- `ol-core::transform` (new, pure): create, reset, multiply, apply, rotate,
+  scale, translate, compose, composeCssTransform, invert, toString/fromString.
+- `ol-proj`: user transform registry (`add_custom_transform`,
+  `clear_custom_transforms`); user transforms take precedence over built-in
+  ones; `ol_proj::clear()` drops them.
+- `ol-wasm/src/collection.rs`: `Collection` class over
+  `ol_core::collection` (getArray, getLength, item, push, pop, insertAt,
+  removeAt, remove, setAt, clear, extend, forEach, on/un for `add`,
+  `remove`, `change:length`, `unique` option). `on` returns a key for
+  `unByKey`. `array_arg` accepts a Collection (a snapshot of getArray())
+  for `layers`, `controls`, `interactions`, `features`; later changes
+  are NOT mirrored into the map/source.
+- `ol-wasm/src/color_fns.rs`: `asArray`, `asString`, `fromString`,
+  `toString`, `isStringColor` (CSS subset of `ol_core::color`; no canvas
+  fallback, no lchuv/normalize as no example uses them).
+- `ol-wasm/src/transform_fns.rs`: `ol/transform` functions (arrays are
+  modified in place), `proj.getTransform`, `proj.addCoordinateTransforms`,
+  `proj.clearAllProjections`. `exports.json` maps all of them;
+  `site_lib.scan_facade_exports` knows the `color_`/`transform_` prefixes.
+- `check_imports.py`: 115 fully mappable (was 114; the rest of the
+  affected examples also need Projection class, Layer render, workers).
+
+Unverified (no browser): all wasm-bindgen glue (Collection events and
+listeners, JS callbacks in addCoordinateTransforms, getTransform's
+returned function). Native tests cover the pure pieces only
+(ol-core transform, ol-proj custom transforms, existing collection/color).
+The wasm crate is empty on native targets, so facade code is only
+type-checked for wasm32.
