@@ -4,6 +4,7 @@
 pub mod clip;
 pub mod images;
 pub mod label;
+pub mod lineoffset;
 pub mod overlay;
 pub mod raster;
 pub mod shapes;

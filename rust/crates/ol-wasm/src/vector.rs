@@ -654,6 +654,7 @@ impl JsStroke {
                 .map(|d| d.iter().filter_map(|x| x.as_f64()).collect()),
             line_dash_offset: num(o, "lineDashOffset"),
             miter_limit: num(o, "miterLimit"),
+            offset: num(o, "offset"),
         };
         Ok(JsStroke {
             r: Reg::new(Rc::new(style_spec::stroke(&opts).map_err(err)?)),

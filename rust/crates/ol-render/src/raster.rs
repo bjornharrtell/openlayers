@@ -74,17 +74,39 @@ fn path(
     h: f64,
     close: bool,
 ) -> Option<tiny_skia::Path> {
+    path_offset(rings, view, w, h, close, 0.0)
+}
+
+/// Like `path`, with every ring moved `offset` pixels to the right of its
+/// direction (`Stroke.offset`, see `lineoffset`).
+fn path_offset(
+    rings: &[&[[f64; 2]]],
+    view: &View,
+    w: f64,
+    h: f64,
+    close: bool,
+    offset: f32,
+) -> Option<tiny_skia::Path> {
     let mut pb = PathBuilder::new();
     for r in rings {
         if r.len() < 2 {
             continue;
         }
-        for (i, q) in r.iter().enumerate() {
-            let [x, y] = to_pixel(view, *q, w, h);
+        let mut px: Vec<[f64; 2]> = r
+            .iter()
+            .map(|q| {
+                let [x, y] = to_pixel(view, *q, w, h);
+                [x as f64, y as f64]
+            })
+            .collect();
+        if offset != 0.0 {
+            px = crate::lineoffset::offset_path(&px, offset as f64, close);
+        }
+        for (i, q) in px.iter().enumerate() {
             if i == 0 {
-                pb.move_to(x, y);
+                pb.move_to(q[0] as f32, q[1] as f32);
             } else {
-                pb.line_to(x, y);
+                pb.line_to(q[0] as f32, q[1] as f32);
             }
         }
         if close {
@@ -240,12 +262,17 @@ fn draw_shapes(
         for poly in &shapes.polygons {
             let rings: Vec<&[[f64; 2]]> = poly.iter().map(|r| r.as_slice()).collect();
             if let Some(p) = path(&rings, view, w, h, true) {
-                fill_stroke(pm, &p, style.fill.as_ref(), style.stroke.as_ref());
+                fill_stroke(pm, &p, style.fill.as_ref(), None);
+            }
+            if let Some(s) = &style.stroke {
+                if let Some(p) = path_offset(&rings, view, w, h, true, s.offset) {
+                    fill_stroke(pm, &p, None, Some(s));
+                }
             }
         }
         if let Some(s) = &style.stroke {
             for l in &shapes.lines {
-                if let Some(p) = path(&[l.as_slice()], view, w, h, false) {
+                if let Some(p) = path_offset(&[l.as_slice()], view, w, h, false, s.offset) {
                     fill_stroke(pm, &p, None, Some(s));
                 }
             }

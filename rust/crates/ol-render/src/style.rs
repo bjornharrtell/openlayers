@@ -56,6 +56,8 @@ pub struct Stroke {
     pub line_dash: Vec<f32>,
     pub line_dash_offset: f32,
     pub miter_limit: f32,
+    /// Line offset in pixels (right of the direction), 0 = none.
+    pub offset: f32,
 }
 
 impl Stroke {
@@ -79,6 +81,7 @@ impl Default for Stroke {
             line_dash: vec![],
             line_dash_offset: 0.0,
             miter_limit: 10.0,
+            offset: 0.0,
         }
     }
 }

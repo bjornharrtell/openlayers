@@ -44,6 +44,8 @@ pub struct StrokeOpts {
     pub line_dash: Option<Vec<f64>>,
     pub line_dash_offset: Option<f64>,
     pub miter_limit: Option<f64>,
+    /// `offset`: pixels to the right of the line direction.
+    pub offset: Option<f64>,
 }
 
 /// `new Stroke({...})` with canvas defaults for omitted options.
@@ -72,6 +74,9 @@ pub fn stroke(o: &StrokeOpts) -> Result<Stroke, String> {
     }
     if let Some(x) = o.miter_limit {
         s.miter_limit = x as f32;
+    }
+    if let Some(x) = o.offset.filter(|x| x.is_finite()) {
+        s.offset = x as f32;
     }
     Ok(s)
 }
@@ -394,6 +399,7 @@ mod tests {
             line_dash: Some(vec![4.0, 2.0]),
             line_dash_offset: Some(1.0),
             miter_limit: Some(5.0),
+            ..Default::default()
         })
         .unwrap();
         assert_eq!(s.color, [1.0, 0.0, 0.0, 1.0]);
