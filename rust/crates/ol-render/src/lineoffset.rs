@@ -151,7 +151,13 @@ mod tests {
     #[test]
     fn closed_square_offsets_all_corners() {
         // Clockwise on screen (y down): (0,0) -> (10,0) -> (10,10) -> (0,10).
-        let sq = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]];
+        let sq = [
+            [0.0, 0.0],
+            [10.0, 0.0],
+            [10.0, 10.0],
+            [0.0, 10.0],
+            [0.0, 0.0],
+        ];
         let v = offset_path(&sq, 1.0, true);
         assert_eq!(v.len(), 5);
         // Right of a clockwise ring is the inside.
@@ -163,7 +169,13 @@ mod tests {
     #[test]
     fn cycles_are_cut() {
         // A bow-tie style loop: the 2nd and 4th segments cross.
-        let mut v = vec![[0.0, 0.0], [10.0, 10.0], [10.0, 0.0], [0.0, 10.0], [-5.0, 12.0]];
+        let mut v = vec![
+            [0.0, 0.0],
+            [10.0, 10.0],
+            [10.0, 0.0],
+            [0.0, 10.0],
+            [-5.0, 12.0],
+        ];
         remove_offset_cycles(&mut v, false);
         assert!(v.len() < 5);
         assert!(close(v[1], [5.0, 5.0]), "{:?}", v);
