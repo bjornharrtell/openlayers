@@ -201,7 +201,8 @@ pub(crate) fn grid_of_option(v: &JsValue) -> Result<Option<CoreGrid>, JsValue> {
     let set = |k: &str, val: JsValue| {
         let _ = js_sys::Reflect::set(&o, &JsValue::from_str(k), &val);
     };
-    set("resolutions", call("getResolutions"));
+    // `getResolutions()` returns a Float64Array; the options reader wants an Array.
+    set("resolutions", js_sys::Array::from(&call("getResolutions")).into());
     set("origin", call("getOrigin"));
     set("extent", call("getExtent"));
     set("tileSize", call("getTileSize"));

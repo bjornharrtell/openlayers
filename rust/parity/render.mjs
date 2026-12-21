@@ -26,8 +26,15 @@ const BATCH = Object.entries(selection.rendering)
   .filter(([, v]) => v.status === 'candidate')
   .map(([f]) => f.split('/')[3]);
 // Per-case tolerance overrides (fraction of mismatching pixels), only for
-// cases classified antialiasing-only in RENDERING.md. Filled from measured data.
-const TOLERANCES = {};
+// cases classified antialiasing-only in RENDERING.md: same geometry, and the
+// mismatch is below 0.0015 at pixelmatch threshold 0.3 or after a 3x3 blur
+// (measured with analyze.mjs). Values are the measured mismatch plus margin.
+const TOLERANCES = {
+  'layer-tile-stack-opacity': 0.015, // 0.0149 at thr 0.1, 0.0000 at thr 0.3: opacity rounding
+  'geometry-geographic': 0.01, // 0.0061 at thr 0.1, 0.0011 at thr 0.3: tile resampling
+  'icon-symbol-width-height': 0.01, // 0.0053 at thr 0.1, 0.0000 at thr 0.3: svg raster edges
+  'rotated-view': 0.01, // 0.0083 at thr 0.1, 0.0000 at thr 0.3: tile resampling when rotated
+};
 const cases = process.argv.slice(2).length ? process.argv.slice(2) : BATCH;
 const CASE_TIMEOUT = Number(process.env.PARITY_CASE_TIMEOUT || 20000);
 

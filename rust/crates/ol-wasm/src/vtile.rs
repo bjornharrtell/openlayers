@@ -49,6 +49,19 @@ impl Mvt {
 #[wasm_bindgen(js_name = VectorTileSource)]
 pub struct VectorTileSource {
     spec: VtSpec,
+    /// The constructor options, so a layer can rebuild the spec from them.
+    options: JsValue,
+}
+
+/// The options object behind a `VectorTileSource` wrapper (or `src` itself
+/// when it is a plain options object).
+fn source_options(src: &JsValue) -> JsValue {
+    let o = get(src, "_options");
+    if o.is_undefined() || o.is_null() {
+        src.clone()
+    } else {
+        o
+    }
 }
 
 fn spec_of(o: &JsValue) -> Result<VtSpec, JsValue> {
@@ -86,7 +99,12 @@ fn spec_of(o: &JsValue) -> Result<VtSpec, JsValue> {
     }
     s.min_zoom = s.min_zoom.min(s.max_zoom);
     let ts = get(o, "tileSize");
-    s.tile_size = if ts.is_undefined() || ts.is_null() {
+    // An explicit `tileGrid` (createXYZ(), TileGrid) supplies the tile size;
+    // only square, XYZ-like grids are supported (other fields are ignored).
+    let grid = crate::tilegrid::grid_of_option(&get(o, "tileGrid"))?;
+    s.tile_size = if let Some(g) = grid.filter(|_| ts.is_undefined() || ts.is_null()) {
+        g.tile_size
+    } else if ts.is_undefined() || ts.is_null() {
         512
     } else {
         tile_size_arg(&ts)?
@@ -111,7 +129,12 @@ impl VectorTileSource {
     pub fn new(options: &JsValue) -> Result<VectorTileSource, JsValue> {
         Ok(VectorTileSource {
             spec: spec_of(options)?,
+            options: options.clone(),
         })
+    }
+    #[wasm_bindgen(getter, js_name = _options)]
+    pub fn options(&self) -> JsValue {
+        self.options.clone()
     }
     #[wasm_bindgen(getter)]
     pub fn attributions(&self) -> String {
@@ -169,7 +192,7 @@ impl VectorTileLayer {
         let spec = if src.is_undefined() || src.is_null() {
             VtSpec::default()
         } else {
-            spec_of(&src)?
+            spec_of(&source_options(&src))?
         };
         let cell = Rc::new(LayerCell::new(
             LayerKind::VectorTile,
@@ -209,11 +232,12 @@ impl VectorTileLayer {
     pub fn get_source(&self) -> VectorTileSource {
         VectorTileSource {
             spec: self.entry.layer.spec(),
+            options: JsValue::UNDEFINED,
         }
     }
     #[wasm_bindgen(js_name = setSource)]
     pub fn set_source(&self, source: &JsValue) -> Result<(), JsValue> {
-        self.apply(spec_of(source)?);
+        self.apply(spec_of(&source_options(source))?);
         crate::layer_opts::fire(&self.cell, "source", &JsValue::UNDEFINED);
         Ok(())
     }
